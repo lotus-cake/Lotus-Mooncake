@@ -8,12 +8,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --olive:#465B00; --olive-dark:#36470A; --champagne:#D9B77A; --bronze:#9B6827;
-  --cream:#FAF8F2; --ink:#2A2A24; --muted:#8A8874; --line:#E8E3D5;
+  --olive:#1F4D3A; --olive-dark:#163829; --champagne:#D4B26A; --bronze:#8A6A24;
+  --cream:#FBF7EE; --ink:#22302A; --muted:#8A8874; --line:#E8E3D5;
   --cam-bg:#E5F0DA; --cam-tx:#3E6B1F;
   --bby-bg:#FBE7D8; --bby-tx:#B05A1E;
   --ald-bg:#DCEAF7; --ald-tx:#2E5E8C;
   --danger:#B33A3A; --ok:#3E7C4F;
+  --berry:#A3243B; /* 莓红:只做装饰(页头底下那条细边),不写字、不做按钮 */
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
@@ -23,9 +24,15 @@ button{font-family:inherit}
 input,select,textarea{font-family:inherit;font-size:16px}
 
 header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;
-  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(40,50,10,.25)}
+  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(15,40,30,.25);
+  border-bottom:3px solid var(--berry);
+  /* 雪花:只是背景图(白色、很淡、不动),不是真的元素——不挡点击、不占位置 */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='112' viewBox='0 0 360 112'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M332 14L343 14M338.1 14L340.1 11.4M338.1 14L340.1 16.6M341 14L342.2 12.5M341 14L342.2 15.5M332 14L337.5 23.5M335 19.2L338.3 19.7M335 19.2L333.8 22.3M336.5 21.8L338.4 22.1M336.5 21.8L335.8 23.5M332 14L326.5 23.5M329 19.2L330.2 22.3M329 19.2L325.7 19.7M327.5 21.8L328.2 23.5M327.5 21.8L325.6 22.1M332 14L321 14M325.9 14L323.9 16.6M325.9 14L323.9 11.4M323 14L321.8 15.5M323 14L321.8 12.5M332 14L326.5 4.5M329 8.8L325.7 8.3M329 8.8L330.2 5.7M327.5 6.2L325.6 5.9M327.5 6.2L328.2 4.5M332 14L337.5 4.5M335 8.8L333.8 5.7M335 8.8L338.3 8.3M336.5 6.2L335.8 4.5M336.5 6.2L338.4 5.9' stroke-width='1.3' opacity='0.16'/%3E%3Cpath d='M286 50L292.1 53.5M289.3 51.9L291.3 51.1M289.3 51.9L289.6 54M286 50L286 57M286 53.9L287.7 55.1M286 53.9L284.3 55.1M286 50L279.9 53.5M282.7 51.9L282.4 54M282.7 51.9L280.7 51.1M286 50L279.9 46.5M282.7 48.1L280.7 48.9M282.7 48.1L282.4 46M286 50L286 43M286 46.1L284.3 44.9M286 46.1L287.7 44.9M286 50L292.1 46.5M289.3 48.1L289.6 46M289.3 48.1L291.3 48.9' stroke-width='1.1' opacity='0.14'/%3E%3Cpath d='M238 12L242.8 13.3M240.7 12.7L241.9 11.8M240.7 12.7L241.2 14.1M238 12L239.3 16.8M238.7 14.7L240.1 15.2M238.7 14.7L237.8 15.9M238 12L234.5 15.5M236.1 13.9L236.2 15.4M236.1 13.9L234.6 13.8M238 12L233.2 10.7M235.3 11.3L234.1 12.2M235.3 11.3L234.8 9.9M238 12L236.7 7.2M237.3 9.3L235.9 8.8M237.3 9.3L238.2 8.1M238 12L241.5 8.5M239.9 10.1L239.8 8.6M239.9 10.1L241.4 10.2' stroke-width='1' opacity='0.15'/%3E%3Cpath d='M348 78L354.9 82M351.8 80.2L354 79.3M351.8 80.2L352.1 82.6M353.7 81.3L354.9 80.8M353.7 81.3L353.9 82.6M348 78L348 86M348 82.4L349.9 83.9M348 82.4L346.1 83.9M348 84.6L349.1 85.4M348 84.6L346.9 85.4M348 78L341.1 82M344.2 80.2L343.9 82.6M344.2 80.2L342 79.3M342.3 81.3L342.1 82.6M342.3 81.3L341.1 80.8M348 78L341.1 74M344.2 75.8L342 76.7M344.2 75.8L343.9 73.4M342.3 74.7L341.1 75.2M342.3 74.7L342.1 73.4M348 78L348 70M348 73.6L346.1 72.1M348 73.6L349.9 72.1M348 71.4L346.9 70.6M348 71.4L349.1 70.6M348 78L354.9 74M351.8 75.8L352.1 73.4M351.8 75.8L354 76.7M353.7 74.7L353.9 73.4M353.7 74.7L354.9 75.2' stroke-width='1.2' opacity='0.14'/%3E%3Cpath d='M196 46L205 46M200.9 46L202.6 43.9M200.9 46L202.6 48.1M203.4 46L204.3 44.8M203.4 46L204.3 47.2M196 46L200.5 53.8M198.5 50.3L201.1 50.7M198.5 50.3L197.5 52.8M199.7 52.4L201.2 52.6M199.7 52.4L199.1 53.8M196 46L191.5 53.8M193.5 50.3L194.5 52.8M193.5 50.3L190.9 50.7M192.3 52.4L192.9 53.8M192.3 52.4L190.8 52.6M196 46L187 46M191.1 46L189.4 48.1M191.1 46L189.4 43.9M188.6 46L187.7 47.2M188.6 46L187.7 44.8M196 46L191.5 38.2M193.5 41.7L190.9 41.3M193.5 41.7L194.5 39.2M192.3 39.6L190.8 39.4M192.3 39.6L192.9 38.2M196 46L200.5 38.2M198.5 41.7L197.5 39.2M198.5 41.7L201.1 41.3M199.7 39.6L199.1 38.2M199.7 39.6L201.2 39.4' stroke-width='1.2' opacity='0.11'/%3E%3Cpath d='M150 16L155.2 19M152.9 17.6L154.5 17M152.9 17.6L153.1 19.4M150 16L150 22M150 19.3L151.4 20.4M150 19.3L148.6 20.4M150 16L144.8 19M147.1 17.6L146.9 19.4M147.1 17.6L145.5 17M150 16L144.8 13M147.1 14.3L145.5 15M147.1 14.3L146.9 12.6M150 16L150 10M150 12.7L148.6 11.6M150 12.7L151.4 11.6M150 16L155.2 13M152.9 14.3L153.1 12.6M152.9 14.3L154.5 15' stroke-width='1' opacity='0.12'/%3E%3Cpath d='M262 92L267.9 93M265.2 92.6L266.6 91.4M265.2 92.6L266.1 94.2M262 92L264.1 97.6M263.1 95.1L264.8 95.7M263.1 95.1L262.2 96.6M262 92L258.1 96.6M259.9 94.5L260.3 96.3M259.9 94.5L258.1 94.5M262 92L256.1 91M258.8 91.4L257.4 92.6M258.8 91.4L257.9 89.8M262 92L259.9 86.4M260.9 88.9L259.2 88.3M260.9 88.9L261.8 87.4M262 92L265.9 87.4M264.1 89.5L263.7 87.7M264.1 89.5L265.9 89.5' stroke-width='1' opacity='0.12'/%3E%3Cpath d='M96 48L101 48M98.8 48L99.7 46.8M98.8 48L99.7 49.2M96 48L98.5 52.3M97.4 50.4L98.9 50.6M97.4 50.4L96.8 51.8M96 48L93.5 52.3M94.6 50.4L95.2 51.8M94.6 50.4L93.1 50.6M96 48L91 48M93.2 48L92.3 49.2M93.2 48L92.3 46.8M96 48L93.5 43.7M94.6 45.6L93.1 45.4M94.6 45.6L95.2 44.2M96 48L98.5 43.7M97.4 45.6L96.8 44.2M97.4 45.6L98.9 45.4' stroke-width='1' opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right top}
+/* 标题前那棵金色小树:放在 .brand 前面当兄弟(换语言 / 登录 / 退出都不会被重写掉)。它不占一行里的位置,只让标题那一行往右让 22px;
+   下面带版本号的小字那一行不让——让了的话,430 宽的手机上版本号会被截掉 */
+.brand-tree{position:absolute;left:14px;top:12px;display:block;pointer-events:none}
 .brand{flex:1;min-width:0}
-.brand .t1{font-weight:700;font-size:16px;letter-spacing:.5px}
+.brand .t1{font-weight:700;font-size:16px;letter-spacing:.5px;padding-left:22px}
 .brand .t2{font-size:11px;color:var(--champagne);letter-spacing:2px}
 .gauge{display:flex;align-items:center;gap:6px}
 .gauge svg{display:block}
@@ -170,7 +177,7 @@ table.sum .z{color:#C9C6B4}
 
 .empty{padding:36px 10px;text-align:center;color:var(--muted);font-size:13px}
 .empty .ico{font-size:34px;display:block;margin-bottom:8px;filter:grayscale(.4)}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#33301F;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#1E2A24;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mask.center{align-items:center;padding:20px}
@@ -201,6 +208,7 @@ table.sum .z{color:#C9C6B4}
 
 <header style="flex-direction:column;align-items:stretch;gap:10px">
   <div style="display:flex;align-items:center;gap:8px">
+    <svg class="brand-tree" aria-hidden="true" focusable="false" width="15" height="18" viewBox="0 0 15 18" fill="var(--champagne)"><path d="M7.5 0 3.6 5.2h1.7L2 9.6h2L.6 14h13.8L11 9.6h2L9.7 5.2h1.7z"/><rect x="6.2" y="14" width="2.6" height="3.6" rx=".5"/></svg>
     <div class="brand" style="flex:1;min-width:0">
       <div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">圣诞曲奇礼盒 · 订单</div>
       <div class="t2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">L'OTUS CAKE BOUTIQUE</div>
@@ -478,7 +486,7 @@ table.sum .z{color:#C9C6B4}
 </nav>
 
 <div id="loginMask" style="position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,var(--olive-dark),var(--olive));display:flex;align-items:center;justify-content:center;padding:20px">
-  <div class="pin-box" style="max-width:340px;width:100%">
+  <div class="pin-box" style="max-width:340px;width:100%;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='250' viewBox='0 0 340 250'%3E%3Cg fill='none' stroke='%231F4D3A' stroke-linecap='round'%3E%3Cpath d='M24 24L34 24M29.5 24L31.3 21.6M29.5 24L31.3 26.4M32.2 24L33.2 22.7M32.2 24L33.2 25.3M24 24L29 32.7M26.8 28.8L29.7 29.2M26.8 28.8L25.6 31.5M28.1 31.1L29.8 31.3M28.1 31.1L27.5 32.7M24 24L19 32.7M21.2 28.8L22.4 31.5M21.2 28.8L18.3 29.2M19.9 31.1L20.5 32.7M19.9 31.1L18.2 31.3M24 24L14 24M18.5 24L16.7 26.4M18.5 24L16.7 21.6M15.8 24L14.8 25.3M15.8 24L14.8 22.7M24 24L19 15.3M21.2 19.2L18.3 18.8M21.2 19.2L22.4 16.5M19.9 16.9L18.2 16.7M19.9 16.9L20.5 15.3M24 24L29 15.3M26.8 19.2L25.6 16.5M26.8 19.2L29.7 18.8M28.1 16.9L27.5 15.3M28.1 16.9L29.8 16.7' stroke-width='1.3' opacity='0.1'/%3E%3Cpath d='M316 30L322.1 33.5M319.3 31.9L321.3 31.1M319.3 31.9L319.6 34M316 30L316 37M316 33.9L317.7 35.1M316 33.9L314.3 35.1M316 30L309.9 33.5M312.7 31.9L312.4 34M312.7 31.9L310.7 31.1M316 30L309.9 26.5M312.7 28.1L310.7 28.9M312.7 28.1L312.4 26M316 30L316 23M316 26.1L314.3 24.9M316 26.1L317.7 24.9M316 30L322.1 26.5M319.3 28.1L319.6 26M319.3 28.1L321.3 28.9' stroke-width='1.1' opacity='0.1'/%3E%3Cpath d='M322 92L326.5 92M324.5 92L325.3 90.9M324.5 92L325.3 93.1M322 92L324.2 95.9M323.2 94.1L324.6 94.3M323.2 94.1L322.7 95.4M322 92L319.8 95.9M320.8 94.1L321.3 95.4M320.8 94.1L319.4 94.3M322 92L317.5 92M319.5 92L318.7 93.1M319.5 92L318.7 90.9M322 92L319.8 88.1M320.8 89.9L319.4 89.7M320.8 89.9L321.3 88.6M322 92L324.2 88.1M323.2 89.9L322.7 88.6M323.2 89.9L324.6 89.7' stroke-width='1' opacity='0.08'/%3E%3Cpath d='M18 74L21.9 76.2M20.1 75.2L21.4 74.7M20.1 75.2L20.3 76.6M18 74L18 78.5M18 76.5L19.1 77.3M18 76.5L16.9 77.3M18 74L14.1 76.2M15.9 75.2L15.7 76.6M15.9 75.2L14.6 74.7M18 74L14.1 71.8M15.9 72.8L14.6 73.3M15.9 72.8L15.7 71.4M18 74L18 69.5M18 71.5L16.9 70.7M18 71.5L19.1 70.7M18 74L21.9 71.8M20.1 72.8L20.3 71.4M20.1 72.8L21.4 73.3' stroke-width='1' opacity='0.08'/%3E%3Cpath d='M314 234L321.7 236.1M318.3 235.1L320.2 233.7M318.3 235.1L319.2 237.3M320.3 235.7L321.4 234.9M320.3 235.7L320.9 236.9M314 234L316.1 241.7M315.1 238.3L317.3 239.2M315.1 238.3L313.7 240.2M315.7 240.3L316.9 240.9M315.7 240.3L314.9 241.4M314 234L308.3 239.7M310.9 237.1L311.2 239.5M310.9 237.1L308.5 236.8M309.4 238.6L309.5 240M309.4 238.6L308 238.5M314 234L306.3 231.9M309.7 232.9L307.8 234.3M309.7 232.9L308.8 230.7M307.7 232.3L306.6 233.1M307.7 232.3L307.1 231.1M314 234L311.9 226.3M312.9 229.7L310.7 228.8M312.9 229.7L314.3 227.8M312.3 227.7L311.1 227.1M312.3 227.7L313.1 226.6M314 234L319.7 228.3M317.1 230.9L316.8 228.5M317.1 230.9L319.5 231.2M318.6 229.4L318.5 228M318.6 229.4L320 229.5' stroke-width='1.2' opacity='0.1'/%3E%3Cpath d='M28 236L33.2 239M30.9 237.7L32.5 237M30.9 237.7L31.1 239.4M28 236L28 242M28 239.3L29.4 240.4M28 239.3L26.6 240.4M28 236L22.8 239M25.1 237.7L24.9 239.4M25.1 237.7L23.5 237M28 236L22.8 233M25.1 234.3L23.5 235M25.1 234.3L24.9 232.6M28 236L28 230M28 232.7L26.6 231.6M28 232.7L29.4 231.6M28 236L33.2 233M30.9 234.3L31.1 232.6M30.9 234.3L32.5 235' stroke-width='1' opacity='0.09'/%3E%3C/g%3E%3C/svg%3E&quot;);background-repeat:no-repeat;background-position:center top;background-size:100% 100%">
     <div style="font-size:12px;letter-spacing:3px;color:var(--bronze)">L'OTUS CAKE BOUTIQUE</div>
     <div style="font-weight:700;font-size:18px;margin:6px 0 4px">圣诞曲奇礼盒 · 订单系统</div>
     <div class="note" style="margin:0">输入你的访问码登录(门店 / 客服 / Owner)</div>
@@ -874,16 +882,16 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-002";
+const APP_BUILD="xc26-003";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
   function check(){fetch("version.txt?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
     if(!(t&&t.startsWith(SEASON.buildPrefix)&&/^\d+$/.test(t.slice(SEASON.buildPrefix.length))&&t!==APP_BUILD))return;
     var mask=document.getElementById("mMask"),busy=mask&&mask.style.display==="flex";
-    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#5A6B2B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
+    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
       setTimeout(function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());},3000);}
-    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#5A6B2B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
+    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
   }).catch(function(){});}
   check();setInterval(check,5*60*1000);
 }catch(e){}})();
@@ -1131,7 +1139,7 @@ function capGate(add){ // 唯一一道闸。add={M:n,S:n}=这次净增的盒数�
 /* ---------------- 顶栏的两个环 ---------------- */
 function ringSVG(frac,out){
   const R=19,C=2*Math.PI*R,off=C*(1-Math.min(1,frac));
-  const col=out?"#E8C97F":"#D9B77A";
+  const col=out?"#E8C97F":"#D4B26A";
   return `<svg width="48" height="48" viewBox="0 0 48 48">
     <circle cx="24" cy="24" r="${R}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/>
     <circle cx="24" cy="24" r="${R}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
@@ -1813,7 +1821,7 @@ function orderCard(o,forPickup){
     return `<div class="ocard ${o.store} pkcard ${o.pickedUp?"fin":""}" onclick="openDetail('${o.no}')">
       <div class="pkinfo">
         <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
-          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#E4E9D5">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#E3EFD8;color:#3F5A1E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}</div>
+          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#DDEBE2;color:#1F4D3A">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}</div>
         <div class="oitems">${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})</div>
         <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
       </div>
@@ -1830,8 +1838,8 @@ function orderCard(o,forPickup){
       <span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
       <span class="badge ${o.store}">${STORE_NAME[o.store]||o.store}</span>
       <span class="badge st-${o.status}">${o.status==="已取消"?"Cancel":o.status}</span>
-      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#E4E9D5">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
-      ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#E3EFD8;color:#3F5A1E">货已在店</span>`:""}
+      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+      ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#DDEBE2;color:#1F4D3A">货已在店</span>`:""}
       ${bat}${o.exception?'<span class="badge exc">例外</span>':""}
       ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}
     </div>
@@ -1930,7 +1938,7 @@ function openDetail(no){
     <div class="l1" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span class="badge ${o.store}">${STORE_NAME[o.store]}</span>
       <span class="badge st-${o.status}">${o.status==="已取消"?"Cancel":o.status}</span>
-      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#E4E9D5">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
@@ -3310,7 +3318,7 @@ function renderArrive(){
   const shp=shippedFor(d,st),shipQ={};PRODUCTS.forEach(p=>{const v=(shp["订单"][p.k]||0)+(shp["现货"][p.k]||0);if(v)shipQ[p.k]=v;});
   const xin=Object.values(((WALKIN[st]||{}).receipts)||{}).filter(r=>r&&r.auto==="transfer"&&(r.pending||r.date===d));
   const xinQ={};xin.forEach(r=>Object.entries(r.qty||{}).forEach(([k,v])=>xinQ[k]=(xinQ[k]||0)+(+v||0)));
-  const xinHtml=xin.length?`<div class="note" style="margin:0 0 8px;background:#EEF3E6;border-radius:8px;padding:6px 8px">⇄ 今日调入:${xin.map(r=>Object.entries(r.qty||{}).map(([k,v])=>((PRODUCTS.find(p=>p.k===k)||{n:k}).n)+"×"+v).join("、")+" ← "+(STORE_NAME[r.fromStore]||r.fromStore||"")+(r.pending?"(待签收)":"(已签收)")).join(";")}<br><span class="z">调入的货和厨房送的一起<b>按实物总数点收</b>;点收后调入才计入本店现货</span></div>`:"";
+  const xinHtml=xin.length?`<div class="note" style="margin:0 0 8px;background:#E9F2EC;border-radius:8px;padding:6px 8px">⇄ 今日调入:${xin.map(r=>Object.entries(r.qty||{}).map(([k,v])=>((PRODUCTS.find(p=>p.k===k)||{n:k}).n)+"×"+v).join("、")+" ← "+(STORE_NAME[r.fromStore]||r.fromStore||"")+(r.pending?"(待签收)":"(已签收)")).join(";")}<br><span class="z">调入的货和厨房送的一起<b>按实物总数点收</b>;点收后调入才计入本店现货</span></div>`:"";
   const prods=PRODUCTS.filter(p=>((plan.ord[p.k]||0)+(plan.walk[p.k]||0))>0||(shipQ[p.k]||0)>0||(xinQ[p.k]||0)>0);
   if(!prods.length&&!xin.length){el.style.display="none";return;}
   el.style.display="";
@@ -3603,7 +3611,7 @@ function batchCard(o){
     <div class="pkinfo" style="flex:1;min-width:0">
       <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
         <span class="badge ${o.store}">${STORE_NAME[o.store]||o.store}</span>
-        ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#E4E9D5">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+        ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
         ${st.missed>=2?`<span class="badge duepay">爽约 ${st.missed} 次</span>`:""}</div>
       <div style="font-size:17px;font-weight:700;margin:4px 0 2px">共 ${st.total} 盒 · 已取 ${st.taken} · 已安排 ${st.reserved} · <span style="color:var(--bronze)">可取 ${st.avail}</span></div>
       ${st.reserved?`<div style="font-size:14px;margin:0 0 2px">可取 <b>${st.avail}</b> · 已安排 <b style="color:#A05A00">${st.reserved}</b>${st.resOpen.map(r=>`<span class="z">(${fmtMD(r.date)} ${r.boxes}盒 @${STORE_NAME[r.store]||r.store}${r.picker?" · "+esc(r.picker):""})</span>`).join("")}</div>`:""}
@@ -3612,7 +3620,7 @@ function batchCard(o){
       <div class="ometa">${st.remain>0?"余:"+itemsText(rem):""} · ${esc(fmtPhone(o.phone)||"无电话")}${last?` · 上次 ${fmtMD(last.date)} 取 ${last.boxes}盒${last.store?" @"+(STORE_NAME[last.store]||last.store):""}`:""}</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px">
-      ${st.resOpen.some(r=>r.date<=todayStr())?`<button class="btn small" style="background:#7A6A2F;color:#fff" onclick="event.stopPropagation();openBatchPick('${o.no}')">核销安排</button>`:""}
+      ${st.resOpen.some(r=>r.date<=todayStr())?`<button class="btn small" style="background:#8A6A24;color:#fff" onclick="event.stopPropagation();openBatchPick('${o.no}')">核销安排</button>`:""}
       ${st.avail>0?`<button class="pkbtn" onclick="event.stopPropagation();openWalkTake('${o.no}')">现货取走</button>`:""}
       ${st.avail>0?`<button class="btn small ghost" onclick="event.stopPropagation();openReserve('${o.no}')">安排取货</button>`:""}
     </div>
@@ -4301,7 +4309,7 @@ window.openSelfLoss=function(){
   const st=ROLE.store; window._slPhoto=null;
   const opts=PRODUCTS.map(p=>`<option value="${p.k}">${p.n}</option>`).join("");
   const mine=Object.entries(SELFLOSS||{}).filter(([,q])=>q&&q.store===st&&q.d===todayStr()).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
-  const hist=mine.map(([id,q])=>{const col=q.status==="approved"?"#DCE3C8":(q.status==="rejected"?"#EFEADB":"#F3E0C0");
+  const hist=mine.map(([id,q])=>{const col=q.status==="approved"?"#D5E5DB":(q.status==="rejected"?"#EFEADB":"#F3E0C0");
     const lbl=q.status==="approved"?"已批准·已扣现货":(q.status==="rejected"?"已驳回":"待审批");
     return `<div class="kv"><span>${esc((PRODUCTS.find(p=>p.k===q.pk)||{}).n||q.pk)} ×${q.qty} · ${esc(q.t||"")}</span><b><span class="badge" style="background:${col}">${lbl}</span></b></div>`;}).join("");
   openModal(mhead("报自损("+(STORE_NAME[st]||st)+")")+`

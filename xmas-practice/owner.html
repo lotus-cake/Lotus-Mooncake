@@ -8,12 +8,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --olive:#465B00; --olive-dark:#36470A; --champagne:#D9B77A; --bronze:#9B6827;
-  --cream:#FAF8F2; --ink:#2A2A24; --muted:#8A8874; --line:#E8E3D5;
+  --olive:#1F4D3A; --olive-dark:#163829; --champagne:#D4B26A; --bronze:#8A6A24;
+  --cream:#FBF7EE; --ink:#22302A; --muted:#8A8874; --line:#E8E3D5;
   --cam-bg:#E5F0DA; --cam-tx:#3E6B1F;
   --bby-bg:#FBE7D8; --bby-tx:#B05A1E;
   --ald-bg:#DCEAF7; --ald-tx:#2E5E8C;
   --danger:#B33A3A; --ok:#3E7C4F;
+  --berry:#A3243B;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
@@ -23,7 +24,10 @@ button{font-family:inherit}
 input,select,textarea{font-family:inherit;font-size:16px}
 
 header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;
-  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(40,50,10,.25)}
+  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(15,40,30,.25);
+  border-bottom:3px solid var(--berry);
+  /* 圣诞装饰:页头右上角几片很淡的白雪花。是背景图,不是真的格子,不会动、不挡点击 */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='300' height='60' viewBox='0 0 300 60'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(288 9) scale(0.55)' opacity='0.16'/%3E%3Cuse xlink:href='%23f' transform='translate(236 8) scale(0.4)' opacity='0.14'/%3E%3Cuse xlink:href='%23f' transform='translate(192 9) scale(0.5)' opacity='0.14'/%3E%3Cuse xlink:href='%23f' transform='translate(150 17) scale(0.9)' opacity='0.12'/%3E%3Cuse xlink:href='%23f' transform='translate(100 14) scale(0.7)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(56 22) scale(0.45)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(203 46) scale(0.45)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(258 48) scale(0.4)' opacity='0.12'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right top;background-size:300px 60px}
 .brand{flex:1;min-width:0}
 .brand .t1{font-weight:700;font-size:16px;letter-spacing:.5px}
 .brand .t2{font-size:11px;color:var(--champagne);letter-spacing:2px}
@@ -170,7 +174,7 @@ table.sum .z{color:#C9C6B4}
 
 .empty{padding:36px 10px;text-align:center;color:var(--muted);font-size:13px}
 .empty .moon{font-size:34px;display:block;margin-bottom:8px;filter:grayscale(.4)}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#33301F;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#1E2A24;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mask.center{align-items:center;padding:20px}
@@ -179,7 +183,10 @@ table.sum .z{color:#C9C6B4}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mhead b{font-size:16px;color:var(--olive-dark)}
 .mclose{border:none;background:#F0EDE2;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:var(--muted)}
-.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center}
+/* 圣诞装饰:登录卡片三个角上几片很淡的松绿雪花(背景图),不压输入框和按钮 */
+.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='72' height='72' viewBox='0 0 72 72'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(50 22) scale(0.8)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(22 12) scale(0.4)' opacity='0.07'/%3E%3Cuse xlink:href='%23f' transform='translate(60 54) scale(0.5)' opacity='0.08'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='72' height='72' viewBox='0 0 72 72'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(20 24) scale(0.7)' opacity='0.08'/%3E%3Cuse xlink:href='%23f' transform='translate(46 10) scale(0.35)' opacity='0.06'/%3E%3Cuse xlink:href='%23f' transform='translate(12 56) scale(0.45)' opacity='0.09'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='110' height='24' viewBox='0 0 110 24'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(92 12) scale(0.5)' opacity='0.09'/%3E%3Cuse xlink:href='%23f' transform='translate(48 13) scale(0.4)' opacity='0.07'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right top,left top,right bottom;background-size:72px 72px,72px 72px,110px 24px}
 .pin-box input{text-align:center;letter-spacing:4px;font-size:20px;margin:12px 0}
 .pin-box input::placeholder{letter-spacing:0;font-size:15px}
 .filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -200,6 +207,8 @@ table.sum .z{color:#C9C6B4}
 <body>
 
 <header style="flex-wrap:nowrap;gap:8px">
+  <!-- 圣诞装饰:标题前一棵金色小树。放在 .brand 外面,页面改标题的字时它不受影响 -->
+  <svg aria-hidden="true" focusable="false" width="15" height="18" viewBox="0 0 15 18" style="flex:none;display:block;fill:var(--champagne);pointer-events:none"><path d="M7.5 0L11 5H9.4L12.6 9.6H10.7L14.4 14.6H.6L4.3 9.6H2.4L5.6 5H4z"/><rect x="6.3" y="14.6" width="2.4" height="3.4" rx=".4"/></svg>
   <div class="brand" style="flex:1;min-width:0">
     <div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Owner 中控</div>
     <div class="t2" style="white-space:nowrap">L'OTUS · 圣诞曲奇礼盒</div>
@@ -772,16 +781,16 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-002";   // 三个页面用同一个号
+const APP_BUILD="xc26-003";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
   function check(){fetch("version.txt?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
     if(!(t&&t.startsWith(SEASON.buildPrefix)&&/^\d+$/.test(t.slice(SEASON.buildPrefix.length))&&t!==APP_BUILD))return;
     var mask=document.getElementById("mMask"),busy=mask&&mask.style.display==="flex";
-    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#5A6B2B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
+    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
       setTimeout(function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());},3000);}
-    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#5A6B2B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
+    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
   }).catch(function(){});}
   check();setInterval(check,5*60*1000);
 }catch(e){}})();
@@ -862,7 +871,7 @@ function saveCaps(){ if(DB) DB.ref(DB_ROOT+"/meta/caps").set({S:CAPS.S||0,M:CAPS
 /* ---------------- 顶栏月亮 ---------------- */
 function moonSVG(frac,out){
   const R=15,C=2*Math.PI*R,off=C*(1-Math.min(1,frac));
-  const col=out?"#E8C97F":"#D9B77A";
+  const col=out?"#E8C97F":"#D4B26A";
   return `<svg width="38" height="38" viewBox="0 0 38 38">
     <circle cx="19" cy="19" r="${R}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3.4"/>
     <circle cx="19" cy="19" r="${R}" fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round"
@@ -958,7 +967,7 @@ function openDetail(no){
     <div class="l1" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span class="badge ${o.store}">${STORE_NAME[o.store]}</span>
       <span class="badge st-${o.status}">${o.status}</span>
-      ${o.parentNo?`<span class="badge" style="background:#E4E9D5">子单·属 ${esc(o.parentNo)}</span>`:`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+esc(o.unpaidPlan)):o.pay}</span>`}
+      ${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${esc(o.parentNo)}</span>`:`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+esc(o.unpaidPlan)):o.pay}</span>`}
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
@@ -1551,7 +1560,7 @@ function refreshCalFeas(){
     const fz=feasOf(it);if(!fz)return "";
     const nm=(PROD_STAGES.find(s=>s.k===it.stage)||{}).n+((PROD_STAGES.find(s=>s.k===it.stage)||{}).nf?"":"·"+FN(it.flavor))+" "+it.qty;
     if(fz.ok)return "";
-    return `<div class="wlog"><span>${nm}</span><b style="color:${fz.sameDay?"#7A6A2F":"var(--danger)"};font-size:12px;text-align:right">${fz.sameDay?"⏳ 同日先做:"+fz.lack.map(l=>l[4]).join("、"):fz.lack.map(([n,nd,hv,u,p])=>`⚠ ${n} 差${(nd-hv).toLocaleString()}${u}(先:${p})`).join("<br>")}</b></div>`;
+    return `<div class="wlog"><span>${nm}</span><b style="color:${fz.sameDay?"#8A6A24":"var(--danger)"};font-size:12px;text-align:right">${fz.sameDay?"⏳ 同日先做:"+fz.lack.map(l=>l[4]).join("、"):fz.lack.map(([n,nd,hv,u,p])=>`⚠ ${n} 差${(nd-hv).toLocaleString()}${u}(先:${p})`).join("<br>")}</b></div>`;
   }).filter(Boolean);
   const okN=items.length-rows.length;
   const fe=document.getElementById("calFeas");
@@ -2022,9 +2031,9 @@ window.renderRecon=function(){
     const ck=(CLOSES||{})[st+"_"+d];
     const flat=ck&&Math.abs(+ck.diff||0)<0.005;
     const chip=!ck?'<span class="badge" style="background:#F3E0C0">未日结</span>'
-      :(ck.locked?('<span class="badge" style="background:'+(flat?'#DCE3C8':'var(--danger)')+(flat?'':';color:#fff')+'">已日结·'+(flat?'平':('差额'+_fm(ck.diff)))+'</span>')
+      :(ck.locked?('<span class="badge" style="background:'+(flat?'#D5E5DB':'var(--danger)')+(flat?'':';color:#fff')+'">已日结·'+(flat?'平':('差额'+_fm(ck.diff)))+'</span>')
       :'<span class="badge" style="background:#F3E0C0">已解锁待重结</span>');
-    const conf=ck&&ck.ownerConfirmed?(' <span class="badge" style="background:#DCE3C8">✓双签 '+esc(ck.ownerConfirmed.by||"")+'</span>'):"";
+    const conf=ck&&ck.ownerConfirmed?(' <span class="badge" style="background:#D5E5DB">✓双签 '+esc(ck.ownerConfirmed.by||"")+'</span>'):"";
     let net=0,body="";
     _PMS.forEach(pm=>{const c=(cell[st]||{})[pm];if(!c)return;const n=rnd(c.inn-c.out);net=rnd(net+n);
       body+='<div class="kv" style="cursor:pointer" onclick="rcDrill(\''+st+'\',\''+pm.replace(/'/g,"\\'")+'\')"><span>'+esc(pm)+' ›</span><b>收 '+_fm(rnd(c.inn))+(c.out?(' · 退 '+_fm(rnd(c.out))):'')+' · 净 '+_fm(n)+'</b></div>';});
