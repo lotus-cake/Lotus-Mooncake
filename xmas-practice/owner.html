@@ -363,9 +363,8 @@ table.sum .z{color:#C9C6B4}
     <div class="note" style="margin:0 0 4px"><b>取货日期</b></div>
     <div class="kv"><span>最早取货日</span><input type="date" id="dateMin" style="width:160px"></div>
     <div class="kv"><span>最晚取货日</span><input type="date" id="dateMax" style="width:160px"></div>
-    <div class="kv"><span>几号起必须先付款(空着 = 不启用)</span><input type="date" id="datePrepay" style="width:160px"></div>
     <button class="btn small" id="btnSaveDates" style="margin-top:10px">保存日期</button>
-    <p class="note">前台录单时,取货日只能选最早到最晚这一段里的日子。<br>「几号起必须先付款」:这一天和之后取货的单要先付款才能录,例外要客服或 Owner 放行;空着 = 不启用。<br>「安排门店现货」能选的日子也跟着这里走(今天到最晚取货日)。</p>
+    <p class="note">前台录单时,取货日只能选最早到最晚这一段里的日子。<br>「安排门店现货」能选的日子也跟着这里走(今天到最晚取货日)。</p>
   </div>
   <div class="card" id="aiKeyCard">
     <div class="kv"><span>拍照识别 Key 状态</span><b id="aiKeyStatus">未配置</b></div>
@@ -492,12 +491,12 @@ function readCaps(v){return Object.assign({M:0,S:0},v||{});}              // 库
 const DEFAULT_TAX={s10:0,m20:0}; // 默认都不收税;Owner 可以在库里 meta/tax 按产品打开
 function taxOn(k){const m=TAX||DEFAULT_TAX;return !!m[k];}
 const anyTax=()=>PRODUCTS.some(p=>taxOn(p.k));   // 有没有哪个产品设成收税;一个都没有时「本单加 GST」那个勾藏起来(逻辑不删)
-// 取货日期、「从哪天起必须先付款」:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
-const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01",prepayFrom:""}; // prepayFrom 空 = 不启用「必须先付款」
+// 取货日期:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
+const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01"}; // 只有取货期的头一天、最后一天。「几号起必须先付款」不再有:预订一律先收款(定案 12/7)
 const isYMD=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
-function readDates(v){ // 库里那一格 → DATES。整格没有 = 全用默认;有这一格但没填先付款日 = 不启用
+function readDates(v){ // 库里那一格 → DATES = {min, max}。整格没有 = 全用默认;填错的那一项用默认。库里旧的 prepayFrom 读到也不管
   if(!v||typeof v!=="object")return {...DEFAULT_DATES};
-  const d={min:isYMD(v.min)?v.min:DEFAULT_DATES.min,max:isYMD(v.max)?v.max:DEFAULT_DATES.max,prepayFrom:isYMD(v.prepayFrom)?v.prepayFrom:""};
+  const d={min:isYMD(v.min)?v.min:DEFAULT_DATES.min,max:isYMD(v.max)?v.max:DEFAULT_DATES.max};
   if(d.min>d.max){d.min=DEFAULT_DATES.min;d.max=DEFAULT_DATES.max;}
   return d;}
 const dayShift=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -505,7 +504,6 @@ const mdOf=s=>{const[,m,d]=String(s).split("-");return (+m)+"/"+(+d);};
 const dateRangeText=()=>mdOf(DATES.min)+" – "+mdOf(DATES.max);   // 提示里的「几号 – 几号」
 const dateOk=d=>!!d&&d>=DATES.min&&d<=DATES.max;                 // 在取货期里
 const viewMin=()=>dayShift(DATES.min,-33), viewMax=()=>dayShift(DATES.max,13); // 取货页 / 现货页能翻看的范围:取货期前一个月到后两周
-const prepayWhy=()=>mdOf(DATES.prepayFrom)+" 及之后取货必须先付款";
 const seasonDay=n=>dayShift(DATES.min,n);   // 演示 / 练习数据用:取货期第一天往后数 n 天
 
 /* ---- 三、小工具 ---- */
@@ -774,7 +772,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-001";   // 三个页面用同一个号
+const APP_BUILD="xc26-002";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1213,15 +1211,14 @@ function ordersOutside(mn,mx){   // 还没取的有效订单里,取货日不在 
 }
 document.getElementById("btnSaveDates").addEventListener("click",()=>{
   needOwner(()=>{
-    const mn=setEl("dateMin").value,mx=setEl("dateMax").value,pp=setEl("datePrepay").value;
+    const mn=setEl("dateMin").value,mx=setEl("dateMax").value;
     if(!isYMD(mn)||!isYMD(mx))return toast("日期没填全:最早取货日、最晚取货日都要填。没有保存");
     if(mn>mx)return toast("日期没填对:最早取货日不能晚于最晚取货日。没有保存");
-    if(pp&&(!isYMD(pp)||pp<mn||pp>mx))return toast("日期没填对:「几号起必须先付款」要么空着,要么落在最早和最晚取货日之间。没有保存");
     const x=ordersOutside(mn,mx);
     if(x.n&&!confirm("现在有 "+x.n+" 张还没取的有效订单,取货日不在新的范围("+mdOf(mn)+" – "+mdOf(mx)+")里("
         +(x.a===x.b?fmtMD(x.a):"最早 "+fmtMD(x.a)+",最晚 "+fmtMD(x.b))+")。\n\n这些单不会被改动,取货日还是原来那天。\n\n确定按新的日期保存吗?"))
       return toast("没有保存,日期没变");
-    const out={min:mn,max:mx,prepayFrom:pp||""};
+    const out={min:mn,max:mx};   // 整格重写:只有最早、最晚两个日子;库里以前存过别的项,存完就没了
     DATES=readDates(out);
     if(DB)DB.ref(DB_ROOT+"/meta/dates").set(out);
     SET_SNAP.dates=null;renderAll();toast("取货日期已保存");
@@ -1921,7 +1918,7 @@ function renderSettings(){
     for(let i=1;i<=3;i++){const x=ts[i-1];setEl("pmB"+i).value=x?x.buy:"";setEl("pmF"+i).value=x?x.free:"";}
   });
   setFill("tax",TAX,()=>PRODUCTS.forEach(p=>{setEl("tax"+p.size).checked=taxOn(p.k);}));
-  setFill("dates",DATES,()=>{setEl("dateMin").value=DATES.min;setEl("dateMax").value=DATES.max;setEl("datePrepay").value=DATES.prepayFrom||"";});
+  setFill("dates",DATES,()=>{setEl("dateMin").value=DATES.min;setEl("dateMax").value=DATES.max;});
   CAP_SIZES.forEach(z=>{const el=document.getElementById("sold"+z+"t");if(el)el.textContent=c["used"+z]+" / "+capText(c,z);});   // 写法和前台一样:剩 N / 超 N / 剩 不限
   document.getElementById("statAll").textContent=Object.keys(ORDERS).length;
   document.getElementById("statLive").textContent=liveOrders().length;

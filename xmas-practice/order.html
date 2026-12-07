@@ -264,13 +264,13 @@ table.sum .z{color:#C9C6B4}
   <div class="card">
     <div class="row">
       <div><label class="f">付款状态</label>
-        <select id="fPay"><option>未付</option><option>等待付款中</option><option>部分付</option><option>已付</option></select></div>
+        <select id="fPay"><option>已付</option></select></div>
       <div id="fPayMWrap"><label class="f">付款方式</label>
         <select id="fPayM"><option value="">—</option><option>Square Online</option><option>Credit Card</option><option>Gift Card</option><option>现金</option><option>EMT</option><option>SL</option><option>AlphaPay(微信&支付宝)</option><option>其它</option></select></div>
     </div>
     <div id="fUnpaidWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
       <label class="f">未付安排</label>
-      <select id="fUnpaidPlan"><option>当天付现金</option><option>当天再付</option></select>
+      <select id="fUnpaidPlan"><option>Owner 挂账</option></select>
     </div>
     
     
@@ -310,7 +310,7 @@ table.sum .z{color:#C9C6B4}
     <textarea id="fNote" placeholder="促销活动、特殊要求等"></textarea>
   </div>
   <button class="btn" id="btnSubmit">保存订单</button>
-  <p class="note"><span id="prepayNote"></span></p>
+  <p class="note"><span id="prepayNote">预订需先收款;想到店再付的客人,请直接到门店买现货。</span></p>
 </div>
 
 <!-- ============ 订单 ============ -->
@@ -579,12 +579,12 @@ function readCaps(v){return Object.assign({M:0,S:0},v||{});}              // 库
 const DEFAULT_TAX={s10:0,m20:0}; // 默认都不收税;Owner 可以在库里 meta/tax 按产品打开
 function taxOn(k){const m=TAX||DEFAULT_TAX;return !!m[k];}
 const anyTax=()=>PRODUCTS.some(p=>taxOn(p.k));   // 有没有哪个产品设成收税;一个都没有时「本单加 GST」那个勾藏起来(逻辑不删)
-// 取货日期、「从哪天起必须先付款」:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
-const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01",prepayFrom:""}; // prepayFrom 空 = 不启用「必须先付款」
+// 取货日期:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
+const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01"}; // 只有取货期的头一天、最后一天。「几号起必须先付款」不再有:预订一律先收款(定案 12/7)
 const isYMD=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
-function readDates(v){ // 库里那一格 → DATES。整格没有 = 全用默认;有这一格但没填先付款日 = 不启用
+function readDates(v){ // 库里那一格 → DATES = {min, max}。整格没有 = 全用默认;填错的那一项用默认。库里旧的 prepayFrom 读到也不管
   if(!v||typeof v!=="object")return {...DEFAULT_DATES};
-  const d={min:isYMD(v.min)?v.min:DEFAULT_DATES.min,max:isYMD(v.max)?v.max:DEFAULT_DATES.max,prepayFrom:isYMD(v.prepayFrom)?v.prepayFrom:""};
+  const d={min:isYMD(v.min)?v.min:DEFAULT_DATES.min,max:isYMD(v.max)?v.max:DEFAULT_DATES.max};
   if(d.min>d.max){d.min=DEFAULT_DATES.min;d.max=DEFAULT_DATES.max;}
   return d;}
 const dayShift=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -592,7 +592,6 @@ const mdOf=s=>{const[,m,d]=String(s).split("-");return (+m)+"/"+(+d);};
 const dateRangeText=()=>mdOf(DATES.min)+" – "+mdOf(DATES.max);   // 提示里的「几号 – 几号」
 const dateOk=d=>!!d&&d>=DATES.min&&d<=DATES.max;                 // 在取货期里
 const viewMin=()=>dayShift(DATES.min,-33), viewMax=()=>dayShift(DATES.max,13); // 取货页 / 现货页能翻看的范围:取货期前一个月到后两周
-const prepayWhy=()=>mdOf(DATES.prepayFrom)+" 及之后取货必须先付款";
 const seasonDay=n=>dayShift(DATES.min,n);   // 演示 / 练习数据用:取货期第一天往后数 n 天
 
 /* ---- 三、小工具 ---- */
@@ -823,7 +822,6 @@ function applyDates(){ // 把设置里的日期填到页面上写着日期的地
   const set=(id,f)=>{const e=document.getElementById(id);if(e)f(e);};
   set("fDateLbl",e=>e.textContent="取货日期 *("+dateRangeText()+")");
   set("fDate",e=>{e.min=DATES.min;e.max=DATES.max;});
-  set("prepayNote",e=>e.textContent=DATES.prepayFrom?prepayWhy()+"(例外放行需客服或Owner)。":"");
   ["pkDate","wDate"].forEach(id=>set(id,e=>{e.min=viewMin();e.max=viewMax();}));
   if(typeof applyLang==="function"&&typeof LANG!=="undefined")applyLang();
 }
@@ -876,7 +874,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-001";
+const APP_BUILD="xc26-002";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1202,7 +1200,7 @@ const TRAIN_ORDERS=()=>{
     status:"有效",createdAt:Date.now(),createdBy:"培训导入",orderDate:todayStr(),...(extra||{})};};
   return [
     c(SEASON.orderPrefix+"T001","陈大文","6041110001","CAM",seasonDay(2),{m20:2},"已付","现金",{channel:"门店",chStore:"CAM"}),
-    c(SEASON.orderPrefix+"T002","李小美","6041110002","CAM",seasonDay(3),{m20:1},"未付",null,{channel:"电话",unpaidPlan:"当天付现金"}),
+    c(SEASON.orderPrefix+"T002","李小美","6041110002","CAM",seasonDay(3),{m20:1},"等待付款中",null,{channel:"电话"}),
     c(SEASON.orderPrefix+"T003","王芳","6041110003","CAM",seasonDay(4),{s10:2},"已付","现金",{channel:"门店",chStore:"CAM"}),
     c(SEASON.orderPrefix+"T004","Kevin","6041110004","BBY",seasonDay(5),{m20:1},"已付","Credit Card",{channel:"电话",backendNo:"POS#TR888"}),
     c(SEASON.orderPrefix+"T005","Susan Lin","6041110005","BBY",seasonDay(6),{s10:3},"已付","Square Online",{channel:"Square Online",backendNo:"SO-1234"}),
@@ -1214,10 +1212,10 @@ const TRAIN_ORDERS=()=>{
     // —— 今天取货(装车/到货确认/取货核销全链用)——
     c(SEASON.orderPrefix+"T101","今取·林太","6042220001","CAM",todayStr(),{m20:1},"已付","EMT",{channel:"微信",wxAcct:"Wx 1",backendNo:"EMT#T101"}),
     c(SEASON.orderPrefix+"T102","今取·Peter","6042220002","CAM",todayStr(),{m20:1},"已付","Credit Card",{channel:"电话",backendNo:"POS#T102"}),
-    c(SEASON.orderPrefix+"T103","今取·小敏","6042220003","CAM",todayStr(),{s10:1},"未付",null,{channel:"电话",unpaidPlan:"当天付现金"}),
+    c(SEASON.orderPrefix+"T103","今取·小敏","6042220003","CAM",todayStr(),{s10:1},"等待付款中",null,{channel:"电话"}),
     c(SEASON.orderPrefix+"T104","今取·Grace","6042220004","BBY",todayStr(),{m20:1},"已付","EMT",{channel:"微信",wxAcct:"Wx 2",backendNo:"EMT#T104"}),
     c(SEASON.orderPrefix+"T105","今取·老周","6042220005","BBY",todayStr(),{s10:2},"已付","现金",{channel:"门店",chStore:"BBY"}),
-    c(SEASON.orderPrefix+"T106","今取·Ken","6042220006","BBY",todayStr(),{m20:1},"未付",null,{channel:"电话",unpaidPlan:"当天再付"}),
+    c(SEASON.orderPrefix+"T106","今取·Ken","6042220006","BBY",todayStr(),{m20:1},"已付","EMT",{channel:"电话",backendNo:"EMT#T106"}),
     c(SEASON.orderPrefix+"T107","今取·Amy","6042220007","ALD",todayStr(),{m20:2},"已付","AlphaPay(微信&支付宝)",{channel:"电话",backendNo:"AP-T107"}),
     c(SEASON.orderPrefix+"T108","今取·陈叔","6042220008","ALD",todayStr(),{s10:1},"已付","现金",{channel:"门店",chStore:"ALD"}),
     c(SEASON.orderPrefix+"T109","今取·Vivian","6042220009","ALD",todayStr(),{m20:1},"部分付","EMT",{channel:"微信",wxAcct:"Wx 3",backendNo:"EMT#T109",paid:40})
@@ -1325,8 +1323,7 @@ const ZHEN={
 };
 const ZHEN_RX=[
 [/^取货日期 \*\((.+)\)$/, "Pickup date * ($1)"],
-[/^(\d+\/\d+) 及之后取货必须先付款\(例外放行需客服或Owner\)。$/, "Pickups on/after $1 must be prepaid (exceptions need CS or Owner). "],
-[/^(\d+\/\d+) 及之后取货必须先付款。$/, "Pickups on/after $1 must be prepaid."],
+[/^预订需先收款;想到店再付的客人,请直接到门店买现货。$/, "Pre-orders must be paid first. Customers who want to pay in store can buy walk-in stock instead."],
 [/^已拆分 (\d+) 张子单$/, "Split into $1 sub-orders"],
 [/^应到 (\d+)\(订单(\d+)\+现货(\d+)\)$/, "Expected $1 (orders $2 + stock $3)"],
 [/^共(\d+)盒 · 已取(\d+) · 余(\d+)$/, "$1 boxes · taken $2 · left $3"],
@@ -1572,11 +1569,11 @@ const REF_HINT={"Square Online":["Square Receipt(必填)","SQ-xxxx"],"EMT":["Squ
 const NO_REF=m=>m==="SL"||m==="现金"||m==="微信";
 let fChStoreVal="";
 function payUIRefresh(){
+  {const _p=document.getElementById("fPay"),want=payChoices(),cur=_p.value; // 「付款状态」按登录身份给选项;原来选着的那个这个身份还能选就留着,不能选就回到「已付」
+   if([..._p.options].map(op=>op.text).join("|")!==want.join("|")){_p.innerHTML=want.map(v=>`<option>${v}</option>`).join("");_p.value=want.includes(cur)?cur:want[0];}}
   const pay=document.getElementById("fPay").value;
   if(ROLE&&ROLE.type==="cs"){const _s=document.getElementById("fPayM");[..._s.options].forEach(op=>{if(op.text==="现金")op.remove();});}
-  {const _u=document.getElementById("fUnpaidPlan");const _has=[..._u.options].some(op=>op.text===CREDIT_PLAN);
-   if(ROLE&&ROLE.type!=="store"&&!_has){const op=document.createElement("option");op.text=CREDIT_PLAN;_u.add(op);}
-   if(ROLE&&ROLE.type==="store"&&_has){[..._u.options].forEach(op=>{if(op.text===CREDIT_PLAN)op.remove();});}}
+  document.getElementById("fPaidWrap").style.display=pay==="部分付"?"block":"none";
   const pm=document.getElementById("fPayM").value;
   const ch=document.getElementById("fChan").value;
   const showPayFields=(pay==="已付"||pay==="部分付");
@@ -1643,29 +1640,35 @@ function dupModal(matches,onAdd){
     </div>`);
   document.getElementById("dupGo").onclick=()=>{closeModal();onAdd();};
 }
-function prepayGate(o,onOk){
-  if(isCredit(o)){o.exception=o.exception||{reason:CREDIT_PLAN+"(自动放行)",ts:Date.now()};onOk();return;}
-  const okPay=["已付","等待付款中"].includes(o.pay);
-  const needs = !o.batch ? (!!DATES.prepayFrom && o.pickupDate>=DATES.prepayFrom && !okPay) : (!okPay);
-  if(!needs){ onOk(); return; }
-  const why = o.batch?"分批大单(促销)需先付款":prepayWhy();
+/* ===== 预订一律先收款,没有到付(定案 12/7)=====
+   谁能把一张预订单录成 / 改成什么付款状态:
+     已付              谁都行
+     等待付款中、部分付   只有客服、Owner(门店是当面收了款才录)
+     未付              只有 Owner,而且只能是「Owner 挂账」
+     分批大单           只认「已付」「等待付款中」(部分付不行);Owner 挂账照旧可以
+   从取货期第一天起就生效,不再看「几号起必须先付款」;「例外放行」这个口子没有了。
+   现货销售不走这里。门店点「确认取货」时有钱没收会先弹收款、收齐才标已取——那是另一条路,没动。 */
+const PAY_ORDER=["已付","等待付款中","部分付","未付"];
+function payChoices(){ // 这个身份在「付款状态」里能选的
+  const t=ROLE&&ROLE.type;
+  return t==="owner"?PAY_ORDER.slice():t==="cs"?PAY_ORDER.slice(0,3):["已付"];
+}
+function payBlockWhy(o){ // 这张预订单按这个付款状态能不能存:能 = "";不能 = 给人看的原因。存之前按身份再拦一次,不只靠下拉框里没有这个选项
+  const t=ROLE&&ROLE.type, priv=t==="cs"||t==="owner";
+  if(o.pay==="已付")return "";
+  if(isCredit(o))return t==="owner"?"":"「Owner 挂账」只有 Owner 能用";
+  if(o.pay==="未付")return "预订需先收款,没有到付;想到店再付的客人请直接到门店买现货";
+  if(o.batch&&o.pay!=="等待付款中")return "分批大单需先付款:付款状态只能是「已付」或「等待付款中」";
+  if(o.pay==="等待付款中"||o.pay==="部分付")return priv?"":"门店录预订单要当面收了款再录,付款状态只能是「已付」;钱还没到账、或只收一部分的单请找客服录";
+  return "预订需先收款";
+}
+function prepayGate(o,onOk,was){ // was = 改单时这张单原来的样子:付款状态没动的旧单照原样放行,不因为改了别的就被拦
+  if(was&&was.pay===o.pay){onOk();return;}
+  const why=payBlockWhy(o);
+  if(!why){onOk();return;}
   openModal(mhead("需要先收款")+`
-    <p style="font-size:14px;line-height:1.8">${why}。<br>当前付款状态:<b>${o.pay}</b></p>
-    <div class="row" style="margin-top:12px">
-      <button class="btn ghost" onclick="closeModal()">返回,先收款</button>
-      <button class="btn bronze" id="excGo">例外放行(客服/Owner)</button>
-    </div>`,true);
-  document.getElementById("excGo").onclick=()=>{ closeModal(); needPin(()=>{
-    openModal(mhead("例外放行原因(必填)")+`
-      <input type="text" id="excReason" placeholder="例如:老客户,Owner 已同意">
-      <button class="btn" style="margin-top:12px" id="excSave">确认放行并保存</button>`,true);
-    document.getElementById("excSave").onclick=()=>{
-      const r=document.getElementById("excReason").value.trim();
-      if(!r){toast("请填写例外原因");return;}
-      o.exception={reason:r,ts:Date.now()};
-      closeModal(); onOk();
-    };
-  });};
+    <p style="font-size:14px;line-height:1.8">${why}。<br>当前付款状态:<b>${o.pay==="未付"&&o.unpaidPlan?("未付·"+esc(o.unpaidPlan)):o.pay}</b></p>
+    <button class="btn" style="margin-top:12px" onclick="closeModal()">返回,先收款</button>`,true);
 }
 
 document.getElementById("btnSubmit").addEventListener("click",()=>{
@@ -1708,7 +1711,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   if(fStoreVal==="MULTI"&&!fBatch)return toast("「多店取货」只用于分批大单");
   if(!capGate({M:bM,S:bS}))return; // 额度一道闸(定日单、分批大单都走这里)
   const cand={name,phone,pickupDate:date,batch:fBatch,
-    pay:document.getElementById("fPay").value, qty:{...fQty}};
+    pay:document.getElementById("fPay").value, unpaidPlan, qty:{...fQty}};
   // ===== #1 电话校验(填了查位数;没填要确认;重复号提醒)=====
   {
     const digits=phone.replace(/\D/g,"");
@@ -1747,7 +1750,6 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     ];
     const note=document.getElementById("fNote").value.trim();
     if(note)rows.push(["备注",note]);
-    if(cand.exception)rows.push(["例外放行",cand.exception.reason]);
     openModal(mhead("确认订单信息")+
       rows.map(r=>`<div class="kv"><span>${r[0]}</span><b style="text-align:right;max-width:65%">${esc(r[1])}</b></div>`).join("")+
       staffField()+
@@ -1778,18 +1780,17 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
           status:"有效",pickedUp:false,orderDate:todayStr(),createdAt:Date.now(),createdBy:staff,
           createdStore:ROLE&&ROLE.type==="store"?ROLE.store:null};
         if(fBatch){o.batch=true;o.pickups={};} else o.pickupDate=date;
-        if(cand.exception)o.exception=cand.exception;
         saveOrder(o,()=>{
           done=true;clearTimeout(dog);closeModal();
           if(paidV>0)addLedger({orderNo:no,type:"订单收款",pm:payM==="其它"?(payOther||"其它"):payM,amt:Math.round(paidV*100)/100,staff,ref:"录单收款"});
-          logOp(no,staff,"创建订单",`${total}盒 ${money(amt)}${o.manualPrice?"(手动定价)":""} · ${o.batch?"分批大单":fmtMD(date)} ${o.store} · ${o.pay}`+(cand.exception?" · 例外:"+cand.exception.reason:""));
+          logOp(no,staff,"创建订单",`${total}盒 ${money(amt)}${o.manualPrice?"(手动定价)":""} · ${o.batch?"分批大单":fmtMD(date)} ${o.store} · ${o.pay}`);
           toast(`已保存 ${no} · ${total}盒 ${money(amt)}`);
           ["fName","fPhone","fRef","fNote","fPayOther","fPaid"].forEach(id=>document.getElementById(id).value="");
           Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
           fAmtManual=null;
-          document.getElementById("fPay").value="未付";document.getElementById("fPayM").value="";
+          document.getElementById("fPay").value=payChoices()[0];document.getElementById("fPayM").value="";
           document.getElementById("fPayOtherWrap").style.display="none";
-          document.getElementById("fPaidWrap").style.display="none";
+          payUIRefresh();
           if(fBatch)document.getElementById("swBatch").click();
           renderQtyTable();
         });
@@ -2141,7 +2142,8 @@ function openEdit(no){
     <input type="number" id="ePaid" min="0" step="0.01" value="${paidOf(o)}">
     <div class="row">
       <div><label class="f">付款状态</label>
-        <select id="ePay">${["未付","等待付款中","部分付","已付"].map(v=>`<option ${v===o.pay?"selected":""}>${v}</option>`).join("")}</select>
+        <select id="ePay">${PAY_ORDER.filter(v=>v===o.pay||payChoices().includes(v)).map(v=>`<option ${v===o.pay?"selected":""}>${v}</option>`).join("")}</select>
+        <div class="note" id="eCreditNote" style="display:none;margin-top:4px">改成「未付」= 转为 Owner 挂账(不用先收款)</div>
         <div id="eDuePlanWrap" style="display:${o.pay==="部分付"?"":"none"};margin-top:6px"><label class="f">尾款安排 *</label>
         <select id="eDuePlan"><option value="">—</option><option ${o.duePlan==="取货时付"?"selected":""}>取货时付</option><option ${o.duePlan==="客服跟进"?"selected":""}>客服跟进</option></select></div></div>
       <div><label class="f">付款方式</label>
@@ -2191,7 +2193,8 @@ function openEdit(no){
     toast("已按价目算出 "+money(auto)+(Object.keys(fq).length!==Object.keys(eQty).length||JSON.stringify(fq)!==JSON.stringify(eQty)?"(含子单)":""));
   };}
     {const ep=document.getElementById("ePay"),w=document.getElementById("eDuePlanWrap");
-   if(ep&&w)ep.addEventListener("change",()=>{w.style.display=ep.value==="部分付"?"":"none";});}
+   if(ep&&w)ep.addEventListener("change",()=>{w.style.display=ep.value==="部分付"?"":"none";
+     const cn=document.getElementById("eCreditNote");if(cn)cn.style.display=(ep.value==="未付"&&o.pay!=="未付")?"":"none";});}
   document.getElementById("eSrc").addEventListener("change",function(){
     document.getElementById("eSrcTxt").style.display=this.value==="其它"?"":"none";});
   document.getElementById("eSave").onclick=()=>{const _et=document.getElementById("eTime");if(_et)ePickTimeV=_et.value||"";saveEdit(o);};
@@ -2301,6 +2304,7 @@ function saveEdit(o){
   }
   if(ePickTimeV!==null){if(ePickTimeV&&PICKUP_WIN[newStoreV]&&!timeOk(newStoreV,ePickTimeV))return toast(`${STORE_NAME[newStoreV]}取货时间窗 ${PICKUP_WIN[newStoreV][0]}–${PICKUP_WIN[newStoreV][1]}`);if((o.pickupTime||"")!==ePickTimeV){diffs.push("取货时间 "+(o.pickupTime||"—")+"→"+(ePickTimeV||"—"));patch.pickupTime=ePickTimeV||null;}}
   if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
+  if(patch.pay==="未付"&&o.pay!=="未付"){patch.unpaidPlan=CREDIT_PLAN;diffs.push("未付安排 → "+CREDIT_PLAN);} // 改成「未付」只有一种:Owner 挂账(只有 Owner 的下拉框里有这一项,闸里还会再按身份拦一次)
   if((patch.amount==null?null:patch.amount)!==(o.amount==null?null:o.amount))
     diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)||"—"}${patch.manualPrice?"(手动)":""}`);
   if(patch.paid!==paidOf(o))diffs.push(`已收 ${money(paidOf(o))||"$0"}→${money(patch.paid)||"$0"}`);
@@ -2308,9 +2312,8 @@ function saveEdit(o){
   if(patch.notes!==(o.notes||""))diffs.push("备注已修改");
   // 额度一道闸:改单只看这张单净增的盒数。子单加盒是从母单搬过来的,合计不变,不过闸
   if(!o.parentNo&&!capGate({M:nb.bM-(o.boxM||0),S:nb.bS-(o.boxS||0)}))return;
-  const cand={no:o.no,batch:o.batch,pickupDate:patch.pickupDate,pay:patch.pay};
-  const apply=()=>prepayGate(Object.assign(cand,{exception:null}),()=>{
-    if(cand.exception){patch.exception=cand.exception;diffs.push("例外放行:"+cand.exception.reason);}
+  const cand={no:o.no,batch:o.batch,pickupDate:patch.pickupDate,pay:patch.pay,unpaidPlan:patch.unpaidPlan!==undefined?patch.unpaidPlan:(o.unpaidPlan||null)};
+  const apply=()=>prepayGate(cand,()=>{
     askStaff("确认修改:"+o.no,staff=>{
       patchOrder(o.no,patch,()=>{
         logOp(o.no,staff,"修改订单",(diffs.length?diffs.join(";"):"无字段变化")+" · "+(window._eSrcV||""));_ledgerFix(staff);
@@ -2325,7 +2328,7 @@ function saveEdit(o){
         openDetail(o.no);
       });
     });
-  });
+  },o);
   // ===== 子单特例:付款随母单,改数量 = 与母单之间搬货,不退款不补款 =====
   if(o.parentNo){
     const mom=ORDERS[o.parentNo];
@@ -2776,7 +2779,7 @@ function renderRefundList(){
       <div class="note" style="margin:2px 0 6px">
         应退 <b>${money(refundAmtOf(o))}</b> · ${esc(o.payMethod||"—")}${o.wxAcct?" "+esc(o.wxAcct):""}${o.backendNo?" · 凭证 "+esc(o.backendNo):""}<br>
         ${esc(fmtPhone(o.phone)||"无电话")} · ${o.boxes}盒 ${itemsText(o.qty)}<br>
-        取消:${esc(o.cancelAcct||"")}|${esc(o.cancelBy||"")} · ${esc(o.cancelSrc||"")}${o.cancelReason?" · "+esc(o.cancelReason):""} · ${o.cancelAt||""}
+        ${o.status==="已取消"?`取消:${esc(o.cancelAcct||"")}|${esc(o.cancelBy||"")} · ${esc(o.cancelSrc||"")}${o.cancelReason?" · "+esc(o.cancelReason):""} · ${o.cancelAt||""}`:"订单没取消,退的是多收的差额"}
       </div>
       <div class="row" style="gap:6px">
         <button class="btn small" onclick="openMarkRefund('${o.no}')">标记已退款</button>
