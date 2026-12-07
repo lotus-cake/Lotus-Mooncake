@@ -882,7 +882,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-003";
+const APP_BUILD="xc26-004";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1330,6 +1330,7 @@ const ZHEN={
 "识别中…":"Scanning...","当场已退现金":"Cash refunded on spot","转 Owner 备现金":"To Owner (prepare cash)","已确认退款(终端/平台已原路退)":"Refund confirmed at terminal","推送客服协助退款":"Send to CS for refund","尾款安排":"Balance plan","取货时付":"Pay at pickup","客服跟进":"CS follow-up","撤销已取":"Undo pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend","收起家族,只看命中的子单 ↑":"Collapse family ↑","保存中…":"Saving...","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out - check network (top-left dot must be green) and retry","识别完成,请核对":"Scan done - please verify","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (gold highlight). Verify each field before saving."
 };
 const ZHEN_RX=[
+[/^这一页只列分批大单和拆过子单的单；普通单有 (\d+) 张对得上，请到『订单』页搜$/, "This page lists only batch orders and orders with sub-orders. $1 regular order(s) match — search on the Orders tab."],
 [/^取货日期 \*\((.+)\)$/, "Pickup date * ($1)"],
 [/^预订需先收款;想到店再付的客人,请直接到门店买现货。$/, "Pre-orders must be paid first. Customers who want to pay in store can buy walk-in stock instead."],
 [/^已拆分 (\d+) 张子单$/, "Split into $1 sub-orders"],
@@ -1873,6 +1874,22 @@ document.getElementById("qStore").addEventListener("click",e=>{
   renderOrders();
 });
 ["qText","qDate","qDate2"].forEach(id=>document.getElementById(id).addEventListener("input",renderOrders));
+/* ---- 搜订单:订单页和分批页用同一套找法(只这一份,两页都调它,别再各写一份) ---- */
+function orderSearchKey(txt){ // 搜索框里的字 → 要找什么;空的 = 不搜(返回 null)
+  const t=String(txt||"").trim().toLowerCase(); if(!t)return null;
+  const n=t.replace(/[\s-]/g,"");
+  // n = 不打横线的单号写法(XC0001 = XC-0001,xc0002a = XC-0002-A)。只有带字母的才走这一条;纯数字照旧按电话、按单号原样找,不放宽
+  return {t, d:normPhone(t), n:/[a-z]/.test(n)?n:""};
+}
+function orderHit(o,key){ // 这张单对不对得上:名字(不分大小写) / 电话(只比数字) / 单号(不分大小写,不打横线也认) / 「安排取货」里的代取人名字、电话
+  if(!o||!key)return false;
+  const {t,d,n}=key, no=String(o.no||"").toLowerCase();
+  return String(o.name||"").toLowerCase().includes(t)
+    ||(!!d&&normPhone(String(o.phone||"")).includes(d))
+    ||no.includes(t)
+    ||(!!n&&no.replace(/-/g,"").includes(n))
+    ||Object.values(o.reserves||{}).some(r=>!!r&&(String(r.picker||"").toLowerCase().includes(t)||(!!d&&normPhone(String(r.pickerPhone||"")).includes(d))));
+}
 function renderOrders(){
   const txt=document.getElementById("qText").value.trim().toLowerCase();
   const date=document.getElementById("qDate").value;
@@ -1881,12 +1898,9 @@ function renderOrders(){
   if(!qShowDead)list=list.filter(o=>o.status==="有效");
   if(qStoreVal&&!(qCross&&ROLE&&ROLE.type==="store"&&txt))list=list.filter(o=>o.batch?true:(o.store===qStoreVal||o.createdStore===qStoreVal));
   if(date||date2)list=list.filter(o=>o.batch||((!date||o.pickupDate>=date)&&(!date2||o.pickupDate<=date2)));
-  const txtD=normPhone(txt);
-  if(txt){
-    list=list.filter(o=>(o.name||"").toLowerCase().includes(txt)
-      ||(txtD&&normPhone(o.phone).includes(txtD))
-      ||(o.no||"").toLowerCase().includes(txt)
-      ||Object.values(o.reserves||{}).some(r=>(r.picker||"").toLowerCase().includes(txt)||(txtD&&normPhone(r.pickerPhone).includes(txtD))));
+  const key=orderSearchKey(txt);
+  if(key){
+    list=list.filter(o=>orderHit(o,key));
     // 家族展开:命中母单 → 带出全部子单;命中子单 → 带出母单
     const inSet=new Set(list.map(o=>o.no));
     const extra=[];
@@ -3692,8 +3706,20 @@ function renderBatchPage(){
        sb.style.cssText="width:100%;margin:0 0 8px;padding:10px;border:1px solid var(--line);border-radius:10px";
        sb.addEventListener("input",()=>renderBatchPage());host.parentNode.insertBefore(sb,host);}}}
   let bl=batchOrders().concat(Object.values(ORDERS).filter(o=>!o.batch&&o.status==="有效"&&Object.values(ORDERS).some(c=>c.parentNo===o.no&&c.status==="有效"))); // 家族=分批∪有子单的母单
-  {const q=(document.getElementById("famSearch")||{}).value||"";const qd=q.replace(/\D/g,"");
-   if(q.trim())bl=bl.filter(o=>(o.name||"").includes(q.trim())||o.no.includes(q.trim().toUpperCase())||(qd&&String(o.phone||"").replace(/\D/g,"").includes(qd)));}
+  let ordN=0; // 普通单(这一页不列的)有几张对得上
+  {const key=orderSearchKey((document.getElementById("famSearch")||{}).value);
+   if(key){
+     const fam=new Set(bl.map(o=>o.no));
+     const kidOf=new Set(Object.values(ORDERS).filter(c=>c.parentNo&&orderHit(c,key)).map(c=>c.parentNo)); // 子单对得上(子单号、子单上的名字或电话)→ 带出它所属的那一家
+     bl=bl.filter(o=>orderHit(o,key)||kidOf.has(o.no));
+     const mine=(ROLE&&ROLE.type==="store")?ROLE.store:""; // 普通单按这个身份在订单页默认看得到的范围数:门店码只数本店的
+     ordN=liveOrders().filter(o=>!o.batch&&!o.parentNo&&!fam.has(o.no)&&(!mine||o.store===mine||o.createdStore===mine)&&orderHit(o,key)).length;
+   }
+   let h=document.getElementById("famSearchHint");
+   if(!h){const sb=document.getElementById("famSearch");
+     if(sb){h=document.createElement("div");h.id="famSearchHint";h.className="note";h.style.cssText="margin:0 0 8px;color:var(--bronze);display:none";sb.parentNode.insertBefore(h,sb.nextSibling);}}
+   if(h){h.textContent=ordN?`这一页只列分批大单和拆过子单的单；普通单有 ${ordN} 张对得上，请到『订单』页搜`:"";h.style.display=ordN?"":"none";
+     if(ordN&&typeof applyLang==="function")applyLang(h);}}
   const legacyBatch=o=>o.batch&&(Object.keys(o.pickups||{}).length||Object.keys(o.reserves||{}).length);
   const isDone=o=>legacyBatch(o)?boxCounts(batchRemainQty(o)).total===0:(()=>{const k=familyKPI(o);return k.total>0&&k.taken===k.total;})();
   const active=bl.filter(o=>!isDone(o)).sort((a,b)=>a.no.localeCompare(b.no));
