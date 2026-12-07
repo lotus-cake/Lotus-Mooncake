@@ -81,6 +81,8 @@ textarea{resize:vertical;min-height:54px}
 .qtbl td{padding:7px 0;border-bottom:1px dashed var(--line)}
 .qtbl tr:last-child td{border-bottom:none}
 .qname{font-size:14px}
+.qname .box-full{font-size:11px;color:var(--muted);white-space:nowrap}
+.qname br+.box-tag{margin-left:0}
 .qname .box-tag{font-size:10px;color:var(--bronze);border:1px solid var(--champagne);
   border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .stepper{display:flex;align-items:center;justify-content:flex-end;gap:0}
@@ -553,10 +555,10 @@ const SEASON={
   testRoot:"xmas26_test",       // 练习账本(培训工具只在这里出现)
   buildPrefix:"xc26-",          // 版本号前缀:xc26-001、xc26-002 …
   orderPrefix:"XC-",            // 订单号前缀(暂定)。拼单号、认单号的地方都从这里读,要换只改这一处
-  products:[                    // 屏幕上的叫法只从 n 来;size:S / M 两条线(额度、促销各算各的);pieces:一盒几件
-    {k:"s10",n:"小盒",size:"S",pieces:10},
-    {k:"m20",n:"中盒",size:"M",pieces:20}],
-  recipe:[                      // 配方表:每款曲奇在小盒 / 中盒里各几件(0 = 这种盒里没有)
+  products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
+    {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
+    {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
     {n:"巧克力维也纳",S:2,M:2},
     {n:"原味维也纳",S:2,M:2},
     {n:"摩卡云顶曲奇",S:3,M:3},
@@ -575,12 +577,12 @@ const SEASON={
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
 // 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
-const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
-const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 中盒。额度、促销、顶部的环都按这两条线分
+const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
+const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
 
 /* ---- 二、各项设置的默认值,和「库里那一格 → 页面用的样子」的读法 ---- */
-const DEFAULT_PRICES = {S:28, M:48, emp:0.9,
+const DEFAULT_PRICES = {S:28, M:52, emp:0.9,
   promos:[{buy:10,free:1},{buy:20,free:3},{buy:30,free:5}]};
 function readPrices(v){return Object.assign({},DEFAULT_PRICES,v||{});}   // 库里 meta/prices → PRICES;缺的项用默认值
 function readCaps(v){return Object.assign({M:0,S:0},v||{});}              // 库里 meta/caps → CAPS;0 或没有 = 不限
@@ -623,20 +625,33 @@ function calcDetail(qty,channel,noTax){ // 各种付款方式同价,算价不看
   });
   const TM=units.M.length,TS=units.S.length;
   let gross=lines.reduce((s,l)=>s+l.v,0);
-  // 促销分两条线各自计:中盒按中盒数、小盒按小盒数(同一套档位 买10送1/20送3/30送5),赠品免该线最便宜的盒(连同其税)
+  // 促销(定案 12/7):两种算法都算一遍,客人付得少的用哪种,一样多用甲。档位是同一套(买10送1/20送3/30送5),只取够得着的最高一档
+  //   甲 = 各算各的:大盒按大盒数够档免大盒,小盒按小盒数够档免小盒
+  //   乙 = 合起来算:小盒 + 大盒的总盒数够档;整张单只有一种盒就免这一种;两种都有就只免小盒(最多免到单上有的小盒数),不免大盒
+  //   免的是那条线最便宜的盒(连同其税);员工 9 折在促销之后打
   const pickTier=(n)=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy+t.free){if(!tt||t.buy+t.free>tt.buy+tt.free)tt=t;}});return tt;};
-  const tierM=pickTier(TM),tierS=pickTier(TS);
-  let promoDisc=0;
-  if(tierM){units.M.sort((a,b)=>a.v-b.v);units.M.slice(0,tierM.free).forEach(l=>{l.freed=true;promoDisc+=l.v;});}
-  if(tierS){units.S.sort((a,b)=>a.v-b.v);units.S.slice(0,tierS.free).forEach(l=>{l.freed=true;promoDisc+=l.v;});}
+  units.M.sort((a,b)=>a.v-b.v);units.S.sort((a,b)=>a.v-b.v);
   const f=(channel==="员工")?(PRICES.emp||0.9):1;
   const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
-  const sub=r2((gross-promoDisc)*f);
-  const taxBase=lines.reduce((s,l)=>s+((l.tx&&!l.freed)?l.v:0),0)*f;
-  const gst=r2(taxBase*0.05);
-  const amt=r2(sub+gst);
-  return {freeCount:(tierM?tierM.free:0)+(tierS?tierS.free:0),freeM:(tierM?tierM.free:0),freeS:(tierS?tierS.free:0),amt,sub,gst,gross:Math.round(gross*100)/100,
-          promoDisc:Math.round(promoDisc*100)/100, tierM, tierS, tM:TM, tS:TS, boxM:TM, boxS:TS};
+  const settle=(nM,nS)=>{ // 免 nM 盒大盒、nS 盒小盒 → 这样算下来的免掉的钱、税前、税、应收
+    lines.forEach(l=>{l.freed=false;});let disc=0;
+    units.M.slice(0,nM).forEach(l=>{l.freed=true;disc+=l.v;});
+    units.S.slice(0,nS).forEach(l=>{l.freed=true;disc+=l.v;});
+    const sub=r2((gross-disc)*f);
+    const taxBase=lines.reduce((s,l)=>s+((l.tx&&!l.freed)?l.v:0),0)*f;
+    const gst=r2(taxBase*0.05);
+    return {nM,nS,disc,sub,gst,amt:r2(sub+gst)};
+  };
+  const tM0=pickTier(TM),tS0=pickTier(TS),tA0=pickTier(TM+TS);
+  const A=settle(tM0?tM0.free:0,tS0?tS0.free:0);                                                                  // 甲
+  const B=!tA0?settle(0,0):(!TS?settle(tA0.free,0):(!TM?settle(0,tA0.free):settle(0,Math.min(tA0.free,TS))));   // 乙
+  const useB=B.amt<A.amt-1e-9, R=useB?B:A;
+  // 返回:freeM / freeS / freeCount = 真的免了几盒;tierM / tierS = 用甲时各自够上的那一档(用乙时都是 null,够上的那一档在 tierAll);
+  //       promoWay = 用的哪种("甲" / "乙";一盒都没免 = "");moreFreeS = 用的是乙、单上小盒比档位送的少时,还可以再送几盒小盒
+  return {freeCount:R.nM+R.nS,freeM:R.nM,freeS:R.nS,amt:R.amt,sub:R.sub,gst:R.gst,gross:Math.round(gross*100)/100,
+          promoDisc:Math.round(R.disc*100)/100, tierM:useB?null:tM0, tierS:useB?null:tS0, tierAll:useB?tA0:null,
+          promoWay:(R.nM+R.nS)>0?(useB?"乙":"甲"):"", moreFreeS:(useB&&TM>0&&TS>0&&TS<tA0.free)?tA0.free-TS:0,
+          tM:TM, tS:TS, boxM:TM, boxS:TS};
 }
 function calcAmount(qty,channel,noTax){ return calcDetail(qty,channel,noTax).amt; }
 function walkinUnit(pk){
@@ -837,7 +852,33 @@ const PICKUP_WIN={CAM:["11:30","19:00"],ALD:["11:30","19:00"],BBY:["13:00","20:0
 function timeOk(st,t){if(!t)return true;const w=PICKUP_WIN[st];if(!w)return true;return t>=w[0]&&t<=w[1];}
 /* ================================================================ */
 
-function nextTierHint(d){ // 「再加 N 盒就够下一档」:两条线各提示各的
+function promoText(d,brief){ // 这张单用上的促销写成一句。brief = 确认弹窗括号里的短写法
+  if(d.promoWay==="乙"){const t=d.tierAll,both=capName("S")+"+"+capName("M")+"合起来算"; // 乙:小盒 + 大盒合起来够档,免的只有小盒
+    return brief?`${both} 买${t.buy}送${t.free},免${d.freeS}盒${capName("S")}`:`${both},买${t.buy}送${t.free}(免${d.freeS}盒${capName("S")})`;}
+  const zs=CAP_SIZES.filter(z=>d["tier"+z]);                                               // 甲:两条线各算各的
+  return brief?zs.map(z=>(zs.length>1?capName(z):"")+`买${d["tier"+z].buy}送${d["tier"+z].free}`).join("、")
+              :zs.map(z=>`${capName(z)}:买${d["tier"+z].buy}送${d["tier"+z].free}(免${d["free"+z]}盒)`).join(" · ");
+}
+const promoMoreText=d=>d.moreFreeS>0?`还可以再送 ${d.moreFreeS} 盒${capName("S")}(加上去不加钱)`:""; // 用的是乙、小盒不够送时
+function nextTierHint(d,qty,channel,noTax){ // 「再加 N 盒…」
+  if(d.tM>0&&d.tS>0&&qty){
+    // 两种盒都有:真的试算。小盒、大盒各试「再加 1 盒」「再加 2 盒」,客人确实占到便宜(省下的钱比多付的钱多)才提示,只写最划算的一条
+    let best=null;
+    CAP_SIZES.forEach(z=>{
+      if(z==="S"&&d.moreFreeS>0)return;                     // 「还可以再送 N 盒小盒」已经说了
+      const p=PRODUCTS.find(x=>x.size===z);if(!p)return;
+      for(let n=1;n<=2;n++){
+        const q2={...qty};q2[p.k]=(q2[p.k]||0)+n;
+        const d2=calcDetail(q2,channel,noTax),list=calcAmount({[p.k]:n},channel,noTax);
+        const pay=Math.round((d2.amt-d.amt)*100)/100, save=Math.round((list-pay)*100)/100; // 多付多少、比照原价省了多少
+        if(save>pay+0.001&&(!best||save-pay>best.gain+0.001))best={z,n,d2,gain:save-pay,save};
+      }
+    });
+    if(!best)return "";
+    const k=best.d2.freeCount-d.freeCount;
+    return `<br><b id="fPromoNext" style="color:var(--bronze)">再加 ${best.n} 盒${capName(best.z)}:${k>0?`多免 ${k} 盒`:`多免 ${money(best.save)}`},应收 ${money(d.amt)||"$0"} → ${money(best.d2.amt)||"$0"}</b>`;
+  }
+  // 只有一种盒:照旧,那条线差 1–2 盒到下一档就提示
   return CAP_SIZES.map(z=>{
     const T=d["t"+z]||0;if(!T)return "";
     let best=null;
@@ -882,7 +923,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-004";
+const APP_BUILD="xc26-005";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1326,10 +1367,14 @@ const ZHEN={
 "按产品(厨房)":"By Product (Kitchen)","按门店(装车)":"By Store (Loading)","产品配送汇总":"Product Delivery Summary","门店装车单":"Store Loading Sheets","本店合计":"Store total","回到今天":"Today",
 "门店当前现货":"Current Walk-in Stock","暂无现货":"No stock","分批大单待取余额":"Bulk orders - boxes remaining",
 "付款随母单":"Paid with parent","子单":"Sub-order","已拆分":"Split",
-"小盒":"Small box","中盒":"Medium box","售":"sold","售罄":"Sold out",
+"小盒":"Small box","大盒":"Large box","售":"sold","售罄":"Sold out",
 "识别中…":"Scanning...","当场已退现金":"Cash refunded on spot","转 Owner 备现金":"To Owner (prepare cash)","已确认退款(终端/平台已原路退)":"Refund confirmed at terminal","推送客服协助退款":"Send to CS for refund","尾款安排":"Balance plan","取货时付":"Pay at pickup","客服跟进":"CS follow-up","撤销已取":"Undo pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend","收起家族,只看命中的子单 ↑":"Collapse family ↑","保存中…":"Saving...","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out - check network (top-left dot must be green) and retry","识别完成,请核对":"Scan done - please verify","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (gold highlight). Verify each field before saving."
 };
 const ZHEN_RX=[
+[/^已自动应用优惠:小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\),共免 (\S+)$/, "Promo applied: small + large boxes counted together, buy $1 get $2 ($3 small box(es) free), saved $4"],
+[/^还可以再送 (\d+) 盒小盒\(加上去不加钱\)$/, "$1 more small box(es) can be added at no extra charge"],
+[/^再加 (\d+) 盒小盒:多免 (\d+) 盒,应收 (\S+) → (\S+)$/, "Add $1 more small box(es): $2 more free, total $3 → $4"],
+[/^再加 (\d+) 盒大盒:多免 (\d+) 盒,应收 (\S+) → (\S+)$/, "Add $1 more large box(es): $2 more free, total $3 → $4"],
 [/^这一页只列分批大单和拆过子单的单；普通单有 (\d+) 张对得上，请到『订单』页搜$/, "This page lists only batch orders and orders with sub-orders. $1 regular order(s) match — search on the Orders tab."],
 [/^取货日期 \*\((.+)\)$/, "Pickup date * ($1)"],
 [/^预订需先收款;想到店再付的客人,请直接到门店买现货。$/, "Pre-orders must be paid first. Customers who want to pay in store can buy walk-in stock instead."],
@@ -1510,7 +1555,7 @@ function renderQtyTable(){
     const capTag=!(c["cap"+p.size]>0)?"":(capOut?`<span class="cap-tag soldout-tag">${priv?capText(c,p.size):"售罄"}</span>`:`<span class="cap-tag">${capText(c,p.size)}</span>`);
     const out=(capOut&&!priv)||closed, v=fQty[p.k]||0;
     return `<tr class="${out&&!v?"soldout":""}">
-      <td class="qname">${p.n}<span class="box-tag" title="${recipeText(p.size)}">${p.sub}</span>${closed?'<span class="soldout-tag">已截单·不可下</span>':(isCutProd(p)?'<span class="soldout-tag">已截单</span>':capTag)}</td>
+      <td class="qname">${p.n}${p.full?`<span class="box-full"> · ${p.full}</span><br>`:""}<span class="box-tag" title="${recipeText(p.size)}">${p.sub}</span>${closed?'<span class="soldout-tag">已截单·不可下</span>':(isCutProd(p)?'<span class="soldout-tag">已截单</span>':capTag)}</td>
       <td><div class="stepper">
         <button onclick="stepQty('${p.k}',-1)" ${v?"":"disabled"} style="${v?"":"opacity:.35"}">−</button>
         <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v||0}" onchange="typeQty('${p.k}',this.value)" ${closed?"disabled":""} style="width:52px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 2px">
@@ -1540,17 +1585,18 @@ function renderFAmount(){
   }else{
     el.textContent=money(d.amt)||"$0";el.style.color="";
     let inner="";
-    if((d.tierM||d.tierS)&&d.promoDisc>0){
+    const _ch=document.getElementById("fChan").value;
+    if(d.promoWay&&d.promoDisc>0){
       const emp=Math.round(((d.gross-d.promoDisc)-d.sub)*100)/100;
-      const parts=[];CAP_SIZES.forEach(z=>{const t=d["tier"+z];if(t)parts.push(`${capName(z)}:买${t.buy}送${t.free}(免${d["free"+z]}盒)`);});
-      inner=`<b style="color:var(--ok)">已自动应用优惠:${parts.join(" · ")},共免 ${money(d.promoDisc)}${emp>0.001?` · 员工9折 −${money(emp)}`:""}</b>(原价 ${money(d.gross)})`+nextTierHint(d);
+      inner=`<b style="color:var(--ok)">已自动应用优惠:${promoText(d)},共免 ${money(d.promoDisc)}${emp>0.001?` · 员工9折 −${money(emp)}`:""}</b>(原价 ${money(d.gross)})`
+        +(d.moreFreeS>0?`<br><b id="fPromoMore" style="color:var(--bronze)">${promoMoreText(d)}</b>`:"")+nextTierHint(d,fQty,_ch,fTaxOff);
     }else{
       const emp=Math.round((d.gross-d.sub)*100)/100;
-      const nt=nextTierHint(d);
+      const nt=nextTierHint(d,fQty,_ch,fTaxOff);
       if(emp>0.001||nt)inner=(emp>0.001?`<b style="color:var(--ok)">员工9折 −${money(emp)}</b>(原价 ${money(d.gross)})`:"")+nt;
     }
     if(gstN||inner){hint.style.display="block";hint.innerHTML=gstN+inner;}
-    else hint.style.display="none";
+    else{hint.style.display="none";hint.innerHTML="";} // 收起来时把字也清掉,免得上一张单的提示还留在页面里
   }
 }
 document.getElementById("btnPriceEdit").addEventListener("click",()=>{
@@ -1746,8 +1792,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
       if(pv>=amt){toast("已收金额不应大于等于总额,请改选「已付」");return;}
       paidV=Math.round(pv*100)/100;
     }
-    const promoZ=CAP_SIZES.filter(z=>autoD["tier"+z]); // 哪几条线够上了促销(两条线各算各的)
-    const promoTag=(fAmtManual==null&&promoZ.length&&autoD.promoDisc>0)?`(${promoZ.map(z=>(promoZ.length>1?capName(z):"")+`买${autoD["tier"+z].buy}送${autoD["tier"+z].free}`).join("、")},已免 ${money(autoD.promoDisc)})`:"";
+    const promoTag=(fAmtManual==null&&autoD.promoWay&&autoD.promoDisc>0)?`(${promoText(autoD,true)},已免 ${money(autoD.promoDisc)}${autoD.moreFreeS>0?";"+promoMoreText(autoD):""})`:"";
     const rows=[
       ["客人",name+(phone?" · "+phone:"")],
       ["取货",fBatch?"分批大单(日期灵活)":fmtMD(date)+" · "+STORE_NAME[fStoreVal]],
@@ -3720,6 +3765,13 @@ function renderBatchPage(){
      if(sb){h=document.createElement("div");h.id="famSearchHint";h.className="note";h.style.cssText="margin:0 0 8px;color:var(--bronze);display:none";sb.parentNode.insertBefore(h,sb.nextSibling);}}
    if(h){h.textContent=ordN?`这一页只列分批大单和拆过子单的单；普通单有 ${ordN} 张对得上，请到『订单』页搜`:"";h.style.display=ordN?"":"none";
      if(ordN&&typeof applyLang==="function")applyLang(h);}}
+  {// 上面那排门店按钮:选了某家店,只列「这家店有份」的那几家——这一家自己的取货门店是它,或有效的子单里有在它那儿取的,或还没取的「安排取货」里有安排在它那儿的。
+   // 和搜索一起用时两个条件都要满足。门店码登录时这排按钮是藏着的,名单照旧全列(分批大单多数是「多店取货」,哪家店都可能来取)。
+   const sv=(ROLE&&ROLE.type==="store")?"":bStoreVal;
+   if(sv){
+     const kidAt=new Set(Object.values(ORDERS).filter(c=>c.parentNo&&c.status==="有效"&&c.store===sv).map(c=>c.parentNo));
+     bl=bl.filter(o=>o.store===sv||kidAt.has(o.no)||Object.values(o.reserves||{}).some(r=>!!r&&r.status==="open"&&r.store===sv));
+   }}
   const legacyBatch=o=>o.batch&&(Object.keys(o.pickups||{}).length||Object.keys(o.reserves||{}).length);
   const isDone=o=>legacyBatch(o)?boxCounts(batchRemainQty(o)).total===0:(()=>{const k=familyKPI(o);return k.total>0&&k.taken===k.total;})();
   const active=bl.filter(o=>!isDone(o)).sort((a,b)=>a.no.localeCompare(b.no));
@@ -4208,7 +4260,7 @@ JSON字段:
 name(姓名), phone(电话,尽量格式化为xxx-xxx-xxxx),
 store("CAM"=Cambie,"BBY"=Burnaby/本拿比,"ALD"=Alderbridge/Richmond/列治文,识别不出填null),
 pickupDate("YYYY-MM-DD",取货期是 ${DATES.min} 到 ${DATES.max},只写月日时取落在这段里的那一年,识别不出填null),
-qty(对象,只含数量>0的产品),产品只有这几种: ${PRODUCTS.map(p=>`${p.k}=${p.n}(${p.sub};别名:${p.size==="S"?"小/小的/Small/S":"中/中的/Medium/M"}/${p.pieces}件/${p.pieces}pcs)`).join(", ")},
+qty(对象,只含数量>0的产品),产品只有这几种: ${PRODUCTS.map(p=>`${p.k}=${p.n}(${p.sub};别名:${p.size==="S"?"小/小的/Small/S/Snow Fall/落雪":"大/大的/Large/L/Golden Pine/金松/中盒/中/中的/Medium/M"}/${p.pieces}件/${p.pieces}pcs)`).join(", ")},
 pay("已付"/"未付"/"部分付"/"到店付",不确定填null), paidAmt(数字,部分付时的已收金额,没有填null),
 payMethod("现金"/"Credit Card"/"Gift Card"/"Square Online"/"EMT"/"微信"/"AlphaPay(微信&支付宝)"/"其它",不确定填null),
 receiptNo(纸质收据编号,没有填null),

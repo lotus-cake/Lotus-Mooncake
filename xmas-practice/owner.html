@@ -350,7 +350,7 @@ table.sum .z{color:#C9C6B4}
     <div class="kv"><span>促销第二档:买</span><input type="number" id="pmB2" min="0" step="1" inputmode="numeric" style="width:64px"><span>送</span><input type="number" id="pmF2" min="0" step="1" inputmode="numeric" style="width:64px"></div>
     <div class="kv"><span>促销第三档:买</span><input type="number" id="pmB3" min="0" step="1" inputmode="numeric" style="width:64px"><span>送</span><input type="number" id="pmF3" min="0" step="1" inputmode="numeric" style="width:64px"></div>
     <button class="btn small" id="btnSavePrice" style="margin-top:10px">保存价格</button>
-    <p class="note">价格:各种付款方式同价;渠道选「员工」的单按员工折扣算。<br>促销:<span data-cn="S"></span>、<span data-cn="M"></span>各算各的,用同一套档位。「买 2 送 1」= 同一种盒一共拿 3 盒、其中 1 盒不要钱;够好几档时只按最大的那一档算。哪一档不要就两格都空着;三档都空着 = 不做促销。<br>改了以后新录的单按新价算;已经录好的单,金额不会自己变。</p>
+    <p class="note">价格:各种付款方式同价;渠道选「员工」的单按员工折扣算。<br>促销:<span data-cn="S"></span>、<span data-cn="M"></span>可以合起来算;两种都有时只送<span data-cn="S"></span>;系统自动按客人付得少的算。「买 2 送 1」= 一共拿 3 盒、其中 1 盒不要钱;够好几档时只按最大的那一档算。哪一档不要就两格都空着;三档都空着 = 不做促销。<br>改了以后新录的单按新价算;已经录好的单,金额不会自己变。</p>
   </div>
   <div class="card" id="taxCard">
     <div class="note" style="margin:0 0 4px"><b>哪种盒收 GST</b></div>
@@ -466,10 +466,10 @@ const SEASON={
   testRoot:"xmas26_test",       // 练习账本(培训工具只在这里出现)
   buildPrefix:"xc26-",          // 版本号前缀:xc26-001、xc26-002 …
   orderPrefix:"XC-",            // 订单号前缀(暂定)。拼单号、认单号的地方都从这里读,要换只改这一处
-  products:[                    // 屏幕上的叫法只从 n 来;size:S / M 两条线(额度、促销各算各的);pieces:一盒几件
-    {k:"s10",n:"小盒",size:"S",pieces:10},
-    {k:"m20",n:"中盒",size:"M",pieces:20}],
-  recipe:[                      // 配方表:每款曲奇在小盒 / 中盒里各几件(0 = 这种盒里没有)
+  products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
+    {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
+    {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
     {n:"巧克力维也纳",S:2,M:2},
     {n:"原味维也纳",S:2,M:2},
     {n:"摩卡云顶曲奇",S:3,M:3},
@@ -488,12 +488,12 @@ const SEASON={
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
 // 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
-const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
-const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 中盒。额度、促销、顶部的环都按这两条线分
+const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
+const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
 
 /* ---- 二、各项设置的默认值,和「库里那一格 → 页面用的样子」的读法 ---- */
-const DEFAULT_PRICES = {S:28, M:48, emp:0.9,
+const DEFAULT_PRICES = {S:28, M:52, emp:0.9,
   promos:[{buy:10,free:1},{buy:20,free:3},{buy:30,free:5}]};
 function readPrices(v){return Object.assign({},DEFAULT_PRICES,v||{});}   // 库里 meta/prices → PRICES;缺的项用默认值
 function readCaps(v){return Object.assign({M:0,S:0},v||{});}              // 库里 meta/caps → CAPS;0 或没有 = 不限
@@ -536,20 +536,33 @@ function calcDetail(qty,channel,noTax){ // 各种付款方式同价,算价不看
   });
   const TM=units.M.length,TS=units.S.length;
   let gross=lines.reduce((s,l)=>s+l.v,0);
-  // 促销分两条线各自计:中盒按中盒数、小盒按小盒数(同一套档位 买10送1/20送3/30送5),赠品免该线最便宜的盒(连同其税)
+  // 促销(定案 12/7):两种算法都算一遍,客人付得少的用哪种,一样多用甲。档位是同一套(买10送1/20送3/30送5),只取够得着的最高一档
+  //   甲 = 各算各的:大盒按大盒数够档免大盒,小盒按小盒数够档免小盒
+  //   乙 = 合起来算:小盒 + 大盒的总盒数够档;整张单只有一种盒就免这一种;两种都有就只免小盒(最多免到单上有的小盒数),不免大盒
+  //   免的是那条线最便宜的盒(连同其税);员工 9 折在促销之后打
   const pickTier=(n)=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy+t.free){if(!tt||t.buy+t.free>tt.buy+tt.free)tt=t;}});return tt;};
-  const tierM=pickTier(TM),tierS=pickTier(TS);
-  let promoDisc=0;
-  if(tierM){units.M.sort((a,b)=>a.v-b.v);units.M.slice(0,tierM.free).forEach(l=>{l.freed=true;promoDisc+=l.v;});}
-  if(tierS){units.S.sort((a,b)=>a.v-b.v);units.S.slice(0,tierS.free).forEach(l=>{l.freed=true;promoDisc+=l.v;});}
+  units.M.sort((a,b)=>a.v-b.v);units.S.sort((a,b)=>a.v-b.v);
   const f=(channel==="员工")?(PRICES.emp||0.9):1;
   const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
-  const sub=r2((gross-promoDisc)*f);
-  const taxBase=lines.reduce((s,l)=>s+((l.tx&&!l.freed)?l.v:0),0)*f;
-  const gst=r2(taxBase*0.05);
-  const amt=r2(sub+gst);
-  return {freeCount:(tierM?tierM.free:0)+(tierS?tierS.free:0),freeM:(tierM?tierM.free:0),freeS:(tierS?tierS.free:0),amt,sub,gst,gross:Math.round(gross*100)/100,
-          promoDisc:Math.round(promoDisc*100)/100, tierM, tierS, tM:TM, tS:TS, boxM:TM, boxS:TS};
+  const settle=(nM,nS)=>{ // 免 nM 盒大盒、nS 盒小盒 → 这样算下来的免掉的钱、税前、税、应收
+    lines.forEach(l=>{l.freed=false;});let disc=0;
+    units.M.slice(0,nM).forEach(l=>{l.freed=true;disc+=l.v;});
+    units.S.slice(0,nS).forEach(l=>{l.freed=true;disc+=l.v;});
+    const sub=r2((gross-disc)*f);
+    const taxBase=lines.reduce((s,l)=>s+((l.tx&&!l.freed)?l.v:0),0)*f;
+    const gst=r2(taxBase*0.05);
+    return {nM,nS,disc,sub,gst,amt:r2(sub+gst)};
+  };
+  const tM0=pickTier(TM),tS0=pickTier(TS),tA0=pickTier(TM+TS);
+  const A=settle(tM0?tM0.free:0,tS0?tS0.free:0);                                                                  // 甲
+  const B=!tA0?settle(0,0):(!TS?settle(tA0.free,0):(!TM?settle(0,tA0.free):settle(0,Math.min(tA0.free,TS))));   // 乙
+  const useB=B.amt<A.amt-1e-9, R=useB?B:A;
+  // 返回:freeM / freeS / freeCount = 真的免了几盒;tierM / tierS = 用甲时各自够上的那一档(用乙时都是 null,够上的那一档在 tierAll);
+  //       promoWay = 用的哪种("甲" / "乙";一盒都没免 = "");moreFreeS = 用的是乙、单上小盒比档位送的少时,还可以再送几盒小盒
+  return {freeCount:R.nM+R.nS,freeM:R.nM,freeS:R.nS,amt:R.amt,sub:R.sub,gst:R.gst,gross:Math.round(gross*100)/100,
+          promoDisc:Math.round(R.disc*100)/100, tierM:useB?null:tM0, tierS:useB?null:tS0, tierAll:useB?tA0:null,
+          promoWay:(R.nM+R.nS)>0?(useB?"乙":"甲"):"", moreFreeS:(useB&&TM>0&&TS>0&&TS<tA0.free)?tA0.free-TS:0,
+          tM:TM, tS:TS, boxM:TM, boxS:TS};
 }
 function calcAmount(qty,channel,noTax){ return calcDetail(qty,channel,noTax).amt; }
 function walkinUnit(pk){
@@ -781,7 +794,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-004";   // 三个页面用同一个号
+const APP_BUILD="xc26-005";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
