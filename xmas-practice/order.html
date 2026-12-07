@@ -5,44 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>L'otus 圣诞曲奇礼盒订单</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --olive:#1F4D3A; --olive-dark:#163829; --champagne:#D4B26A; --bronze:#8A6A24;
-  --cream:#FBF7EE; --ink:#22302A; --muted:#8A8874; --line:#E8E3D5;
+  --olive:#1F3D2E; --olive-dark:#183024; --champagne:#C9A24B; --bronze:#8A6A24;
+  --cream:#FAF7F0; --ink:#22302A; --muted:#6B6457; --line:#E2DCCB;
   --cam-bg:#E5F0DA; --cam-tx:#3E6B1F;
   --bby-bg:#FBE7D8; --bby-tx:#B05A1E;
   --ald-bg:#DCEAF7; --ald-tx:#2E5E8C;
-  --danger:#B33A3A; --ok:#3E7C4F;
-  --berry:#A3243B; /* 莓红:只做装饰(页头底下那条细边),不写字、不做按钮 */
+  --danger:#B23A3A; --ok:#3E7C4F;
+  /* xc26-006 新设计「雪松林步骤式」加的(名字两个页面一样,见 docs/设计_雪松林步骤式_第一步.md) */
+  --beige:#F6F2E8; --card-line:#E7E1D2; --label:#5E574B; --sel-bg:#EEF4F0; --switch-off:#DCD3BE;
+  --head-soft:#C8D4CC; --head-num:#F2D98A; --head-low:#F2A39E; --pine-back:#2E5A44; --pine-front:#3F7559;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
   font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:15px}
-body{padding-bottom:76px}
+html{scroll-padding-top:130px;scroll-padding-bottom:150px} /* 跳到某个格子时,别停在页头 / 底部固定条后面 */
+body{padding-bottom:76px;min-height:100vh}
+body[data-pg="entry"]{background:#fff} /* 录单页照手机稿:白底、步骤不套卡片;别的页面奶油底 + 白卡片 */
 button{font-family:inherit}
 input,select,textarea{font-family:inherit;font-size:16px}
 
-header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;
-  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(15,40,30,.25);
-  border-bottom:3px solid var(--berry);
-  /* 雪花:只是背景图(白色、很淡、不动),不是真的元素——不挡点击、不占位置 */
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='112' viewBox='0 0 360 112'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M332 14L343 14M338.1 14L340.1 11.4M338.1 14L340.1 16.6M341 14L342.2 12.5M341 14L342.2 15.5M332 14L337.5 23.5M335 19.2L338.3 19.7M335 19.2L333.8 22.3M336.5 21.8L338.4 22.1M336.5 21.8L335.8 23.5M332 14L326.5 23.5M329 19.2L330.2 22.3M329 19.2L325.7 19.7M327.5 21.8L328.2 23.5M327.5 21.8L325.6 22.1M332 14L321 14M325.9 14L323.9 16.6M325.9 14L323.9 11.4M323 14L321.8 15.5M323 14L321.8 12.5M332 14L326.5 4.5M329 8.8L325.7 8.3M329 8.8L330.2 5.7M327.5 6.2L325.6 5.9M327.5 6.2L328.2 4.5M332 14L337.5 4.5M335 8.8L333.8 5.7M335 8.8L338.3 8.3M336.5 6.2L335.8 4.5M336.5 6.2L338.4 5.9' stroke-width='1.3' opacity='0.16'/%3E%3Cpath d='M286 50L292.1 53.5M289.3 51.9L291.3 51.1M289.3 51.9L289.6 54M286 50L286 57M286 53.9L287.7 55.1M286 53.9L284.3 55.1M286 50L279.9 53.5M282.7 51.9L282.4 54M282.7 51.9L280.7 51.1M286 50L279.9 46.5M282.7 48.1L280.7 48.9M282.7 48.1L282.4 46M286 50L286 43M286 46.1L284.3 44.9M286 46.1L287.7 44.9M286 50L292.1 46.5M289.3 48.1L289.6 46M289.3 48.1L291.3 48.9' stroke-width='1.1' opacity='0.14'/%3E%3Cpath d='M238 12L242.8 13.3M240.7 12.7L241.9 11.8M240.7 12.7L241.2 14.1M238 12L239.3 16.8M238.7 14.7L240.1 15.2M238.7 14.7L237.8 15.9M238 12L234.5 15.5M236.1 13.9L236.2 15.4M236.1 13.9L234.6 13.8M238 12L233.2 10.7M235.3 11.3L234.1 12.2M235.3 11.3L234.8 9.9M238 12L236.7 7.2M237.3 9.3L235.9 8.8M237.3 9.3L238.2 8.1M238 12L241.5 8.5M239.9 10.1L239.8 8.6M239.9 10.1L241.4 10.2' stroke-width='1' opacity='0.15'/%3E%3Cpath d='M348 78L354.9 82M351.8 80.2L354 79.3M351.8 80.2L352.1 82.6M353.7 81.3L354.9 80.8M353.7 81.3L353.9 82.6M348 78L348 86M348 82.4L349.9 83.9M348 82.4L346.1 83.9M348 84.6L349.1 85.4M348 84.6L346.9 85.4M348 78L341.1 82M344.2 80.2L343.9 82.6M344.2 80.2L342 79.3M342.3 81.3L342.1 82.6M342.3 81.3L341.1 80.8M348 78L341.1 74M344.2 75.8L342 76.7M344.2 75.8L343.9 73.4M342.3 74.7L341.1 75.2M342.3 74.7L342.1 73.4M348 78L348 70M348 73.6L346.1 72.1M348 73.6L349.9 72.1M348 71.4L346.9 70.6M348 71.4L349.1 70.6M348 78L354.9 74M351.8 75.8L352.1 73.4M351.8 75.8L354 76.7M353.7 74.7L353.9 73.4M353.7 74.7L354.9 75.2' stroke-width='1.2' opacity='0.14'/%3E%3Cpath d='M196 46L205 46M200.9 46L202.6 43.9M200.9 46L202.6 48.1M203.4 46L204.3 44.8M203.4 46L204.3 47.2M196 46L200.5 53.8M198.5 50.3L201.1 50.7M198.5 50.3L197.5 52.8M199.7 52.4L201.2 52.6M199.7 52.4L199.1 53.8M196 46L191.5 53.8M193.5 50.3L194.5 52.8M193.5 50.3L190.9 50.7M192.3 52.4L192.9 53.8M192.3 52.4L190.8 52.6M196 46L187 46M191.1 46L189.4 48.1M191.1 46L189.4 43.9M188.6 46L187.7 47.2M188.6 46L187.7 44.8M196 46L191.5 38.2M193.5 41.7L190.9 41.3M193.5 41.7L194.5 39.2M192.3 39.6L190.8 39.4M192.3 39.6L192.9 38.2M196 46L200.5 38.2M198.5 41.7L197.5 39.2M198.5 41.7L201.1 41.3M199.7 39.6L199.1 38.2M199.7 39.6L201.2 39.4' stroke-width='1.2' opacity='0.11'/%3E%3Cpath d='M150 16L155.2 19M152.9 17.6L154.5 17M152.9 17.6L153.1 19.4M150 16L150 22M150 19.3L151.4 20.4M150 19.3L148.6 20.4M150 16L144.8 19M147.1 17.6L146.9 19.4M147.1 17.6L145.5 17M150 16L144.8 13M147.1 14.3L145.5 15M147.1 14.3L146.9 12.6M150 16L150 10M150 12.7L148.6 11.6M150 12.7L151.4 11.6M150 16L155.2 13M152.9 14.3L153.1 12.6M152.9 14.3L154.5 15' stroke-width='1' opacity='0.12'/%3E%3Cpath d='M262 92L267.9 93M265.2 92.6L266.6 91.4M265.2 92.6L266.1 94.2M262 92L264.1 97.6M263.1 95.1L264.8 95.7M263.1 95.1L262.2 96.6M262 92L258.1 96.6M259.9 94.5L260.3 96.3M259.9 94.5L258.1 94.5M262 92L256.1 91M258.8 91.4L257.4 92.6M258.8 91.4L257.9 89.8M262 92L259.9 86.4M260.9 88.9L259.2 88.3M260.9 88.9L261.8 87.4M262 92L265.9 87.4M264.1 89.5L263.7 87.7M264.1 89.5L265.9 89.5' stroke-width='1' opacity='0.12'/%3E%3Cpath d='M96 48L101 48M98.8 48L99.7 46.8M98.8 48L99.7 49.2M96 48L98.5 52.3M97.4 50.4L98.9 50.6M97.4 50.4L96.8 51.8M96 48L93.5 52.3M94.6 50.4L95.2 51.8M94.6 50.4L93.1 50.6M96 48L91 48M93.2 48L92.3 49.2M93.2 48L92.3 46.8M96 48L93.5 43.7M94.6 45.6L93.1 45.4M94.6 45.6L95.2 44.2M96 48L98.5 43.7M97.4 45.6L96.8 44.2M97.4 45.6L98.9 45.4' stroke-width='1' opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right top}
-/* 标题前那棵金色小树:放在 .brand 前面当兄弟(换语言 / 登录 / 退出都不会被重写掉)。它不占一行里的位置,只让标题那一行往右让 22px;
-   下面带版本号的小字那一行不让——让了的话,430 宽的手机上版本号会被截掉 */
-.brand-tree{position:absolute;left:14px;top:12px;display:block;pointer-events:none}
+header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;padding:20px 20px 6px}
+.hd-top{display:flex;align-items:center;gap:6px}
 .brand{flex:1;min-width:0}
-.brand .t1{font-weight:700;font-size:16px;letter-spacing:.5px;padding-left:22px}
-.brand .t2{font-size:11px;color:var(--champagne);letter-spacing:2px}
-.gauge{display:flex;align-items:center;gap:6px}
-.gauge svg{display:block}
-.gauge .lbl{font-size:12px;line-height:1.35}
-.gauge .lbl b{font-size:14px}
-.gauge .lbl{font-size:10px;line-height:1.25;text-align:left}
-.gauge .lbl b{font-size:12px;color:var(--champagne)}
+.brand .t2{font-size:11px;letter-spacing:3px;color:var(--champagne);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t1{margin-top:4px;font-family:'Noto Serif SC','Songti SC',serif;font-weight:700;font-size:24px;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t2-long{display:none}
+@media(min-width:600px){.brand .t2-long{display:inline}.brand .t2-short{display:none}} /* 小字:放得下写全,手机上照稿子缩成 L'OTUS */
+@media(max-width:379px){.brand .t1{font-size:21px}.brand .t2{letter-spacing:1.5px}} /* 很窄的手机 + 门店身份(「Alderbridge 退出」很长):标题小一号,别被截 */
+#langBtn{flex:none;width:auto;height:32px;padding:0 12px;border-radius:16px;border:none;background:#fff;color:var(--olive);font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
+#btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
+/* 剩余数:原来是两个环,现在是一行数字。元素、class、id、里面的字(「剩 N」「售罄」「超 N」)都没变 */
+.hd-caps{display:flex;align-items:center;gap:16px;margin-top:14px}
+.gauge{display:flex;align-items:center}
+.gauge .lbl{font-size:13px;line-height:1.5;color:var(--head-soft);white-space:nowrap}
+.gauge .lbl b{font-size:16px;color:var(--head-num)}
+.gauge .lbl b.low{color:var(--head-low)}
+/* 雪松 + 雪地:紧跟在页头后面的一条,不固定,往下滚时跟着内容滚走(页头只留标题、按钮、剩余数) */
+.pine-strip{background:var(--olive);height:70px;margin-top:-1px;overflow:hidden;pointer-events:none}
+.pine-strip svg,.login-pines{display:block;width:100%;height:70px}
+.snow{fill:var(--cream)}
+body[data-pg="entry"] .pine-strip .snow,body.has-band .pine-strip .snow,.login-pines .snow{fill:#fff} /* 雪地的颜色 = 紧接在下面那一块的颜色 */
+.login-pines{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
 .conn{position:absolute;left:0;right:0;top:100%;background:var(--danger);color:#fff;
   font-size:12px;text-align:center;padding:3px;display:none}
 .demo-band{background:var(--bronze);color:#fff;font-size:12px;text-align:center;padding:4px 10px}
+#envBand{background:#FFF4D6;color:#5A4410;padding:7px 12px;border-bottom:1px solid #F0E2B6} /* 练习账本那一条 */
 
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);
   display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -53,11 +63,11 @@ nav svg{width:22px;height:22px}
 
 .page{display:none;padding:14px;max-width:760px;margin:0 auto}
 .page.on{display:block}
-h2{font-size:16px;font-weight:700;margin:4px 0 12px;color:var(--olive-dark)}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-family:'Noto Serif SC','Songti SC',serif;font-size:18px;font-weight:700;margin:4px 0 12px;color:var(--olive-dark)}
+.card{background:#fff;border:1px solid var(--card-line);border-radius:16px;padding:14px;margin-bottom:12px}
 .row{display:flex;gap:10px}
 .row>*{flex:1;min-width:0}
-label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+label.f{display:block;font-size:12px;color:var(--label);margin:10px 0 4px}
 input[type=text],input[type=tel],input[type=date],input[type=number],input[type=password],select,textarea{
   width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--champagne);border-color:var(--champagne)}
@@ -67,14 +77,12 @@ textarea{resize:vertical;min-height:54px}
 .seg button{flex:1;padding:10px 6px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
   font-size:14px;cursor:pointer;color:var(--ink);min-width:70px}
 .seg button.on{border-color:var(--olive);background:var(--olive);color:#fff;font-weight:700}
-.seg.store button.on[data-v=CAM]{background:var(--cam-tx);border-color:var(--cam-tx)}
-.seg.store button.on[data-v=BBY]{background:var(--bby-tx);border-color:var(--bby-tx)}
-.seg.store button.on[data-v=ALD]{background:var(--ald-tx);border-color:var(--ald-tx)}
+.seg.store button.on{border:2px solid var(--olive);background:var(--sel-bg);color:var(--olive);font-weight:700} /* 选中的门店:深绿边、浅绿底 */
 
 .switch{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
-.switch .sw{width:48px;height:28px;border-radius:99px;background:#D8D4C4;position:relative;cursor:pointer;border:none;transition:background .15s}
-.switch .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:99px;background:#fff;transition:left .15s}
-.switch .sw.on{background:var(--bronze)}
+.switch .sw{width:50px;height:30px;border-radius:15px;background:var(--switch-off);position:relative;cursor:pointer;border:none;transition:background .15s;flex:none;padding:0}
+.switch .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+.switch .sw.on{background:var(--olive)}
 .switch .sw.on::after{left:23px}
 
 .qtbl{width:100%;border-collapse:collapse}
@@ -97,15 +105,16 @@ textarea{resize:vertical;min-height:54px}
 .tot-line{display:flex;justify-content:space-between;align-items:center;margin-top:10px;
   padding-top:10px;border-top:1px solid var(--line);font-size:14px}
 .tot-line b{font-size:20px;color:var(--olive)}
+#fAmount{font-family:'Noto Serif SC','Songti SC',serif;font-size:22px}
 .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:var(--olive);
   color:#fff;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:2px}
 .btn:disabled{background:#B9B9A8;cursor:not-allowed}
 .btn.ghost{background:#fff;color:var(--olive);border:1.5px solid var(--olive)}
 .btn.small{width:auto;display:inline-block;padding:8px 14px;font-size:13px;letter-spacing:0}
-.btn.warn{background:var(--danger)}
+.btn.warn{background:#fff;color:var(--danger);border:1.5px solid var(--danger)} /* 取消 / 作废 / 驳回 / 撤销:白底红框红字。实心红只给录单页的提交按钮 */
 .btn.bronze{background:var(--bronze)}
 
-.ocard{border-radius:14px;border:1px solid var(--line);background:#fff;padding:12px;margin-bottom:10px;position:relative;overflow:hidden;cursor:pointer}
+.ocard{border-radius:16px;border:1px solid var(--card-line);background:#fff;padding:12px;margin-bottom:10px;position:relative;overflow:hidden;cursor:pointer}
 .ocard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
 .ocard.CAM::before{background:var(--cam-tx)} .ocard.CAM{background:linear-gradient(90deg,var(--cam-bg) 0,#fff 55px)}
 .ocard.BBY::before{background:var(--bby-tx)} .ocard.BBY{background:linear-gradient(90deg,var(--bby-bg) 0,#fff 55px)}
@@ -179,7 +188,7 @@ table.sum .z{color:#C9C6B4}
 
 .empty{padding:36px 10px;text-align:center;color:var(--muted);font-size:13px}
 .empty .ico{font-size:34px;display:block;margin-bottom:8px;filter:grayscale(.4)}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#1E2A24;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast{position:fixed;top:calc(var(--hd-h,56px) + 8px);left:50%;transform:translateX(-50%) translateY(-16px);background:#22302A;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mask.center{align-items:center;padding:20px}
@@ -188,7 +197,8 @@ table.sum .z{color:#C9C6B4}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mhead b{font-size:16px;color:var(--olive-dark)}
 .mclose{border:none;background:#F0EDE2;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:var(--muted)}
-.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center}
+.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;position:relative}
+.pin-box .login-title{font-family:'Noto Serif SC','Songti SC',serif;font-weight:700;font-size:20px;margin:6px 0 4px;color:var(--olive)}
 .pin-box input{text-align:center;letter-spacing:4px;font-size:20px;margin:12px 0}
 .pin-box input::placeholder{letter-spacing:0;font-size:15px}
 .filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -199,6 +209,61 @@ table.sum .z{color:#C9C6B4}
 .chip.on{background:var(--olive);border-color:var(--olive);color:#fff}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
 .ai-card{background:linear-gradient(135deg,#FFFDF7,#FBF3DF);border-color:var(--champagne)}
+/* ---------- 录单页 · 照手机稿(xc26-006) ---------- */
+#pg-entry{padding:16px 18px calc(var(--bar-h,74px) + 24px)}
+#pg-entry>h2{display:none} /* 稿子的录单页没有「新订单」这个标题;元素留着 */
+#pg-entry .ai-card{background:none;border:none;border-radius:0;padding:0;margin-bottom:14px}
+#btnOCR{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 12px;border-radius:12px;border:none;background:var(--olive);color:#fff;font-size:14px;font-weight:700;letter-spacing:0}
+#btnOCR::before{content:"";flex:none;width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h3l2-3h6l2 3h3v13H4z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/contain no-repeat}
+#pg-entry .batch-card{background:var(--beige);border:none;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.batch-card .switch{padding:0;gap:12px}
+.batch-card .switch>div{flex:1;min-width:0}
+.batch-card .note{font-size:12px;line-height:1.6;color:var(--muted)}
+.step{margin:0 0 16px}
+.step-h{margin:0 0 10px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--ink);font-family:inherit}
+.step-n{flex:none;width:26px;height:26px;border-radius:13px;background:var(--champagne);color:var(--olive);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step-b{padding-left:36px} /* 和圆点右边对齐 */
+#pg-entry label.f{margin:10px 0 6px}
+#pg-entry .step-b>.row:first-child label.f,#pg-entry .step-b>label.f:first-child,#pg-entry .dt-grid label.f{margin-top:0}
+#pg-entry input[type=text],#pg-entry input[type=tel],#pg-entry input[type=date],#pg-entry input[type=time],#pg-entry input[type=number],#pg-entry select{
+  width:100%;min-width:0;height:44px;padding:0 10px;font-size:15px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+#pg-entry textarea{font-size:15px;padding:10px;border-radius:10px}
+#fStore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#fStore button{height:44px;min-width:0;padding:0 4px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+#fStore button.on{border:2px solid var(--olive)}
+#fStoreMulti{grid-column:1/-1}
+.dt-grid{display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-top:10px}
+.dt-grid>div{min-width:0}
+@media(max-width:379px){#pg-entry .dt-grid{gap:8px}#pg-entry .dt-grid input{padding:0 6px;font-size:14px}} /* 很窄的手机:日期、时间两格别被截 */
+#fTimeWin{font-size:12px;line-height:1.6;color:var(--muted);margin-top:8px}
+/* 礼盒:每种盒一行(还是原来那张表,只是排成一行一个框) */
+#qtyTable,#qtyTable tbody{display:block;width:100%}
+#qtyTable tr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:8px}
+#qtyTable tr:last-child{margin-bottom:0}
+#qtyTable td{display:block;padding:0;border:none}
+#qtyTable td.qname{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
+#qtyTable .box-full{display:inline-block;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+#qtyTable .box-tag,#qtyTable .cap-tag,#qtyTable .soldout-tag{font-size:12px;border:none;border-radius:0;padding:0;margin:0;vertical-align:baseline}
+#qtyTable .box-tag,#qtyTable .cap-tag{font-weight:400;color:var(--muted)}
+#qtyTable .cap-tag.low,#qtyTable .soldout-tag{color:var(--danger)}
+#qtyTable .cap-tag::before,#qtyTable .soldout-tag::before{content:" · ";color:var(--muted);font-weight:400}
+#qtyTable .stepper{gap:8px}
+#qtyTable .stepper button{width:44px;height:44px;border-radius:10px;border:none;font-size:20px;line-height:1}
+#qtyTable .stepper .minus{background:var(--beige);color:var(--ink)}
+#qtyTable .stepper .minus:disabled{color:#9A9384} /* 数量是 0:现在减不了 */
+#qtyTable .stepper .plus{background:var(--olive);color:#fff}
+#qtyTable .stepper .plus:disabled{opacity:.35}
+#pg-entry #qtyTable input.qin{width:40px;height:44px;padding:0;border:none;border-radius:8px;background:transparent;text-align:center;font-size:17px;font-weight:700;-moz-appearance:textfield}
+#qtyTable .qin::-webkit-outer-spin-button,#qtyTable .qin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#pg-entry .step-b>.tot-line:first-child{margin-top:0;padding-top:0;border-top:none}
+/* 底部固定条:只在录单页;贴在底部导航上面。提交按钮就是原来表单最下面那一个(同一个元素,id 没变) */
+.submit-bar{position:fixed;left:0;right:0;bottom:var(--nav-h,57px);z-index:19;background:var(--olive);display:flex;align-items:center;gap:12px;
+  padding:12px max(18px,calc((100% - 760px)/2 + 18px))}
+.submit-bar .sb-sum{flex:1;min-width:0}
+.submit-bar .sb-cnt{font-size:12px;line-height:1.5;color:var(--head-soft)}
+.submit-bar .sb-amt{font-size:18px;line-height:1.4;font-weight:700;color:var(--head-num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.submit-bar .btn{flex:none;width:auto;height:50px;padding:0 26px;border-radius:25px;background:var(--danger);color:#fff;font-size:16px;letter-spacing:0}
+body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,免得挡住正在填的格子;键盘收回去就回来 */
 .ai-banner{margin-top:10px;font-size:13px;line-height:1.7;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--champagne)}
 .ai-banner.err{border-color:#E5C9C9;color:var(--danger)}
 .ai-hl{background:#FBF3DF !important;border-color:var(--champagne) !important}
@@ -206,121 +271,145 @@ table.sum .z{color:#C9C6B4}
 .ai-busy{animation:pulse 1.2s infinite}
 </style>
 </head>
-<body>
+<body data-pg="entry">
 
-<header style="flex-direction:column;align-items:stretch;gap:10px">
-  <div style="display:flex;align-items:center;gap:8px">
-    <svg class="brand-tree" aria-hidden="true" focusable="false" width="15" height="18" viewBox="0 0 15 18" fill="var(--champagne)"><path d="M7.5 0 3.6 5.2h1.7L2 9.6h2L.6 14h13.8L11 9.6h2L9.7 5.2h1.7z"/><rect x="6.2" y="14" width="2.6" height="3.6" rx=".5"/></svg>
-    <div class="brand" style="flex:1;min-width:0">
-      <div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">圣诞曲奇礼盒 · 订单</div>
-      <div class="t2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">L'OTUS CAKE BOUTIQUE</div>
+<header>
+  <div class="hd-top">
+    <div class="brand">
+      <div class="t2"><span class="t2-long">L'OTUS CAKE BOUTIQUE</span><span class="t2-short">L'OTUS</span></div>
+      <div class="t1">圣诞曲奇礼盒</div>
     </div>
     <span id="connBadge" style="white-space:nowrap;flex:none;font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;margin-right:6px">连接中…</span>
-    <button class="btn small ghost" id="langBtn" style="margin-right:6px" onclick="setLang(LANG==='en'?'zh':'en')">EN</button><button id="btnLogout" title="退出登录" style="flex:none;white-space:nowrap;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;font-size:10px;padding:4px 7px;cursor:pointer">
+    <button class="btn small ghost" id="langBtn" onclick="setLang(LANG==='en'?'zh':'en')">EN</button><button id="btnLogout" title="退出登录">
       <span id="roleTag">—</span> 退出</button>
   </div>
-  <div style="display:flex;align-items:center;gap:26px;justify-content:flex-start">
+  <div class="hd-caps">
     <div class="gauge" id="gS"></div>
     <div class="gauge" id="gM"></div>
   </div>
   <div class="conn" id="connBar">网络已断开,数据暂不能保存</div>
 </header>
-<div class="demo-band" id="envBand" style="display:none;background:#B58A2E">⚠ 练习账本 — 随便操作,不影响正式账本</div>
+<div class="pine-strip" aria-hidden="true"><svg class="pines" aria-hidden="true" focusable="false" width="100%" height="70" preserveAspectRatio="none"><defs><pattern id="pineT" width="390" height="70" patternUnits="userSpaceOnUse"><g style="fill:var(--pine-back)"><path d="M20 70l18-46 18 46zM70 70l22-58 22 58zM150 70l16-38 16 38zM210 70l24-64 24 64zM290 70l18-44 18 44zM340 70l20-52 20 52z"/></g><g style="fill:var(--pine-front)"><path d="M45 70l14-32 14 32zM120 70l14-30 14 30zM180 70l12-24 12 24zM265 70l14-34 14 34zM318 70l12-26 12 26z"/></g><circle cx="234" cy="10" r="3" style="fill:var(--champagne)"/></pattern><pattern id="pineS" width="260" height="70" patternUnits="userSpaceOnUse"><path class="snow" d="M0 62q60-10 130 0t130 0v8H0z"/></pattern></defs><rect width="100%" height="70" fill="url(#pineT)"/><rect width="100%" height="70" fill="url(#pineS)"/></svg></div>
+<div class="demo-band" id="envBand" style="display:none">⚠ 练习账本 — 随便操作,不影响正式账本</div>
 <div class="demo-band" id="demoBand" style="display:none">演示模式:未连接 Firebase,数据仅本页有效,刷新即清空</div>
 
 <!-- ============ 录单 ============ -->
 <div class="page on" id="pg-entry">
   <h2>新订单</h2>
   <div class="card ai-card">
-    <button class="btn ghost" id="btnOCR">📷 识别手写订单 / 微信截图</button>
+    <button class="btn ghost" id="btnOCR">识别手写订单 / 微信截图</button>
     <input type="file" id="ocrFile" accept="image/*" style="display:none">
     <div class="ai-banner" id="aiBanner" style="display:none"></div>
   </div>
-  <div class="card">
+  <div class="card batch-card">
     <div class="switch">
       <div><b style="font-size:14px">分批取货大单</b><div class="note" style="margin:2px 0 0">买10送1、买20送3 等促销,总盒数一次录入,客人分多次取,日期可待定</div></div>
       <button class="sw" id="swBatch"></button>
     </div>
   </div>
-  <div class="card">
-    <div class="row">
-      <div><label class="f">客人姓名 *</label><input type="text" id="fName" placeholder="姓名 / 称呼"></div>
-      <div><label class="f">电话</label><input type="tel" id="fPhone" placeholder="778-xxx-xxxx"></div>
-    </div>
-    <label class="f">取货门店 *</label>
-    <div class="seg store" id="fStore">
-      <button data-v="CAM">Cambie</button><button data-v="BBY">Burnaby</button><button data-v="ALD">Alderbridge</button><button data-v="MULTI" id="fStoreMulti" style="display:none">多店取货</button>
-    </div>
-    <div id="fDateWrap">
-      <label class="f" id="fDateLbl">取货日期 *</label>
-      <input type="date" id="fDate" value="" required>
-      <label class="f" style="margin-top:8px">取货时间(可选)</label>
-      <input type="time" id="fTime" step="600">
-      <div class="note" id="fTimeWin"></div>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="note" id="qtyHint" style="margin:0 0 6px;display:none">分批大单:填客人<b>应得的总盒数</b>(例:买20送3 → 填23)</div>
-    <table class="qtbl" id="qtyTable"></table>
-    <div class="tot-line"><span>盒数合计</span><b id="fTotal">0 盒</b></div>
-    <div class="tot-line" style="border-top:none;margin-top:0;padding-top:2px">
-      <span>金额合计 <button class="btn small ghost" id="btnPriceEdit" style="padding:4px 10px;font-size:12px;margin-left:6px">改价</button></span>
-      <b id="fAmount">$0</b></div>
-    <div class="note" id="fAmtHint" style="display:none;margin-top:2px"></div>
-    <div class="kv" id="fTaxRow" style="margin-top:6px;background:var(--cream);border-radius:8px;padding:8px 10px"><span><b>本单加 GST</b>(勾=对设成收税的产品加5%。合并收银不勾)</span><input type="checkbox" id="fTax" style="width:22px;height:22px;accent-color:var(--olive)" onchange="fTaxOff=!this.checked;renderFAmount()"></div>
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <div><label class="f">付款状态</label>
-        <select id="fPay"><option>已付</option></select></div>
-      <div id="fPayMWrap"><label class="f">付款方式</label>
-        <select id="fPayM"><option value="">—</option><option>Square Online</option><option>Credit Card</option><option>Gift Card</option><option>现金</option><option>EMT</option><option>SL</option><option>AlphaPay(微信&支付宝)</option><option>其它</option></select></div>
-    </div>
-    <div id="fUnpaidWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
-      <label class="f">未付安排</label>
-      <select id="fUnpaidPlan"><option>Owner 挂账</option></select>
-    </div>
-    
-    
-    
-    <div id="fPaidWrap" style="display:none">
-      <label class="f">已收金额 $ *(部分付时填实际已收)</label>
-      <input type="number" id="fPaid" min="0" step="0.01" inputmode="decimal">
-    </div>
-    <div id="fPayOtherWrap" style="display:none">
-      <label class="f">其它付款方式说明 *</label>
-      <input type="text" id="fPayOther" placeholder="请填写具体付款方式">
-    </div>
-    <div class="row">
-      <div><label class="f">渠道</label>
-        <select id="fChan"><option>微信</option><option value="Square Online" id="chanSO">Square Online</option><option>门店</option><option>电话</option><option>员工</option><option>其他</option></select></div>
-      <div id="fRefWrap"><label class="f" id="fRefLbl">收款凭证号</label><input type="text" id="fRef" placeholder="—"></div>
-    </div>
-    <div id="fDuePlanWrap" style="display:none">
-      <label class="f">尾款安排 *</label>
-      <select id="fDuePlan"><option value="">—</option><option>取货时付</option><option>客服跟进</option></select>
-    </div>
-    <div id="fChStaffWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
-      <label class="f">员工名称 *(渠道=员工时)</label>
-      <input type="text" id="fChStaff" placeholder="哪位员工的单">
-    </div>
-    <div id="fChStoreWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
-      <label class="f">渠道门店</label>
-      <div class="seg store" id="fChStore">
-        <button data-v="CAM">Cambie</button><button data-v="BBY">Burnaby</button><button data-v="ALD">Alderbridge</button>
+  <div class="step">
+    <h3 class="step-h"><span class="step-n">1</span>客人信息</h3>
+    <div class="step-b">
+      <div class="row">
+        <div><label class="f">客人姓名 *</label><input type="text" id="fName" placeholder="姓名 / 称呼"></div>
+        <div><label class="f">电话</label><input type="tel" id="fPhone" placeholder="778-xxx-xxxx"></div>
       </div>
     </div>
-    <div id="fWxWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
-      <label class="f">微信账号 *(渠道=微信时)</label>
-      <select id="fWx"><option value="">—</option><option>Wx 1</option><option>Wx 2</option><option>Wx 3</option></select>
-    </div>
-    <label class="f">备注</label>
-    <textarea id="fNote" placeholder="促销活动、特殊要求等"></textarea>
   </div>
-  <button class="btn" id="btnSubmit">保存订单</button>
-  <p class="note"><span id="prepayNote">预订需先收款;想到店再付的客人,请直接到门店买现货。</span></p>
+
+  <div class="step">
+    <h3 class="step-h"><span class="step-n">2</span>取货安排</h3>
+    <div class="step-b">
+      <label class="f">取货门店 *</label>
+      <div class="seg store" id="fStore">
+        <button data-v="CAM">Cambie</button><button data-v="BBY">Burnaby</button><button data-v="ALD">Alderbridge</button><button data-v="MULTI" id="fStoreMulti" style="display:none">多店取货</button>
+      </div>
+      <div id="fDateWrap">
+        <div class="dt-grid">
+          <div><label class="f" id="fDateLbl">取货日期 *</label>
+            <input type="date" id="fDate" value="" required></div>
+          <div><label class="f">取货时间(可选)</label>
+            <input type="time" id="fTime" step="600"></div>
+        </div>
+        <div class="note" id="fTimeWin"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3 class="step-h"><span class="step-n">3</span>选择礼盒</h3>
+    <div class="step-b">
+      <div class="note" id="qtyHint" style="margin:0 0 6px;display:none">分批大单:填客人<b>应得的总盒数</b>(例:买20送3 → 填23)</div>
+      <table class="qtbl" id="qtyTable"></table>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3 class="step-h"><span class="step-n">4</span>付款</h3>
+    <div class="step-b">
+      <div class="tot-line"><span>盒数合计</span><b id="fTotal">0 盒</b></div>
+      <div class="tot-line" style="border-top:none;margin-top:0;padding-top:2px">
+        <span>金额合计 <button class="btn small ghost" id="btnPriceEdit" style="padding:4px 10px;font-size:12px;margin-left:6px">改价</button></span>
+        <b id="fAmount">$0</b></div>
+      <div class="note" id="fAmtHint" style="display:none;margin-top:2px"></div>
+      <div class="kv" id="fTaxRow" style="margin-top:6px;background:var(--cream);border-radius:8px;padding:8px 10px"><span><b>本单加 GST</b>(勾=对设成收税的产品加5%。合并收银不勾)</span><input type="checkbox" id="fTax" style="width:22px;height:22px;accent-color:var(--olive)" onchange="fTaxOff=!this.checked;renderFAmount()"></div>
+      <div class="row">
+        <div><label class="f">付款状态</label>
+          <select id="fPay"><option>已付</option></select></div>
+        <div id="fPayMWrap"><label class="f">付款方式</label>
+          <select id="fPayM"><option value="">—</option><option>Square Online</option><option>Credit Card</option><option>Gift Card</option><option>现金</option><option>EMT</option><option>SL</option><option>AlphaPay(微信&支付宝)</option><option>其它</option></select></div>
+      </div>
+      <div id="fUnpaidWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
+        <label class="f">未付安排</label>
+        <select id="fUnpaidPlan"><option>Owner 挂账</option></select>
+      </div>
+      <div id="fPaidWrap" style="display:none">
+        <label class="f">已收金额 $ *(部分付时填实际已收)</label>
+        <input type="number" id="fPaid" min="0" step="0.01" inputmode="decimal">
+      </div>
+      <div id="fPayOtherWrap" style="display:none">
+        <label class="f">其它付款方式说明 *</label>
+        <input type="text" id="fPayOther" placeholder="请填写具体付款方式">
+      </div>
+      <div class="row">
+        <div><label class="f">渠道</label>
+          <select id="fChan"><option>微信</option><option value="Square Online" id="chanSO">Square Online</option><option>门店</option><option>电话</option><option>员工</option><option>其他</option></select></div>
+        <div id="fRefWrap"><label class="f" id="fRefLbl">收款凭证号</label><input type="text" id="fRef" placeholder="—"></div>
+      </div>
+      <div id="fDuePlanWrap" style="display:none">
+        <label class="f">尾款安排 *</label>
+        <select id="fDuePlan"><option value="">—</option><option>取货时付</option><option>客服跟进</option></select>
+      </div>
+      <div id="fChStaffWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
+        <label class="f">员工名称 *(渠道=员工时)</label>
+        <input type="text" id="fChStaff" placeholder="哪位员工的单">
+      </div>
+      <div id="fChStoreWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
+        <label class="f">渠道门店</label>
+        <div class="seg store" id="fChStore">
+          <button data-v="CAM">Cambie</button><button data-v="BBY">Burnaby</button><button data-v="ALD">Alderbridge</button>
+        </div>
+      </div>
+      <div id="fWxWrap" style="display:none;margin-left:10px;border-left:3px solid var(--line);padding-left:10px">
+        <label class="f">微信账号 *(渠道=微信时)</label>
+        <select id="fWx"><option value="">—</option><option>Wx 1</option><option>Wx 2</option><option>Wx 3</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3 class="step-h"><span class="step-n">5</span>备注</h3>
+    <div class="step-b">
+      <textarea id="fNote" placeholder="促销活动、特殊要求等" aria-label="备注"></textarea>
+      <p class="note"><span id="prepayNote">预订需先收款;想到店再付的客人,请直接到门店买现货。</span></p>
+    </div>
+  </div>
+
+  <div class="submit-bar" id="submitBar">
+    <div class="sb-sum"><div class="sb-cnt" id="barTotal">共 0 盒</div><div class="sb-amt" id="barAmount">$0</div></div>
+    <button class="btn" id="btnSubmit">保存订单</button>
+  </div>
 </div>
 
 <!-- ============ 订单 ============ -->
@@ -329,11 +418,11 @@ table.sum .z{color:#C9C6B4}
   <div class="filters" style="display:block">
     <input type="text" id="qText" placeholder="搜姓名 / 电话 / 订单号" style="width:100%;box-sizing:border-box">
     <div style="display:flex;align-items:flex-end;gap:8px;margin-top:8px">
-      <div style="flex:1"><label class="f" style="margin:0 0 2px;font-size:12px">取货日期 · 从</label>
-        <input type="date" id="qDate" style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1;min-width:0"><label class="f" style="margin:0 0 2px;font-size:12px">取货日期 · 从</label>
+        <input type="date" id="qDate" style="width:100%;min-width:0;box-sizing:border-box"></div>
       <span style="color:var(--muted);padding-bottom:10px">–</span>
-      <div style="flex:1"><label class="f" style="margin:0 0 2px;font-size:12px">到</label>
-        <input type="date" id="qDate2" style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1;min-width:0"><label class="f" style="margin:0 0 2px;font-size:12px">到</label>
+        <input type="date" id="qDate2" style="width:100%;min-width:0;box-sizing:border-box"></div>
     </div>
   </div>
   <div class="chiprow" id="qStore">
@@ -487,10 +576,11 @@ table.sum .z{color:#C9C6B4}
   <button data-p="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>汇总</button>
 </nav>
 
-<div id="loginMask" style="position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,var(--olive-dark),var(--olive));display:flex;align-items:center;justify-content:center;padding:20px">
-  <div class="pin-box" style="max-width:340px;width:100%;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='250' viewBox='0 0 340 250'%3E%3Cg fill='none' stroke='%231F4D3A' stroke-linecap='round'%3E%3Cpath d='M24 24L34 24M29.5 24L31.3 21.6M29.5 24L31.3 26.4M32.2 24L33.2 22.7M32.2 24L33.2 25.3M24 24L29 32.7M26.8 28.8L29.7 29.2M26.8 28.8L25.6 31.5M28.1 31.1L29.8 31.3M28.1 31.1L27.5 32.7M24 24L19 32.7M21.2 28.8L22.4 31.5M21.2 28.8L18.3 29.2M19.9 31.1L20.5 32.7M19.9 31.1L18.2 31.3M24 24L14 24M18.5 24L16.7 26.4M18.5 24L16.7 21.6M15.8 24L14.8 25.3M15.8 24L14.8 22.7M24 24L19 15.3M21.2 19.2L18.3 18.8M21.2 19.2L22.4 16.5M19.9 16.9L18.2 16.7M19.9 16.9L20.5 15.3M24 24L29 15.3M26.8 19.2L25.6 16.5M26.8 19.2L29.7 18.8M28.1 16.9L27.5 15.3M28.1 16.9L29.8 16.7' stroke-width='1.3' opacity='0.1'/%3E%3Cpath d='M316 30L322.1 33.5M319.3 31.9L321.3 31.1M319.3 31.9L319.6 34M316 30L316 37M316 33.9L317.7 35.1M316 33.9L314.3 35.1M316 30L309.9 33.5M312.7 31.9L312.4 34M312.7 31.9L310.7 31.1M316 30L309.9 26.5M312.7 28.1L310.7 28.9M312.7 28.1L312.4 26M316 30L316 23M316 26.1L314.3 24.9M316 26.1L317.7 24.9M316 30L322.1 26.5M319.3 28.1L319.6 26M319.3 28.1L321.3 28.9' stroke-width='1.1' opacity='0.1'/%3E%3Cpath d='M322 92L326.5 92M324.5 92L325.3 90.9M324.5 92L325.3 93.1M322 92L324.2 95.9M323.2 94.1L324.6 94.3M323.2 94.1L322.7 95.4M322 92L319.8 95.9M320.8 94.1L321.3 95.4M320.8 94.1L319.4 94.3M322 92L317.5 92M319.5 92L318.7 93.1M319.5 92L318.7 90.9M322 92L319.8 88.1M320.8 89.9L319.4 89.7M320.8 89.9L321.3 88.6M322 92L324.2 88.1M323.2 89.9L322.7 88.6M323.2 89.9L324.6 89.7' stroke-width='1' opacity='0.08'/%3E%3Cpath d='M18 74L21.9 76.2M20.1 75.2L21.4 74.7M20.1 75.2L20.3 76.6M18 74L18 78.5M18 76.5L19.1 77.3M18 76.5L16.9 77.3M18 74L14.1 76.2M15.9 75.2L15.7 76.6M15.9 75.2L14.6 74.7M18 74L14.1 71.8M15.9 72.8L14.6 73.3M15.9 72.8L15.7 71.4M18 74L18 69.5M18 71.5L16.9 70.7M18 71.5L19.1 70.7M18 74L21.9 71.8M20.1 72.8L20.3 71.4M20.1 72.8L21.4 73.3' stroke-width='1' opacity='0.08'/%3E%3Cpath d='M314 234L321.7 236.1M318.3 235.1L320.2 233.7M318.3 235.1L319.2 237.3M320.3 235.7L321.4 234.9M320.3 235.7L320.9 236.9M314 234L316.1 241.7M315.1 238.3L317.3 239.2M315.1 238.3L313.7 240.2M315.7 240.3L316.9 240.9M315.7 240.3L314.9 241.4M314 234L308.3 239.7M310.9 237.1L311.2 239.5M310.9 237.1L308.5 236.8M309.4 238.6L309.5 240M309.4 238.6L308 238.5M314 234L306.3 231.9M309.7 232.9L307.8 234.3M309.7 232.9L308.8 230.7M307.7 232.3L306.6 233.1M307.7 232.3L307.1 231.1M314 234L311.9 226.3M312.9 229.7L310.7 228.8M312.9 229.7L314.3 227.8M312.3 227.7L311.1 227.1M312.3 227.7L313.1 226.6M314 234L319.7 228.3M317.1 230.9L316.8 228.5M317.1 230.9L319.5 231.2M318.6 229.4L318.5 228M318.6 229.4L320 229.5' stroke-width='1.2' opacity='0.1'/%3E%3Cpath d='M28 236L33.2 239M30.9 237.7L32.5 237M30.9 237.7L31.1 239.4M28 236L28 242M28 239.3L29.4 240.4M28 239.3L26.6 240.4M28 236L22.8 239M25.1 237.7L24.9 239.4M25.1 237.7L23.5 237M28 236L22.8 233M25.1 234.3L23.5 235M25.1 234.3L24.9 232.6M28 236L28 230M28 232.7L26.6 231.6M28 232.7L29.4 231.6M28 236L33.2 233M30.9 234.3L31.1 232.6M30.9 234.3L32.5 235' stroke-width='1' opacity='0.09'/%3E%3C/g%3E%3C/svg%3E&quot;);background-repeat:no-repeat;background-position:center top;background-size:100% 100%">
+<div id="loginMask" style="position:fixed;inset:0;z-index:60;background:var(--olive);display:flex;align-items:center;justify-content:center;padding:20px">
+  <svg class="login-pines" aria-hidden="true" focusable="false" width="100%" height="70" preserveAspectRatio="none"><defs><pattern id="lpineT" width="390" height="70" patternUnits="userSpaceOnUse"><g style="fill:var(--pine-back)"><path d="M20 70l18-46 18 46zM70 70l22-58 22 58zM150 70l16-38 16 38zM210 70l24-64 24 64zM290 70l18-44 18 44zM340 70l20-52 20 52z"/></g><g style="fill:var(--pine-front)"><path d="M45 70l14-32 14 32zM120 70l14-30 14 30zM180 70l12-24 12 24zM265 70l14-34 14 34zM318 70l12-26 12 26z"/></g><circle cx="234" cy="10" r="3" style="fill:var(--champagne)"/></pattern><pattern id="lpineS" width="260" height="70" patternUnits="userSpaceOnUse"><path class="snow" d="M0 62q60-10 130 0t130 0v8H0z"/></pattern></defs><rect width="100%" height="70" fill="url(#lpineT)"/><rect width="100%" height="70" fill="url(#lpineS)"/></svg>
+  <div class="pin-box" style="max-width:340px;width:100%">
     <div style="font-size:12px;letter-spacing:3px;color:var(--bronze)">L'OTUS CAKE BOUTIQUE</div>
-    <div style="font-weight:700;font-size:18px;margin:6px 0 4px">圣诞曲奇礼盒 · 订单系统</div>
+    <div class="login-title">圣诞曲奇礼盒 · 订单系统</div>
     <div class="note" style="margin:0">输入你的访问码登录(门店 / 客服 / Owner)</div>
     <input type="password" id="loginCode" inputmode="numeric" maxlength="8" placeholder="访问码">
     <button class="btn" style="width:100%" onclick="tryLogin()">登录</button>
@@ -923,23 +1013,23 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-005";
+const APP_BUILD="xc26-007";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
   function check(){fetch("version.txt?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
     if(!(t&&t.startsWith(SEASON.buildPrefix)&&/^\d+$/.test(t.slice(SEASON.buildPrefix.length))&&t!==APP_BUILD))return;
     var mask=document.getElementById("mMask"),busy=mask&&mask.style.display==="flex";
-    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
+    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
       setTimeout(function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());},3000);}
-    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
+    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
   }).catch(function(){});}
   check();setInterval(check,5*60*1000);
 }catch(e){}})();
 
 let AUTHED=false;
 if(typeof DB_ROOT!=="undefined"&&DB_ROOT!==SEASON.liveRoot){
-  document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("envBand");if(b)b.style.display="block";});
+  document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("envBand");if(b)b.style.display="block";document.body.classList.add("has-band");});
 }
 function setConn(ok,msg){
   const b=document.getElementById("connBadge");if(!b)return;
@@ -972,7 +1062,7 @@ function initData(){
     DB.ref(DB_ROOT+"/prod/recv").on("value",s=>{RECV=s.val()||{};renderSum();renderPickup();renderCapMarks();});
     DB.ref(".info/connected").on("value",s=>{document.getElementById("connBar").style.display=s.val()===false?"block":"none";});
   }else{
-    document.getElementById("demoBand").style.display="block";
+    document.getElementById("demoBand").style.display="block";document.body.classList.add("has-band");
     const demo=[
       {no:SEASON.orderPrefix+"0001",name:"王小姐",phone:"778-123-4567",store:"CAM",pickupDate:seasonDay(1),qty:{m20:1,s10:1},pay:"已付",payMethod:"Square",channel:"Square",backendNo:"SQ-1234",status:"有效",pickedUp:false,notes:""},
       {no:SEASON.orderPrefix+"0002",name:"陈先生",phone:"604-555-8888",store:"BBY",pickupDate:seasonDay(7),qty:{m20:2},pay:"已付",payMethod:"EMT",channel:"微信",status:"已改期",linkedNo:SEASON.orderPrefix+"0003",pickedUp:false,notes:"改到"+mdOf(seasonDay(9))},
@@ -1177,20 +1267,11 @@ function capGate(add){ // 唯一一道闸。add={M:n,S:n}=这次净增的盒数�
   return confirm(`盒子额度不够(${now})。存了以后:${after}。\nOwner/客服确认仍要下单?`);
 }
 
-/* ---------------- 顶栏的两个环 ---------------- */
-function ringSVG(frac,out){
-  const R=19,C=2*Math.PI*R,off=C*(1-Math.min(1,frac));
-  const col=out?"#E8C97F":"#D4B26A";
-  return `<svg width="48" height="48" viewBox="0 0 48 48">
-    <circle cx="24" cy="24" r="${R}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/>
-    <circle cx="24" cy="24" r="${R}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
-      stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 24 24)"/>
-    ${out?`<circle cx="24" cy="24" r="13" fill="${col}" opacity=".9"/>`:""}</svg>`;
-}
+/* ---------------- 页头的剩余数(原来是两个环,xc26-006 起是一行数字;#gS / #gM、.lbl、里面的字都没变) ---------------- */
+function capLow(c,z){return c["cap"+z]>0&&(!!c["out"+z]||c["left"+z]<=3);} // 快卖完 / 售罄 / 超了:页头的数、录单页的「剩 N」变红。「快卖完」的线 = 剩 3 盒及以下(稿子里 3 是红的、5 不是)
 function renderGauges(){
   const c=capState();
-  CAP_SIZES.forEach(z=>{document.getElementById("g"+z).innerHTML=ringSVG(c["cap"+z]>0?c["used"+z]/c["cap"+z]:0,c["out"+z])
-    +`<div class="lbl">${capName(z)}<br><b>${capText(c,z,1)}</b></div>`;});
+  CAP_SIZES.forEach(z=>{document.getElementById("g"+z).innerHTML=`<div class="lbl">${capName(z)} <b${capLow(c,z)?' class="low"':""}>${capText(c,z,1)}</b></div>`;});
 }
 function renderCapMarks(){ // 额度会跟着变的那几格(现货、现货安排、到店点收、厨房记录)一变就叫它:顶上两个环、录单表上的「剩 N」跟着重画。订单、上限变了走 renderAll,那里本来就画
   renderGauges();
@@ -1367,11 +1448,12 @@ const ZHEN={
 "按产品(厨房)":"By Product (Kitchen)","按门店(装车)":"By Store (Loading)","产品配送汇总":"Product Delivery Summary","门店装车单":"Store Loading Sheets","本店合计":"Store total","回到今天":"Today",
 "门店当前现货":"Current Walk-in Stock","暂无现货":"No stock","分批大单待取余额":"Bulk orders - boxes remaining",
 "付款随母单":"Paid with parent","子单":"Sub-order","已拆分":"Split",
-"小盒":"Small box","大盒":"Large box","售":"sold","售罄":"Sold out",
+"小盒":"Small box","大盒":"Large box","客人信息":"Customer","取货安排":"Pickup","选择礼盒":"Gift boxes","付款":"Payment","识别手写订单 / 微信截图":"Scan handwritten order / screenshot","售":"sold","售罄":"Sold out",
 "识别中…":"Scanning...","当场已退现金":"Cash refunded on spot","转 Owner 备现金":"To Owner (prepare cash)","已确认退款(终端/平台已原路退)":"Refund confirmed at terminal","推送客服协助退款":"Send to CS for refund","尾款安排":"Balance plan","取货时付":"Pay at pickup","客服跟进":"CS follow-up","撤销已取":"Undo pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend","收起家族,只看命中的子单 ↑":"Collapse family ↑","保存中…":"Saving...","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out - check network (top-left dot must be green) and retry","识别完成,请核对":"Scan done - please verify","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (gold highlight). Verify each field before saving."
 };
 const ZHEN_RX=[
 [/^已自动应用优惠:小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\),共免 (\S+)$/, "Promo applied: small + large boxes counted together, buy $1 get $2 ($3 small box(es) free), saved $4"],
+[/^共 (\d+) 盒$/, "$1 box(es) total"],
 [/^还可以再送 (\d+) 盒小盒\(加上去不加钱\)$/, "$1 more small box(es) can be added at no extra charge"],
 [/^再加 (\d+) 盒小盒:多免 (\d+) 盒,应收 (\S+) → (\S+)$/, "Add $1 more small box(es): $2 more free, total $3 → $4"],
 [/^再加 (\d+) 盒大盒:多免 (\d+) 盒,应收 (\S+) → (\S+)$/, "Add $1 more large box(es): $2 more free, total $3 → $4"],
@@ -1552,14 +1634,14 @@ function renderQtyTable(){
     const capOut=!!c["out"+p.size];
     const priv=ROLE&&(ROLE.type==="owner"||ROLE.type==="cs"); // Owner/客服:超额度仍可下,只提醒
     // 额度的标:还有写「剩 N」;没有了或已经超了,门店看到「售罄」,客服 / Owner 看到「剩 0」/「超 N」;不限额度时不写
-    const capTag=!(c["cap"+p.size]>0)?"":(capOut?`<span class="cap-tag soldout-tag">${priv?capText(c,p.size):"售罄"}</span>`:`<span class="cap-tag">${capText(c,p.size)}</span>`);
+    const capTag=!(c["cap"+p.size]>0)?"":(capOut?`<span class="cap-tag soldout-tag">${priv?capText(c,p.size):"售罄"}</span>`:`<span class="cap-tag${capLow(c,p.size)?" low":""}">${capText(c,p.size)}</span>`);
     const out=(capOut&&!priv)||closed, v=fQty[p.k]||0;
     return `<tr class="${out&&!v?"soldout":""}">
-      <td class="qname">${p.n}${p.full?`<span class="box-full"> · ${p.full}</span><br>`:""}<span class="box-tag" title="${recipeText(p.size)}">${p.sub}</span>${closed?'<span class="soldout-tag">已截单·不可下</span>':(isCutProd(p)?'<span class="soldout-tag">已截单</span>':capTag)}</td>
+      <td class="qname">${p.n}${p.full?` <span class="box-full">· ${p.full}</span><br>`:""}<span class="box-tag" title="${recipeText(p.size)}">${p.sub}</span>${closed?'<span class="soldout-tag">已截单·不可下</span>':(isCutProd(p)?'<span class="soldout-tag">已截单</span>':capTag)}</td>
       <td><div class="stepper">
-        <button onclick="stepQty('${p.k}',-1)" ${v?"":"disabled"} style="${v?"":"opacity:.35"}">−</button>
-        <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v||0}" onchange="typeQty('${p.k}',this.value)" ${closed?"disabled":""} style="width:52px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 2px">
-        <button onclick="stepQty('${p.k}',1)" ${out?"disabled style='opacity:.35'":""}>+</button>
+        <button class="minus" onclick="stepQty('${p.k}',-1)" ${v?"":"disabled"}>−</button>
+        <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v||0}" onchange="typeQty('${p.k}',this.value)" ${closed?"disabled":""}>
+        <button class="plus" onclick="stepQty('${p.k}',1)" ${out?"disabled":""}>+</button>
       </div></td></tr>`;};
   t.innerHTML=PRODUCTS.map(row).join("");
   {const tr=document.getElementById("fTaxRow");if(tr)tr.style.display=anyTax()?"":"none";}
@@ -1598,6 +1680,12 @@ function renderFAmount(){
     if(gstN||inner){hint.style.display="block";hint.innerHTML=gstN+inner;}
     else{hint.style.display="none";hint.innerHTML="";} // 收起来时把字也清掉,免得上一张单的提示还留在页面里
   }
+  syncSubmitBar();
+}
+function syncSubmitBar(){ // 底部固定条上的「共 N 盒」和金额:照抄上面两格现成的数,不另算
+  const a=document.getElementById("barAmount"),t=document.getElementById("barTotal");if(!a||!t)return;
+  a.textContent=document.getElementById("fAmount").textContent;
+  t.textContent=TT("共 "+cntText(boxCounts(fQty)));
 }
 document.getElementById("btnPriceEdit").addEventListener("click",()=>{
   const auto=fAutoAmt();
@@ -1867,7 +1955,7 @@ function orderCard(o,forPickup){
     return `<div class="ocard ${o.store} pkcard ${o.pickedUp?"fin":""}" onclick="openDetail('${o.no}')">
       <div class="pkinfo">
         <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
-          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#DDEBE2;color:#1F4D3A">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}</div>
+          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}</div>
         <div class="oitems">${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})</div>
         <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
       </div>
@@ -1884,8 +1972,8 @@ function orderCard(o,forPickup){
       <span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
       <span class="badge ${o.store}">${STORE_NAME[o.store]||o.store}</span>
       <span class="badge st-${o.status}">${o.status==="已取消"?"Cancel":o.status}</span>
-      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#DCE8D8;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
-      ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#DDEBE2;color:#1F4D3A">货已在店</span>`:""}
+      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+      ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}
       ${bat}${o.exception?'<span class="badge exc">例外</span>':""}
       ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}
     </div>
@@ -1977,7 +2065,7 @@ function renderOrders(){
 }
 
 /* ---------------- 订单详情 / 修改 ---------------- */
-let eQty={},eStore="",eNo="",eAmtTouched=false,eChanCtx="",ePickTimeV=null;
+let eQty={},eStore="",eNo="",eAmtTouched=false,eAmtHand=false,eChanCtx="",ePickTimeV=null;
 function openDetail(no){
   const o=ORDERS[no]; if(!o)return;
   const dead=o.status!=="有效";
@@ -1997,7 +2085,7 @@ function openDetail(no){
     <div class="l1" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span class="badge ${o.store}">${STORE_NAME[o.store]}</span>
       <span class="badge st-${o.status}">${o.status==="已取消"?"Cancel":o.status}</span>
-      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+      ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
@@ -2232,8 +2320,8 @@ function openEdit(no){
     <button class="btn" id="eSave">保存修改</button>
     <button class="btn ghost" style="margin-top:10px" onclick="openDetail('${no}')">返回详情(不保存)</button>`);
   renderEQty();
-  eAmtTouched=!!o.manualPrice; eChanCtx=o.channel||"";
-  document.getElementById("eAmt").addEventListener("input",()=>{eAmtTouched=true;});
+  eAmtTouched=!!o.manualPrice; eAmtHand=false; eChanCtx=o.channel||""; // eAmtHand:这一次打开以后,有没有人手改过总额框(或点了「按价目自动算」)
+  document.getElementById("eAmt").addEventListener("input",()=>{eAmtTouched=true;eAmtHand=true;});
   {const _et=document.getElementById("eTime");if(_et){ePickTimeV=_et.value||"";_et.oninput=()=>{ePickTimeV=_et.value||"";};}}
   window._eGoodsV="";
   const updGoods=()=>{const wrap=document.getElementById("eGoodsWrap");if(!wrap)return;const dEl=document.getElementById("eDate");
@@ -2256,7 +2344,7 @@ function openEdit(no){
   {const _a=document.getElementById("eAmtAuto");if(_a)_a.onclick=()=>{
     const fq={...eQty};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(c.qty||{}).forEach(([k,v])=>fq[k]=(fq[k]||0)+(+v||0));});
     const auto=calcAmount(fq,o.channel,(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0);
-    document.getElementById("eAmt").value=auto;eAmtTouched=false;
+    document.getElementById("eAmt").value=auto;eAmtTouched=false;eAmtHand=true;
     toast("已按价目算出 "+money(auto)+(Object.keys(fq).length!==Object.keys(eQty).length||JSON.stringify(fq)!==JSON.stringify(eQty)?"(含子单)":""));
   };}
     {const ep=document.getElementById("ePay"),w=document.getElementById("eDuePlanWrap");
@@ -2471,7 +2559,8 @@ function saveEdit(o){
     for(let k=diffs.length-1;k>=0;k--)if(/^(已收|付款状态|付款方式)/.test(diffs[k]))diffs.splice(k,1);
   }
   const wasPaid=o.pay==="已付";
-  if(wasPaid && nb.total<(o.boxes||0)){
+  // 已付的单改完以后钱少了:应退 = 已收 − 新总额。减盒走这里;xc26-007 起「盒数多了、钱反而少了」也走这里
+  const paidLess=()=>{
     const refAmt=(patch.amount!=null)?Math.max(0,Math.round((paidOf(o)-patch.amount)*100)/100):null;
     if(refAmt!=null&&refAmt>0){
       patch.refundAmt=refAmt;patch.refundDue=true; // 原始付款保留,不覆盖 paid
@@ -2482,17 +2571,37 @@ function saveEdit(o){
     }
     apply();
     if(patch.refundDue&&patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(o.no),300);
+  };
+  if(wasPaid && nb.total<(o.boxes||0)){
+    paidLess();
   } else if(wasPaid && nb.total>(o.boxes||0)){
+    /* xc26-007(定案「已付的单加盒,差额怎么算」):差额 = 按改完以后整张单重新算的总额 − 单上原来记的总额。
+       新总额就是前面已经算进 patch.amount 的那个数——和「没收钱的单加盒」写进单上的是同一个
+       (有子单的母单 = 母单 + 有效子单合起来算一次,再减掉子单自己记的钱)。
+       手动定价的单、这一次没有人手改总额:不自动重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣)。 */
     const inc=nb.total-(o.boxes||0);
-    // 加/减的产品差量:新增部分按所选差额付款方式计价,减少部分按原单方式退回
-    const posDelta={},negDelta={};
-    PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
-      if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
     const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
-    const incBy=()=>Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff))*100)/100;
-    const liveInc=()=>eAmtTouched?Math.max(0,Math.round((patch.amount-base)*100)/100):incBy();
+    const keepManual=!!o.manualPrice&&!eAmtHand;
+    if(keepManual){
+      const posDelta={},negDelta={};
+      PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
+        if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
+      const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff))*100)/100;
+      patch.amount=Math.max(0,Math.round((base+alone)*100)/100);patch.manualPrice=true;patch.gstAmt=null;
+      for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);
+      if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}(手动定价,不按价目重算:加的盒按单独的价)`);
+    }
+    const newTot=(patch.amount!=null?patch.amount:base);
+    const incAmt=Math.round((newTot-base)*100)/100;
+    if(incAmt<-EPS){ // 盒数多了、钱反而少了:走应退,和已付的单减盒一样
+      paidLess();
+    } else if(incAmt<=EPS){ // 差额 0:不弹窗,直接保存,保持「已付」,台账不记
+      diffs.push(`加${inc}盒:${keepManual||eAmtHand?"总额不变":"按整张单重算,总额不变"},不用补收`);
+      apply();
+    } else {
     openModal(mhead("盒数增加,差额收款")+`
-      <p style="font-size:14px;line-height:1.8">${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(liveInc())}</b>)。差额如何处理?</p>
+      <p style="font-size:14px;line-height:1.8">${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)。差额如何处理?</p>
+      <p class="note" style="margin:0 0 8px">${keepManual?"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。":(eAmtHand?"总额是这一次手改的:差额 = 手改的总额 − 原总额。":"差额按整张单重新算:")}新总额 ${money(newTot)} − 原总额 ${money(base)}</p>
       <div class="seg" id="incSeg" style="flex-direction:column">
         <button data-v="paid">已补收差额(保持「已付」)</button>
         <button data-v="store">到店取货时补收差额</button>
@@ -2517,41 +2626,32 @@ function saveEdit(o){
     });
     document.getElementById("incOk").onclick=()=>{
       if(!iv)return toast("请选择差额处理方式");
-      const incAmt=liveInc();
-      if(!eAmtTouched){
-        patch.amount=Math.round((base+incAmt)*100)/100;
-        patch.manualPrice=!!o.manualPrice;
-        const ai=diffs.findIndex(d=>d.startsWith("总额"));
-        if(ai>=0)diffs.splice(ai,1);
-        if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}`);
-      }
       let detail="";
+      // 待收的就是这个差额(总额 − 已收):不再另存「加了哪几盒 / 减掉的金额」,两格一律清掉
+      patch.dueQty=null; patch.dueNegAmt=null;
       if(iv==="paid"){
         const pm=document.getElementById("incPm").value;
         if(!pm)return toast("请选择补收付款方式");
         let pmLbl=pm;
         if(pm==="其它"){const t=document.getElementById("incPmOther").value.trim();
           if(!t)return toast("请填写其它说明"); pmLbl="其它:"+t;}
-        patch.pay="已付"; patch.paid=patch.amount; patch.dueNote=null; patch.dueQty=null; patch.dueNegAmt=null;
+        patch.pay="已付"; patch.paid=patch.amount; patch.dueNote=null;
         detail=`已补收 ${money(incAmt)}(${pmLbl})`+(pm!==o.payMethod?" · 与原单方式不同":"");
-        if(incAmt>0)addLedger({orderNo:o.no,type:"订单收款",pm:pmLbl,amt:Math.round(incAmt*100)/100,staff:null,ref:"改单补收"});
+        addLedger({orderNo:o.no,type:"订单收款",pm:pmLbl,amt:incAmt,staff:null,ref:"改单补收"});
       } else if(iv==="store"){
-        patch.pay="部分付";patch.duePlan=(iv==="store"?"取货时付":"客服跟进"); patch.dueNote=`到店补收差额${inc}盒`+(incAmt>0?` ${money(incAmt)}`:"");
-        patch.dueQty=Object.keys(posDelta).length?posDelta:null;
-        patch.dueNegAmt=Math.round(calcAmount(negDelta,o.channel,eTaxOff)*100)/100||null;
+        patch.pay="部分付";patch.duePlan="取货时付"; patch.dueNote=`到店补收差额${inc}盒 ${money(incAmt)}`;
         detail="到店取货时补收";
       } else {
-        patch.pay="部分付"; patch.dueNote=`待补收差额${inc}盒`+(incAmt>0?` ${money(incAmt)}`:"");
-        patch.dueQty=Object.keys(posDelta).length?posDelta:null;
-        patch.dueNegAmt=Math.round(calcAmount(negDelta,o.channel,eTaxOff)*100)/100||null;
+        patch.pay="部分付"; patch.dueNote=`待补收差额${inc}盒 ${money(incAmt)}`;
         detail="稍后收";
       }
       const pi=diffs.findIndex(d=>d.startsWith("付款状态"));
       if(pi>=0)diffs.splice(pi,1);
       if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
-      diffs.push(`差额${inc}盒:${detail}`);
+      diffs.push(`差额${inc}盒 ${money(incAmt)}(新总额 ${money(newTot)} − 原总额 ${money(base)}):${detail}`);
       closeModal();apply();
     };
+    }
   } else if(o.pay==="部分付"||o.pay==="等待付款中"){
     const _amt=(patch.amount!=null?patch.amount:o.amount)||0;
     const bal=Math.round((_amt-paidOf(o))*100)/100;
@@ -2586,8 +2686,11 @@ function settleDue(no,alsoPick){
   const byPm=pm=>{ // 这次该收多少:各种付款方式同价,只有收现金时就近取整到 5 分
     if(o.manualPrice)return pm==="现金"?nickel(due0):due0; // 手动定价单不自动重算
     if(dueQ){const x=Math.max(0,Math.round((calcAmount(dueQ,o.channel,(o.gstOn?0:1))-negA)*100)/100);return pm==="现金"?nickel(x):x;}
-    // 整单未付/部分付:按价目重算全单,扣已收
-    {const x=Math.max(0,Math.round((calcAmount(o.qty||{},o.channel,(o.gstOn?0:1))-paidOf(o))*100)/100);return pm==="现金"?nickel(x):x;}
+    // 整单未付/部分付(xc26-007 起,已付加盒后待收的也走这里):按价目重算全单,扣已收。有子单的母单按「母单 + 有效子单」合起来算,再减子单自己记的钱
+    {const ks=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
+     const fq={...(o.qty||{})};ks.forEach(c=>Object.entries(c.qty||{}).forEach(([k,v])=>fq[k]=(fq[k]||0)+(+v||0)));
+     const kAmt=ks.reduce((t,c)=>t+(+c.amount||0),0);
+     const x=Math.max(0,Math.round((calcAmount(fq,o.channel,(o.gstOn?0:1))-kAmt-paidOf(o))*100)/100);return pm==="现金"?nickel(x):x;}
   };
   openModal(mhead(alsoPick?`取货并收差额:${no}(${esc(o.name)})`:`收清差额:${no}`)+`
     <p class="note" style="margin:0 0 8px"><b style="color:var(--danger)">待收:${esc(o.dueNote||("差额 "+money(due0)))}</b><br>
@@ -3377,7 +3480,7 @@ function renderArrive(){
   const shp=shippedFor(d,st),shipQ={};PRODUCTS.forEach(p=>{const v=(shp["订单"][p.k]||0)+(shp["现货"][p.k]||0);if(v)shipQ[p.k]=v;});
   const xin=Object.values(((WALKIN[st]||{}).receipts)||{}).filter(r=>r&&r.auto==="transfer"&&(r.pending||r.date===d));
   const xinQ={};xin.forEach(r=>Object.entries(r.qty||{}).forEach(([k,v])=>xinQ[k]=(xinQ[k]||0)+(+v||0)));
-  const xinHtml=xin.length?`<div class="note" style="margin:0 0 8px;background:#E9F2EC;border-radius:8px;padding:6px 8px">⇄ 今日调入:${xin.map(r=>Object.entries(r.qty||{}).map(([k,v])=>((PRODUCTS.find(p=>p.k===k)||{n:k}).n)+"×"+v).join("、")+" ← "+(STORE_NAME[r.fromStore]||r.fromStore||"")+(r.pending?"(待签收)":"(已签收)")).join(";")}<br><span class="z">调入的货和厨房送的一起<b>按实物总数点收</b>;点收后调入才计入本店现货</span></div>`:"";
+  const xinHtml=xin.length?`<div class="note" style="margin:0 0 8px;background:#EEF4F0;border-radius:8px;padding:6px 8px">⇄ 今日调入:${xin.map(r=>Object.entries(r.qty||{}).map(([k,v])=>((PRODUCTS.find(p=>p.k===k)||{n:k}).n)+"×"+v).join("、")+" ← "+(STORE_NAME[r.fromStore]||r.fromStore||"")+(r.pending?"(待签收)":"(已签收)")).join(";")}<br><span class="z">调入的货和厨房送的一起<b>按实物总数点收</b>;点收后调入才计入本店现货</span></div>`:"";
   const prods=PRODUCTS.filter(p=>((plan.ord[p.k]||0)+(plan.walk[p.k]||0))>0||(shipQ[p.k]||0)>0||(xinQ[p.k]||0)>0);
   if(!prods.length&&!xin.length){el.style.display="none";return;}
   el.style.display="";
@@ -3670,7 +3773,7 @@ function batchCard(o){
     <div class="pkinfo" style="flex:1;min-width:0">
       <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
         <span class="badge ${o.store}">${STORE_NAME[o.store]||o.store}</span>
-        ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
+        ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
         ${st.missed>=2?`<span class="badge duepay">爽约 ${st.missed} 次</span>`:""}</div>
       <div style="font-size:17px;font-weight:700;margin:4px 0 2px">共 ${st.total} 盒 · 已取 ${st.taken} · 已安排 ${st.reserved} · <span style="color:var(--bronze)">可取 ${st.avail}</span></div>
       ${st.reserved?`<div style="font-size:14px;margin:0 0 2px">可取 <b>${st.avail}</b> · 已安排 <b style="color:#A05A00">${st.reserved}</b>${st.resOpen.map(r=>`<span class="z">(${fmtMD(r.date)} ${r.boxes}盒 @${STORE_NAME[r.store]||r.store}${r.picker?" · "+esc(r.picker):""})</span>`).join("")}</div>`:""}
@@ -4228,7 +4331,7 @@ document.getElementById("ocrFile").addEventListener("change",async e=>{
     banner.style.display="block";banner.classList.add("err");
     banner.textContent="识别失败:"+(err.message||err)+"。可以直接手动录入。";
   }finally{
-    btn.disabled=false;btn.classList.remove("ai-busy");btn.textContent="📷 识别手写订单 / 微信截图";
+    btn.disabled=false;btn.classList.remove("ai-busy");btn.textContent="识别手写订单 / 微信截图";
   }
 });
 function resizeImage(file,maxSide){
@@ -4317,6 +4420,7 @@ document.querySelector("nav").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="pg-"+b.dataset.p));
+  document.body.dataset.pg=b.dataset.p; // 只管样子:录单页白底、别的页奶油底;雪地跟着换颜色
   renderAll();
 });
 function renderAll(){
@@ -4356,9 +4460,43 @@ try{
   }
 }catch(e){}
 </script>
+<script>
+/* 录单页底部固定条(只管样子,不碰数据):量出底部导航和固定条有多高,条贴在导航上面、页面最下面留够空;
+   手机上键盘弹出来(能用的高度一下少了一大截)时先把条收起来,键盘收回去再放出来 */
+(function(){
+  const root=document.documentElement,nav=document.querySelector("nav"),bar=document.getElementById("submitBar");
+  const hd=document.querySelector("header"),lm=document.getElementById("loginMask");
+  const touch=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+  let maxH=0,lastW=window.innerWidth;
+  function fit(){
+    if(nav&&nav.offsetHeight)root.style.setProperty("--nav-h",nav.offsetHeight+"px");
+    if(bar&&bar.offsetHeight)root.style.setProperty("--bar-h",bar.offsetHeight+"px");
+    // 贴顶的页头有多高:弹出提示条(#toast)排在它下面 8px,不压大标题。登录页盖着的时候不算,提示条留在原来的位置
+    if(hd&&hd.offsetHeight&&!(lm&&lm.style.display!=="none"))root.style.setProperty("--hd-h",hd.offsetHeight+"px");
+    else root.style.removeProperty("--hd-h");
+  }
+  function kb(){
+    if(window.innerWidth!==lastW){lastW=window.innerWidth;maxH=0;} // 转了屏 / 拉了窗口:重新记
+    const vv=window.visualViewport,h=vv?vv.height:window.innerHeight;
+    if(h>maxH)maxH=h;
+    const a=document.activeElement;
+    const typing=!!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|file|date|time)$/.test(a.type||"");
+    document.body.classList.toggle("kb-open",touch&&typing&&h<maxH-140);
+  }
+  window.addEventListener("resize",()=>{fit();kb();});
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",kb);
+  document.addEventListener("focusin",kb);
+  document.addEventListener("focusout",()=>setTimeout(kb,80));
+  document.addEventListener("DOMContentLoaded",()=>{fit();kb();});
+  document.querySelector("nav").addEventListener("click",()=>setTimeout(fit,0));
+  if(hd&&window.ResizeObserver)new ResizeObserver(fit).observe(hd);                                           // 页头变高变矮(换语言、换宽度)跟着量
+  if(lm&&window.MutationObserver)new MutationObserver(fit).observe(lm,{attributes:true,attributeFilter:["style"]}); // 登录页收起来以后量一次
+  fit();
+})();
+</script>
 <script>document.addEventListener("DOMContentLoaded",()=>{
   const t2=document.querySelector(".brand .t2");
-  if(t2)t2.insertAdjacentHTML("beforeend",` <span id="appBuildTag" style="opacity:.55">· ${APP_BUILD}</span>`);
+  if(t2)t2.insertAdjacentHTML("beforeend",` <span id="appBuildTag">· ${APP_BUILD}</span>`);
 });</script>
 <script>
 (function(){
@@ -4387,7 +4525,7 @@ window.openSelfLoss=function(){
   const st=ROLE.store; window._slPhoto=null;
   const opts=PRODUCTS.map(p=>`<option value="${p.k}">${p.n}</option>`).join("");
   const mine=Object.entries(SELFLOSS||{}).filter(([,q])=>q&&q.store===st&&q.d===todayStr()).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
-  const hist=mine.map(([id,q])=>{const col=q.status==="approved"?"#D5E5DB":(q.status==="rejected"?"#EFEADB":"#F3E0C0");
+  const hist=mine.map(([id,q])=>{const col=q.status==="approved"?"#EEF4F0":(q.status==="rejected"?"#EFEADB":"#F3E0C0");
     const lbl=q.status==="approved"?"已批准·已扣现货":(q.status==="rejected"?"已驳回":"待审批");
     return `<div class="kv"><span>${esc((PRODUCTS.find(p=>p.k===q.pk)||{}).n||q.pk)} ×${q.qty} · ${esc(q.t||"")}</span><b><span class="badge" style="background:${col}">${lbl}</span></b></div>`;}).join("");
   openModal(mhead("报自损("+(STORE_NAME[st]||st)+")")+`

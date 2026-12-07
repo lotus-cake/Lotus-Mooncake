@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Owner 中控 · L'otus 圣诞曲奇礼盒</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --olive:#1F4D3A; --olive-dark:#163829; --champagne:#D4B26A; --bronze:#8A6A24;
-  --cream:#FBF7EE; --ink:#22302A; --muted:#8A8874; --line:#E8E3D5;
+  --olive:#1F3D2E; --olive-dark:#183024; --champagne:#C9A24B; --bronze:#8A6A24;
+  --cream:#FAF7F0; --ink:#22302A; --muted:#6B6457; --line:#E2DCCB;
   --cam-bg:#E5F0DA; --cam-tx:#3E6B1F;
   --bby-bg:#FBE7D8; --bby-tx:#B05A1E;
   --ald-bg:#DCEAF7; --ald-tx:#2E5E8C;
-  --danger:#B33A3A; --ok:#3E7C4F;
-  --berry:#A3243B;
+  --danger:#B23A3A; --ok:#3E7C4F;
+  /* 新设计「雪松林步骤式」加的(名字两页一样) */
+  --beige:#F6F2E8; --card-line:#E7E1D2; --label:#5E574B; --sel-bg:#EEF4F0; --switch-off:#DCD3BE;
+  --head-soft:#C8D4CC; --head-num:#F2D98A; --head-low:#F2A39E; --pine-back:#2E5A44; --pine-front:#3F7559;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
@@ -23,16 +25,17 @@ body{padding-bottom:76px}
 button{font-family:inherit}
 input,select,textarea{font-family:inherit;font-size:16px}
 
+/* 页头(新设计):只放小字、大标题、右上角的灯和按钮,照旧贴在屏幕顶上;雪松那一条在它后面的 .pine-strip 里,跟着内容滚走 */
 header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;
-  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(15,40,30,.25);
-  border-bottom:3px solid var(--berry);
-  /* 圣诞装饰:页头右上角几片很淡的白雪花。是背景图,不是真的格子,不会动、不挡点击 */
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='300' height='60' viewBox='0 0 300 60'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(288 9) scale(0.55)' opacity='0.16'/%3E%3Cuse xlink:href='%23f' transform='translate(236 8) scale(0.4)' opacity='0.14'/%3E%3Cuse xlink:href='%23f' transform='translate(192 9) scale(0.5)' opacity='0.14'/%3E%3Cuse xlink:href='%23f' transform='translate(150 17) scale(0.9)' opacity='0.12'/%3E%3Cuse xlink:href='%23f' transform='translate(100 14) scale(0.7)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(56 22) scale(0.45)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(203 46) scale(0.45)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(258 48) scale(0.4)' opacity='0.12'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right top;background-size:300px 60px}
-.brand{flex:1;min-width:0}
-.brand .t1{font-weight:700;font-size:16px;letter-spacing:.5px}
-.brand .t2{font-size:11px;color:var(--champagne);letter-spacing:2px}
+  padding:20px 20px 10px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;display:flex;flex-direction:column}
+.brand .t1{font-family:'Noto Serif SC','Songti SC','STSong',serif;font-weight:700;font-size:24px;line-height:1.3;margin-top:4px}
+.brand .t2{order:-1;font-size:11px;line-height:1.5;color:var(--champagne);letter-spacing:3px;overflow:hidden;text-overflow:ellipsis}   /* 小字排在大标题上面(格子的先后没动,只是排的时候提到前面) */
+.brand .t2 .t2-mid{display:none}   /* 手机上放不下「圣诞曲奇礼盒」,照稿子缩成 L'OTUS · 版本号;宽一点就带上 */
+@media(min-width:480px){.brand .t2 .t2-mid{display:inline}}
+.pine-strip{background:var(--olive);height:70px;overflow:hidden;pointer-events:none;line-height:0}
+.pine-strip svg{display:block;width:100%;height:70px}
 .gauge{display:flex;align-items:center;gap:6px}
-@media(max-width:560px){header{gap:6px;padding:10px 10px}.brand .t1{font-size:14px}.brand .t2{font-size:9px;letter-spacing:1px}}
 .gauge svg{display:block}
 .gauge .lbl{font-size:10px;line-height:1.25;text-align:left}
 .gauge .lbl b{font-size:12px;color:var(--champagne)}
@@ -50,11 +53,11 @@ nav .dot{position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;b
 
 .page{display:none;padding:14px;max-width:760px;margin:0 auto}
 .page.on{display:block}
-h2{font-size:16px;font-weight:700;margin:4px 0 12px;color:var(--olive-dark)}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-family:'Noto Serif SC','Songti SC','STSong',serif;font-size:18px;font-weight:700;margin:4px 0 12px;color:var(--olive-dark)}
+.card{background:#fff;border:1px solid var(--card-line);border-radius:16px;padding:14px;margin-bottom:12px}
 .row{display:flex;gap:10px}
 .row>*{flex:1;min-width:0}
-label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+label.f{display:block;font-size:12px;color:var(--label);margin:10px 0 4px}
 input[type=text],input[type=tel],input[type=date],input[type=number],input[type=password],select,textarea{
   width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--champagne);border-color:var(--champagne)}
@@ -64,12 +67,13 @@ textarea{resize:vertical;min-height:54px}
 .seg button{flex:1;padding:10px 6px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
   font-size:14px;cursor:pointer;color:var(--ink);min-width:70px}
 .seg button.on{border-color:var(--olive);background:var(--olive);color:#fff;font-weight:700}
+.seg:not(.store) button.on{background:var(--sel-bg);color:var(--olive);box-shadow:inset 0 0 0 .5px var(--olive)}   /* 选中的门店:浅绿底、深绿边(连里面这一线共 2px)、深绿字 */
 .seg.store button.on[data-v=CAM]{background:var(--cam-tx);border-color:var(--cam-tx)}
 .seg.store button.on[data-v=BBY]{background:var(--bby-tx);border-color:var(--bby-tx)}
 .seg.store button.on[data-v=ALD]{background:var(--ald-tx);border-color:var(--ald-tx)}
 
 .switch{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
-.switch .sw{width:48px;height:28px;border-radius:99px;background:#D8D4C4;position:relative;cursor:pointer;border:none;transition:background .15s}
+.switch .sw{width:48px;height:28px;border-radius:99px;background:var(--switch-off);position:relative;cursor:pointer;border:none;transition:background .15s}
 .switch .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:99px;background:#fff;transition:left .15s}
 .switch .sw.on{background:var(--bronze)}
 .switch .sw.on::after{left:23px}
@@ -90,13 +94,13 @@ textarea{resize:vertical;min-height:54px}
 
 .tot-line{display:flex;justify-content:space-between;align-items:center;margin-top:10px;
   padding-top:10px;border-top:1px solid var(--line);font-size:14px}
-.tot-line b{font-size:20px;color:var(--olive)}
+.tot-line b{font-family:'Noto Serif SC','Songti SC','STSong',serif;font-size:20px;color:var(--olive)}
 .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:var(--olive);
   color:#fff;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:2px}
 .btn:disabled{background:#B9B9A8;cursor:not-allowed}
 .btn.ghost{background:#fff;color:var(--olive);border:1.5px solid var(--olive)}
 .btn.small{width:auto;display:inline-block;padding:8px 14px;font-size:13px;letter-spacing:0}
-.btn.warn{background:var(--danger)}
+.btn.warn{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}   /* 驳回 / 作废这类:白底红框红字 */
 .btn.bronze{background:var(--bronze)}
 
 .ocard{border-radius:14px;border:1px solid var(--line);background:#fff;padding:12px;margin-bottom:10px;position:relative;overflow:hidden;cursor:pointer}
@@ -174,7 +178,7 @@ table.sum .z{color:#C9C6B4}
 
 .empty{padding:36px 10px;text-align:center;color:var(--muted);font-size:13px}
 .empty .moon{font-size:34px;display:block;margin-bottom:8px;filter:grayscale(.4)}
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-16px);background:#1E2A24;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast{position:fixed;top:92px;left:50%;transform:translateX(-50%) translateY(-16px);background:#22302A;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mask.center{align-items:center;padding:20px}
@@ -183,10 +187,7 @@ table.sum .z{color:#C9C6B4}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mhead b{font-size:16px;color:var(--olive-dark)}
 .mclose{border:none;background:#F0EDE2;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:var(--muted)}
-/* 圣诞装饰:登录卡片三个角上几片很淡的松绿雪花(背景图),不压输入框和按钮 */
-.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='72' height='72' viewBox='0 0 72 72'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(50 22) scale(0.8)' opacity='0.1'/%3E%3Cuse xlink:href='%23f' transform='translate(22 12) scale(0.4)' opacity='0.07'/%3E%3Cuse xlink:href='%23f' transform='translate(60 54) scale(0.5)' opacity='0.08'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='72' height='72' viewBox='0 0 72 72'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(20 24) scale(0.7)' opacity='0.08'/%3E%3Cuse xlink:href='%23f' transform='translate(46 10) scale(0.35)' opacity='0.06'/%3E%3Cuse xlink:href='%23f' transform='translate(12 56) scale(0.45)' opacity='0.09'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='110' height='24' viewBox='0 0 110 24'%3E%3Cdefs%3E%3Cpath id='a' d='M0 0V-10M0-5.6l-2.5-2.3M0-5.6l2.5-2.3'/%3E%3Cg id='f'%3E%3Cuse xlink:href='%23a'/%3E%3Cuse xlink:href='%23a' transform='rotate(60)'/%3E%3Cuse xlink:href='%23a' transform='rotate(120)'/%3E%3Cuse xlink:href='%23a' transform='rotate(180)'/%3E%3Cuse xlink:href='%23a' transform='rotate(240)'/%3E%3Cuse xlink:href='%23a' transform='rotate(300)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='none' stroke='%231F4D3A' stroke-width='1.3' stroke-linecap='round'%3E%3Cuse xlink:href='%23f' transform='translate(92 12) scale(0.5)' opacity='0.09'/%3E%3Cuse xlink:href='%23f' transform='translate(48 13) scale(0.4)' opacity='0.07'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right top,left top,right bottom;background-size:72px 72px,72px 72px,110px 24px}
+.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;position:relative;z-index:1}
 .pin-box input{text-align:center;letter-spacing:4px;font-size:20px;margin:12px 0}
 .pin-box input::placeholder{letter-spacing:0;font-size:15px}
 .filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
@@ -207,20 +208,20 @@ table.sum .z{color:#C9C6B4}
 <body>
 
 <header style="flex-wrap:nowrap;gap:8px">
-  <!-- 圣诞装饰:标题前一棵金色小树。放在 .brand 外面,页面改标题的字时它不受影响 -->
-  <svg aria-hidden="true" focusable="false" width="15" height="18" viewBox="0 0 15 18" style="flex:none;display:block;fill:var(--champagne);pointer-events:none"><path d="M7.5 0L11 5H9.4L12.6 9.6H10.7L14.4 14.6H.6L4.3 9.6H2.4L5.6 5H4z"/><rect x="6.3" y="14.6" width="2.4" height="3.4" rx=".4"/></svg>
   <div class="brand" style="flex:1;min-width:0">
     <div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Owner 中控</div>
-    <div class="t2" style="white-space:nowrap">L'OTUS · 圣诞曲奇礼盒</div>
+    <div class="t2" style="white-space:nowrap">L'OTUS<span class="t2-mid"> · 圣诞曲奇礼盒</span></div>
   </div>
   <div class="gauge" id="gS" style="display:none"></div>
   <div class="gauge" id="gM" style="display:none"></div>
   <span id="connBadge" style="white-space:nowrap;flex:none;font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;margin-right:6px">连接中…</span>
-  <button id="btnLogout" title="退出登录" style="flex:none;white-space:nowrap;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;font-size:10px;padding:4px 7px;cursor:pointer">
+  <button id="btnLogout" title="退出登录" style="flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer">
     <span id="roleTag">—</span> 退出</button>
   <div class="conn" id="connBar">网络已断开,数据暂不能保存</div>
 </header>
-<div class="demo-band" id="envBand" style="display:none;background:#B58A2E">⚠ 练习账本 — 随便操作,不影响正式账本</div>
+<!-- 雪松 + 雪地:稿子(手机 390)那一段原样的形状,颜色用变量;一组宽 390,横着一组接一组铺满;雪地那条线单独按它自己的一个起伏(260)接,接口不断 -->
+<div class="pine-strip" aria-hidden="true"><svg width="100%" height="70" focusable="false"><defs><g id="pineTrees"><path style="fill:var(--pine-back)" d="M20 70l18-46 18 46zM70 70l22-58 22 58zM150 70l16-38 16 38zM210 70l24-64 24 64zM290 70l18-44 18 44zM340 70l20-52 20 52z"/><path style="fill:var(--pine-front)" d="M45 70l14-32 14 32zM120 70l14-30 14 30zM180 70l12-24 12 24zM265 70l14-34 14 34zM318 70l12-26 12 26z"/><circle cx="234" cy="10" r="3" style="fill:var(--champagne)"/></g><path id="pineSnow" style="fill:var(--cream)" d="M0 62q60-10 130 0t130 0h1v8H0z"/></defs><use href="#pineTrees" xlink:href="#pineTrees"/><use href="#pineTrees" xlink:href="#pineTrees" x="390"/><use href="#pineTrees" xlink:href="#pineTrees" x="780"/><use href="#pineTrees" xlink:href="#pineTrees" x="1170"/><use href="#pineTrees" xlink:href="#pineTrees" x="1560"/><use href="#pineTrees" xlink:href="#pineTrees" x="1950"/><use href="#pineTrees" xlink:href="#pineTrees" x="2340"/><use href="#pineTrees" xlink:href="#pineTrees" x="2730"/><use href="#pineTrees" xlink:href="#pineTrees" x="3120"/><use href="#pineTrees" xlink:href="#pineTrees" x="3510"/><use href="#pineTrees" xlink:href="#pineTrees" x="3900"/><use href="#pineTrees" xlink:href="#pineTrees" x="4290"/><use href="#pineTrees" xlink:href="#pineTrees" x="4680"/><use href="#pineTrees" xlink:href="#pineTrees" x="5070"/><use href="#pineSnow" xlink:href="#pineSnow"/><use href="#pineSnow" xlink:href="#pineSnow" x="260"/><use href="#pineSnow" xlink:href="#pineSnow" x="520"/><use href="#pineSnow" xlink:href="#pineSnow" x="780"/><use href="#pineSnow" xlink:href="#pineSnow" x="1040"/><use href="#pineSnow" xlink:href="#pineSnow" x="1300"/><use href="#pineSnow" xlink:href="#pineSnow" x="1560"/><use href="#pineSnow" xlink:href="#pineSnow" x="1820"/><use href="#pineSnow" xlink:href="#pineSnow" x="2080"/><use href="#pineSnow" xlink:href="#pineSnow" x="2340"/><use href="#pineSnow" xlink:href="#pineSnow" x="2600"/><use href="#pineSnow" xlink:href="#pineSnow" x="2860"/><use href="#pineSnow" xlink:href="#pineSnow" x="3120"/><use href="#pineSnow" xlink:href="#pineSnow" x="3380"/><use href="#pineSnow" xlink:href="#pineSnow" x="3640"/><use href="#pineSnow" xlink:href="#pineSnow" x="3900"/><use href="#pineSnow" xlink:href="#pineSnow" x="4160"/><use href="#pineSnow" xlink:href="#pineSnow" x="4420"/><use href="#pineSnow" xlink:href="#pineSnow" x="4680"/><use href="#pineSnow" xlink:href="#pineSnow" x="4940"/><use href="#pineSnow" xlink:href="#pineSnow" x="5200"/></svg></div>
+<div class="demo-band" id="envBand" style="display:none;background:#FFF4D6;color:#5A4410;border-bottom:1px solid #F0E2B6">⚠ 练习账本 — 随便操作,不影响正式账本</div>
 <div class="demo-band" id="demoBand" style="display:none">演示模式:未连接 Firebase,数据仅本页有效,刷新即清空</div>
 
 <!-- ============ 汇总 ============ -->
@@ -396,10 +397,11 @@ table.sum .z{color:#C9C6B4}
   <button data-p="set"><span class="dot" id="setDot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>设置</button>
 </nav>
 
-<div id="loginMask" style="position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,var(--olive-dark),var(--olive));display:flex;align-items:center;justify-content:center;padding:20px">
+<div id="loginMask" style="position:fixed;inset:0;z-index:60;background:var(--olive);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div class="pine-strip" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0"><svg width="100%" height="70" focusable="false"><use href="#pineTrees" xlink:href="#pineTrees"/><use href="#pineTrees" xlink:href="#pineTrees" x="390"/><use href="#pineTrees" xlink:href="#pineTrees" x="780"/><use href="#pineTrees" xlink:href="#pineTrees" x="1170"/><use href="#pineTrees" xlink:href="#pineTrees" x="1560"/><use href="#pineTrees" xlink:href="#pineTrees" x="1950"/><use href="#pineTrees" xlink:href="#pineTrees" x="2340"/><use href="#pineTrees" xlink:href="#pineTrees" x="2730"/><use href="#pineTrees" xlink:href="#pineTrees" x="3120"/><use href="#pineTrees" xlink:href="#pineTrees" x="3510"/><use href="#pineTrees" xlink:href="#pineTrees" x="3900"/><use href="#pineTrees" xlink:href="#pineTrees" x="4290"/><use href="#pineTrees" xlink:href="#pineTrees" x="4680"/><use href="#pineTrees" xlink:href="#pineTrees" x="5070"/><use href="#pineSnow" xlink:href="#pineSnow"/><use href="#pineSnow" xlink:href="#pineSnow" x="260"/><use href="#pineSnow" xlink:href="#pineSnow" x="520"/><use href="#pineSnow" xlink:href="#pineSnow" x="780"/><use href="#pineSnow" xlink:href="#pineSnow" x="1040"/><use href="#pineSnow" xlink:href="#pineSnow" x="1300"/><use href="#pineSnow" xlink:href="#pineSnow" x="1560"/><use href="#pineSnow" xlink:href="#pineSnow" x="1820"/><use href="#pineSnow" xlink:href="#pineSnow" x="2080"/><use href="#pineSnow" xlink:href="#pineSnow" x="2340"/><use href="#pineSnow" xlink:href="#pineSnow" x="2600"/><use href="#pineSnow" xlink:href="#pineSnow" x="2860"/><use href="#pineSnow" xlink:href="#pineSnow" x="3120"/><use href="#pineSnow" xlink:href="#pineSnow" x="3380"/><use href="#pineSnow" xlink:href="#pineSnow" x="3640"/><use href="#pineSnow" xlink:href="#pineSnow" x="3900"/><use href="#pineSnow" xlink:href="#pineSnow" x="4160"/><use href="#pineSnow" xlink:href="#pineSnow" x="4420"/><use href="#pineSnow" xlink:href="#pineSnow" x="4680"/><use href="#pineSnow" xlink:href="#pineSnow" x="4940"/><use href="#pineSnow" xlink:href="#pineSnow" x="5200"/></svg></div>
   <div class="pin-box" style="max-width:340px;width:100%">
     <div style="font-size:12px;letter-spacing:3px;color:var(--bronze)">L'OTUS · OWNER 中控</div>
-    <div style="font-weight:700;font-size:18px;margin:6px 0 4px">Owner 中控系统</div>
+    <div style="font-family:'Noto Serif SC','Songti SC','STSong',serif;font-weight:700;font-size:18px;margin:6px 0 4px">Owner 中控系统</div>
     <div class="note" style="margin:0">输入 Owner 访问码登录(这一页只给 Owner 用)</div>
     <input type="password" id="loginCode" inputmode="numeric" maxlength="8" placeholder="访问码">
     <button class="btn" style="width:100%" onclick="tryLogin()">登录</button>
@@ -794,16 +796,16 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-005";   // 三个页面用同一个号
+const APP_BUILD="xc26-007";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
   function check(){fetch("version.txt?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
     if(!(t&&t.startsWith(SEASON.buildPrefix)&&/^\d+$/.test(t.slice(SEASON.buildPrefix.length))&&t!==APP_BUILD))return;
     var mask=document.getElementById("mMask"),busy=mask&&mask.style.display==="flex";
-    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
+    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
       setTimeout(function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());},3000);}
-    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#2F6B52;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
+    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
   }).catch(function(){});}
   check();setInterval(check,5*60*1000);
 }catch(e){}})();
@@ -884,7 +886,7 @@ function saveCaps(){ if(DB) DB.ref(DB_ROOT+"/meta/caps").set({S:CAPS.S||0,M:CAPS
 /* ---------------- 顶栏月亮 ---------------- */
 function moonSVG(frac,out){
   const R=15,C=2*Math.PI*R,off=C*(1-Math.min(1,frac));
-  const col=out?"#E8C97F":"#D4B26A";
+  const col=out?"#E8C97F":"#C9A24B";
   return `<svg width="38" height="38" viewBox="0 0 38 38">
     <circle cx="19" cy="19" r="${R}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3.4"/>
     <circle cx="19" cy="19" r="${R}" fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round"
@@ -980,7 +982,7 @@ function openDetail(no){
     <div class="l1" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span class="badge ${o.store}">${STORE_NAME[o.store]}</span>
       <span class="badge st-${o.status}">${o.status}</span>
-      ${o.parentNo?`<span class="badge" style="background:#DDE9E1">子单·属 ${esc(o.parentNo)}</span>`:`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+esc(o.unpaidPlan)):o.pay}</span>`}
+      ${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${esc(o.parentNo)}</span>`:`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+esc(o.unpaidPlan)):o.pay}</span>`}
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
@@ -2004,7 +2006,7 @@ try{
 </script>
 <script>document.addEventListener("DOMContentLoaded",()=>{
   const t2=document.querySelector(".brand .t2");
-  if(t2)t2.insertAdjacentHTML("beforeend",` <span id="appBuildTag" style="opacity:.55">· ${APP_BUILD}</span>`);
+  if(t2)t2.insertAdjacentHTML("beforeend",` <span id="appBuildTag">· ${APP_BUILD}</span>`);
 });</script>
 <script>
 (function(){
@@ -2044,9 +2046,9 @@ window.renderRecon=function(){
     const ck=(CLOSES||{})[st+"_"+d];
     const flat=ck&&Math.abs(+ck.diff||0)<0.005;
     const chip=!ck?'<span class="badge" style="background:#F3E0C0">未日结</span>'
-      :(ck.locked?('<span class="badge" style="background:'+(flat?'#D5E5DB':'var(--danger)')+(flat?'':';color:#fff')+'">已日结·'+(flat?'平':('差额'+_fm(ck.diff)))+'</span>')
+      :(ck.locked?('<span class="badge" style="background:'+(flat?'#EEF4F0':'var(--danger)')+(flat?'':';color:#fff')+'">已日结·'+(flat?'平':('差额'+_fm(ck.diff)))+'</span>')
       :'<span class="badge" style="background:#F3E0C0">已解锁待重结</span>');
-    const conf=ck&&ck.ownerConfirmed?(' <span class="badge" style="background:#D5E5DB">✓双签 '+esc(ck.ownerConfirmed.by||"")+'</span>'):"";
+    const conf=ck&&ck.ownerConfirmed?(' <span class="badge" style="background:#EEF4F0">✓双签 '+esc(ck.ownerConfirmed.by||"")+'</span>'):"";
     let net=0,body="";
     _PMS.forEach(pm=>{const c=(cell[st]||{})[pm];if(!c)return;const n=rnd(c.inn-c.out);net=rnd(net+n);
       body+='<div class="kv" style="cursor:pointer" onclick="rcDrill(\''+st+'\',\''+pm.replace(/'/g,"\\'")+'\')"><span>'+esc(pm)+' ›</span><b>收 '+_fm(rnd(c.inn))+(c.out?(' · 退 '+_fm(rnd(c.out))):'')+' · 净 '+_fm(n)+'</b></div>';});
