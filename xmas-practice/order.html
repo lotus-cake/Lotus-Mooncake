@@ -1013,7 +1013,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-007";
+const APP_BUILD="xc26-010";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1449,7 +1449,8 @@ const ZHEN={
 "门店当前现货":"Current Walk-in Stock","暂无现货":"No stock","分批大单待取余额":"Bulk orders - boxes remaining",
 "付款随母单":"Paid with parent","子单":"Sub-order","已拆分":"Split",
 "小盒":"Small box","大盒":"Large box","客人信息":"Customer","取货安排":"Pickup","选择礼盒":"Gift boxes","付款":"Payment","识别手写订单 / 微信截图":"Scan handwritten order / screenshot","售":"sold","售罄":"Sold out",
-"识别中…":"Scanning...","当场已退现金":"Cash refunded on spot","转 Owner 备现金":"To Owner (prepare cash)","已确认退款(终端/平台已原路退)":"Refund confirmed at terminal","推送客服协助退款":"Send to CS for refund","尾款安排":"Balance plan","取货时付":"Pay at pickup","客服跟进":"CS follow-up","撤销已取":"Undo pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend","收起家族,只看命中的子单 ↑":"Collapse family ↑","保存中…":"Saving...","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out - check network (top-left dot must be green) and retry","识别完成,请核对":"Scan done - please verify","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (gold highlight). Verify each field before saving."
+"识别中…":"Scanning...","当场已退现金":"Cash refunded on spot","转 Owner 备现金":"To Owner (prepare cash)","已确认退款(终端/平台已原路退)":"Refund confirmed at terminal","推送客服协助退款":"Send to CS for refund","尾款安排":"Balance plan","取货时付":"Pay at pickup","客服跟进":"CS follow-up","撤销已取":"Undo pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend","收起家族,只看命中的子单 ↑":"Collapse family ↑","保存中…":"Saving...","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out - check network (top-left dot must be green) and retry","识别完成,请核对":"Scan done - please verify","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (gold highlight). Verify each field before saving.",
+"这张单是手动价，减盒 / 换盒型请找 Owner 改":"Manual-price order: ask the Owner to remove boxes or change box types"
 };
 const ZHEN_RX=[
 [/^已自动应用优惠:小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\),共免 (\S+)$/, "Promo applied: small + large boxes counted together, buy $1 get $2 ($3 small box(es) free), saved $4"],
@@ -2368,10 +2369,22 @@ function renderEQty(){
   document.getElementById("eQtyTable").innerHTML=PRODUCTS.map(row).join("");
   document.getElementById("eTotal").textContent=cntText(boxCounts(eQty));
 }
+/* xc26-009:手动定价的单,不是 Owner 的人改数量以后总额该是多少。
+   每种盒都不比原来少 → 原总额 + 加的那几盒单独按价目算的价(数量和原来一样 = 原总额);
+   有一种盒比原来少(保存会被挡住)→ 还是原总额。修改窗口里那一格显示的、保存时记的,都用这一个数。 */
+function handTotalOf(o,qty,taxOff){
+  const base=+o.amount||0,pos={};let less=false;
+  PRODUCTS.forEach(p=>{const d=(+(qty&&qty[p.k])||0)-((o.qty&&+o.qty[p.k])||0);if(d>0)pos[p.k]=d;else if(d<0)less=true;});
+  return less?base:Math.round((base+calcAmount(pos,o.channel,taxOff))*100)/100;
+}
 function eStep(k,d,min){ eQty[k]=Math.max(min||0,(eQty[k]||0)+d); if(!eQty[k])delete eQty[k]; renderEQty();
+  const _tOff=(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0;
   if(!eAmtTouched){
     const el=document.getElementById("eAmt"),pm=document.getElementById("ePayM");
-    if(el)el.value=calcAmount(eQty,eChanCtx,(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0);
+    if(el)el.value=calcAmount(eQty,eChanCtx,_tOff);
+  }else{ // 手动定价的单、不是 Owner:灰着的「订单总额」跟着数量显示(Owner 的那一格照旧不自动动)
+    const o=ORDERS[eNo],el=document.getElementById("eAmt");
+    if(el&&o&&o.manualPrice&&!o.parentNo&&!(ROLE&&ROLE.type==="owner"))el.value=handTotalOf(o,eQty,_tOff);
   }
 }
 
@@ -2406,9 +2419,16 @@ function saveEdit(o){
   if(payM==="其它"&&!payOther)return toast("选「其它」付款方式需填写说明");
   const nb=boxCounts(eQty);
   if(nb.all===0)return toast("产品数量不能全为0");
+  /* xc26-009(定案「客服 / 门店改手动定价的单」· 减盒、换盒型:挡住):不是 Owner 的人改手动定价的单,
+     只要有一种盒比原来少(减盒;盒数不变只换盒型;一种加一种减也算)就不保存、不写库、不记改动记录,窗口留着。付没付清、有没有子单、是不是分批都一样。 */
+  const _qOld=k=>(o.qty&&+o.qty[k])||0, _qNew=k=>+eQty[k]||0;
+  const _qLess=PRODUCTS.some(p=>_qNew(p.k)<_qOld(p.k)), _qMore=PRODUCTS.some(p=>_qNew(p.k)>_qOld(p.k));
+  if(!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&!o.parentNo&&_qLess)return toast("这张单是手动价，减盒 / 换盒型请找 Owner 改");
   const eAmtV=parseFloat(document.getElementById("eAmt").value);
-  const newAmt=isNaN(eAmtV)?null:Math.round(eAmtV*100)/100;
   const eTaxOff=(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0;
+  // 手动定价的单、不是 Owner 的人加盒:新总额 = 原手动价 + 加的盒单独的价。下面「改成已付时已收记多少」跟着这个数(和不是手动价的单一个做法)
+  const newAmt=(!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&!o.parentNo&&_qMore&&!_qLess)?handTotalOf(o,eQty,eTaxOff)
+    :(isNaN(eAmtV)?null:Math.round(eAmtV*100)/100);
   const famQ={...eQty};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(c.qty||{}).forEach(([k,v])=>famQ[k]=(famQ[k]||0)+(+v||0));});
   const autoNow=calcAmount(famQ,o.channel,eTaxOff);
   let newPaid=parseFloat(document.getElementById("ePaid").value);
@@ -2527,6 +2547,13 @@ function saveEdit(o){
     });
   }
   if((eTaxOff?0:1)!==(o.gstOn?1:0))diffs.push("本单GST:"+(o.gstOn?"加":"不加")+"→"+(eTaxOff?"不加":"加"));
+  /* xc26-008(定案「客服 / 门店改手动定价的单」):不是 Owner 的人改手动定价的单,每种盒的数量都和原来一样
+     → 总额、autoAmount、manualPrice、gstAmt 这四格不写(单上原来是什么还是什么),改动记录里也不出「总额 …→…」。
+     有子单的母单同理(子单在这个窗口里改不到,母单自己的盒数没变 = 一家的盒数没变)。
+     加盒走下面 xc26-007 那一段;减盒、盒数不变只换盒型还没定,照旧按价目重算。Owner 不走这里。 */
+  const keepHandSame=!(ROLE&&ROLE.type==="owner")&&!!o.manualPrice&&sigOf(patch.qty)===sigOf(o.qty);
+  const keepHand=()=>{["amount","autoAmount","manualPrice","gstAmt"].forEach(k=>delete patch[k]);
+    for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);};
   if(_hasKids){
     // 付款身份仍锁(状态/方式/已收不许手改);金额=全家数量自动重算,差额走正常补收/退款
     ["paid","pay","payMethod","payOther"].forEach(k=>delete patch[k]);
@@ -2542,6 +2569,8 @@ function saveEdit(o){
     if(ownerManual){ // Owner 手动定家族总额:尊重手动价,不按价目覆盖
       patch.amount=Math.round((newAmt-kidsAmt)*100)/100;patch.autoAmount=Math.round((famAuto-kidsAmt)*100)/100;patch.manualPrice=true;patch.gstAmt=null;
       diffs.push(`家族总额手动 ${money(famTotalOf(o))}→${money(newAmt)}(按价目应为 ${money(famAuto)})`);
+    }else if(keepHandSame){
+      keepHand();
     }else{
       patch.gstAmt=famD.gst;
       patch.amount=Math.round((famAuto-kidsAmt)*100)/100;
@@ -2549,7 +2578,9 @@ function saveEdit(o){
       if(patch.amount!==o.amount)diffs.push(`家族总额(按全家${famD.boxM+famD.boxS}盒重算)${money(famTotalOf(o))}→${money(famAuto)}`);
     }
   }
-  if(!(ROLE&&ROLE.type==="owner")&&!o.batch&&!_hasKids){
+  if(keepHandSame&&!_hasKids){
+    keepHand();
+  }else if(!(ROLE&&ROLE.type==="owner")&&!o.batch&&!_hasKids){
     {const _ed=calcDetail(eQty,o.channel,eTaxOff);
      patch.amount=_ed.amt;patch.gstAmt=_ed.gst;}
     patch.manualPrice=false;
@@ -2559,6 +2590,20 @@ function saveEdit(o){
     for(let k=diffs.length-1;k>=0;k--)if(/^(已收|付款状态|付款方式)/.test(diffs[k]))diffs.splice(k,1);
   }
   const wasPaid=o.pay==="已付";
+  // 手动定价的单加盒:不按价目重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣),「手动价」标记留着
+  const handAdd=()=>{
+    const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
+    const posDelta={},negDelta={};
+    PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
+      if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
+    const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff))*100)/100;
+    patch.amount=Math.max(0,Math.round((base+alone)*100)/100);patch.manualPrice=true;patch.gstAmt=null;
+    for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);
+    if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}(手动定价,不按价目重算:加的盒按单独的价)`);
+  };
+  /* xc26-009:没付清的手动价单(等待付款中 / 部分付 / 未付),不是 Owner 的人加盒(每种盒都不比原来少、至少一种多了)
+     → 和已付的单一样,加的盒单独算价、手动价留着;待收在下面「部分付 / 等待付款中」那一段跟着新总额走。Owner 不走这里(没定,照旧)。 */
+  if(!wasPaid&&!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&_qMore&&!_qLess)handAdd();
   // 已付的单改完以后钱少了:应退 = 已收 − 新总额。减盒走这里;xc26-007 起「盒数多了、钱反而少了」也走这里
   const paidLess=()=>{
     const refAmt=(patch.amount!=null)?Math.max(0,Math.round((paidOf(o)-patch.amount)*100)/100):null;
@@ -2572,35 +2617,29 @@ function saveEdit(o){
     apply();
     if(patch.refundDue&&patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(o.no),300);
   };
-  if(wasPaid && nb.total<(o.boxes||0)){
-    paidLess();
-  } else if(wasPaid && nb.total>(o.boxes||0)){
-    /* xc26-007(定案「已付的单加盒,差额怎么算」):差额 = 按改完以后整张单重新算的总额 − 单上原来记的总额。
+  if(wasPaid && sigOf(patch.qty)!==sigOf(o.qty)){
+    /* xc26-010(定案「已付的单只换盒型」):已付的单只要盒有变动(加盒、减盒、盒数不变只换盒型、盒数少了但钱多了),
+       一律只看钱:差额 = 改完以后整张单的总额 − 单上原来的总额。多了 → 弹差额窗口;少了 → 走应退;一样 → 不弹、不记。
+       xc26-007(定案「已付的单加盒,差额怎么算」):差额 = 按改完以后整张单重新算的总额 − 单上原来记的总额。
        新总额就是前面已经算进 patch.amount 的那个数——和「没收钱的单加盒」写进单上的是同一个
        (有子单的母单 = 母单 + 有效子单合起来算一次,再减掉子单自己记的钱)。
        手动定价的单、这一次没有人手改总额:不自动重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣)。 */
-    const inc=nb.total-(o.boxes||0);
+    const inc=nb.total-(o.boxes||0);   // 盒数多了几盒;换盒型 = 0,减盒 < 0
+    const incLbl=inc>0?`${inc}盒`:"";
     const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
-    const keepManual=!!o.manualPrice&&!eAmtHand;
-    if(keepManual){
-      const posDelta={},negDelta={};
-      PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
-        if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
-      const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff))*100)/100;
-      patch.amount=Math.max(0,Math.round((base+alone)*100)/100);patch.manualPrice=true;patch.gstAmt=null;
-      for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);
-      if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}(手动定价,不按价目重算:加的盒按单独的价)`);
-    }
+    const keepManual=!!o.manualPrice&&!eAmtHand&&inc>0;   // 手动价的单只有「盒数多了」才按加的盒单独算价(和原来一样);Owner 减盒 / 换盒型不碰总额框的,总额照旧不动
+    if(keepManual)handAdd();
     const newTot=(patch.amount!=null?patch.amount:base);
     const incAmt=Math.round((newTot-base)*100)/100;
-    if(incAmt<-EPS){ // 盒数多了、钱反而少了:走应退,和已付的单减盒一样
+    if(incAmt<-EPS){ // 钱少了:走应退(减盒、换成便宜的盒、盒数多了钱反而少了,都一样)
       paidLess();
     } else if(incAmt<=EPS){ // 差额 0:不弹窗,直接保存,保持「已付」,台账不记
-      diffs.push(`加${inc}盒:${keepManual||eAmtHand?"总额不变":"按整张单重算,总额不变"},不用补收`);
+      if(inc>0)diffs.push(`加${inc}盒:${keepManual||eAmtHand?"总额不变":"按整张单重算,总额不变"},不用补收`);
       apply();
     } else {
-    openModal(mhead("盒数增加,差额收款")+`
-      <p style="font-size:14px;line-height:1.8">${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)。差额如何处理?</p>
+    // 盒数没多(换盒型、盒数少了钱却多了)时,标题和第一句不说「盒数增加」
+    openModal(mhead(inc>0?"盒数增加,差额收款":"订单有变动,差额收款")+`
+      <p style="font-size:14px;line-height:1.8">${inc>0?`${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)`:`${o.no} 由「${esc(itemsText(o.qty))}」改为「${esc(itemsText(patch.qty))}」,差额 <b id="incAmtShow">${money(incAmt)}</b>`}。差额如何处理?</p>
       <p class="note" style="margin:0 0 8px">${keepManual?"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。":(eAmtHand?"总额是这一次手改的:差额 = 手改的总额 − 原总额。":"差额按整张单重新算:")}新总额 ${money(newTot)} − 原总额 ${money(base)}</p>
       <div class="seg" id="incSeg" style="flex-direction:column">
         <button data-v="paid">已补收差额(保持「已付」)</button>
@@ -2639,16 +2678,16 @@ function saveEdit(o){
         detail=`已补收 ${money(incAmt)}(${pmLbl})`+(pm!==o.payMethod?" · 与原单方式不同":"");
         addLedger({orderNo:o.no,type:"订单收款",pm:pmLbl,amt:incAmt,staff:null,ref:"改单补收"});
       } else if(iv==="store"){
-        patch.pay="部分付";patch.duePlan="取货时付"; patch.dueNote=`到店补收差额${inc}盒 ${money(incAmt)}`;
+        patch.pay="部分付";patch.duePlan="取货时付"; patch.dueNote=`到店补收差额${incLbl} ${money(incAmt)}`;
         detail="到店取货时补收";
       } else {
-        patch.pay="部分付"; patch.dueNote=`待补收差额${inc}盒 ${money(incAmt)}`;
+        patch.pay="部分付"; patch.dueNote=`待补收差额${incLbl} ${money(incAmt)}`;
         detail="稍后收";
       }
       const pi=diffs.findIndex(d=>d.startsWith("付款状态"));
       if(pi>=0)diffs.splice(pi,1);
       if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
-      diffs.push(`差额${inc}盒 ${money(incAmt)}(新总额 ${money(newTot)} − 原总额 ${money(base)}):${detail}`);
+      diffs.push(`差额${incLbl} ${money(incAmt)}(新总额 ${money(newTot)} − 原总额 ${money(base)}):${detail}`);
       closeModal();apply();
     };
     }
@@ -3273,7 +3312,7 @@ window.walkTakeChild=(no)=>{
     const bc=boxCounts(qty);
     const picker=document.getElementById("wtcPicker").value.trim();
     const child={no:no+"-"+suf,parentNo:no,name:picker||o.name,phone:o.phone,store,pickupDate:d,
-      qty,boxM:bc.bM,boxS:bc.bS,boxes:bc.total,gstOn:o.gstOn||null,amount:calcAmount(qty,o.channel,(o.gstOn?0:1)),
+      qty,boxM:bc.bM,boxS:bc.bS,boxes:bc.total,gstOn:o.gstOn||null,amount:0,autoAmount:0,manualPrice:false,paid:0, // xc26-010:钱都在母单上,子单记 $0(原来记成这几盒单独的价,一家合计会多出来)
       pay:o.pay,payNote:"付款随原单 "+no,splitAt:Date.now(),status:"有效",
       pickedUp:true,pickedAt:d,channel:o.channel||null,createdAt:Date.now(),createdBy:staff,fromWalkin:{store,date:d,ts:Date.now(),qty:{...qty}}};
     closeModal();
