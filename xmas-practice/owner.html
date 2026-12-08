@@ -796,7 +796,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-011";   // 三个页面用同一个号
+const APP_BUILD="xc26-013";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -997,7 +997,7 @@ function openDetail(no){
     <div class="kv"><span>订单总额</span><b>${(()=>{const ft=famTotalOf(o);return ft!=null?money(ft):"—";})()}${hasKids?"(家族)":(o.manualPrice?"(手动价)":"")}</b></div>
     ${o.gstAmt>0?`<div class="kv"><span>其中 GST(已含)</span><b>${money(o.gstAmt)}</b></div>`:""}
     <div class="kv"><span>已收</span><b>${money(paidOf(o))||"$0"}</b></div>
-    ${dueAmt(o)>0?`<div class="kv"><span style="color:var(--danger)">待收</span><b style="color:var(--danger)">${money(dueAmt(o))}</b></div>`:""}
+    ${(o.status!=="已取消"&&dueAmt(o)>0)?`<div class="kv"><span style="color:var(--danger)">待收</span><b style="color:var(--danger)">${money(dueAmt(o))}</b></div>`:""}
     <div class="kv"><span>付款</span><b>${payLine}</b></div>
     ${_lr.length?`<div class="kv" style="align-items:flex-start"><span>付款记录</span><b style="text-align:right;font-weight:500">${(_gap>0?`台账前收款(明细见操作记录) <span style="color:var(--ok)">~+${money(_gap)}</span><br>`:"")}${_lr.map(r=>`${esc(r.d||"")}${r.t?" "+esc(r.t):""} ${esc(r.type||"")} · ${String(r.pm||"").startsWith("其它")?esc(r.pm):(pmDisp(r.pm)||"—")} <span style="color:${(+r.amt||0)<0?"var(--danger)":"var(--ok)"}">${(+r.amt||0)<0?"−":"+"}${money(Math.abs(+r.amt||0))}</span>${r.staff?" · "+esc(r.staff):""}`).join("<br>")}</b></div>`:(paidOf(o)>0?`<div class="kv"><span>付款记录</span><b style="font-weight:400;color:var(--muted)">历史收款(台账上线前,无分笔流水)</b></div>`:"")}`}
     <div class="kv"><span>渠道 / 单号</span><b>${esc(o.channel||"—")}${o.backendNo?" · "+esc(o.backendNo):""}</b></div>
@@ -1275,9 +1275,10 @@ document.getElementById("btnExport").addEventListener("click",()=>{
       const hist=Object.values(o.history||{}).sort((a,b)=>(a.ts||0)-(b.ts||0))
         .map(e=>`${e.date||""} ${e.time||""} ${e.staff||""} ${e.action}${e.detail?"("+e.detail+")":""}`).join(" | ");
       const kid=!!o.parentNo;   // 子单:钱随母单,这一行不列钱
+      const dead=o.status==="已取消";   // 取消的单:「待收」那一列留空(退完以后已收是 0,不能写成还欠整张单的钱)
       rows.push([o.no,o.batch?"分批大单":(kid?"子单":"普通"),o.parentNo||"",o.pickupDate||"",stName(o.store),o.name||"",o.phone||"",
         ...PRODUCTS.map(p=>(o.qty&&o.qty[p.k])||0),o.boxes||0,pk||0,
-        kid?"":(o.amount!=null?o.amount:""),kid?"":(o.gstAmt||""),kid?"":paidOf(o),kid?"":(o.amount!=null?dueAmt(o):""),o.manualPrice?"手动价":"自动",
+        kid?"":(o.amount!=null?o.amount:""),kid?"":(o.gstAmt||""),kid?"":paidOf(o),(kid||dead)?"":(o.amount!=null?dueAmt(o):""),o.manualPrice?"手动价":"自动",
         kid?"随母单":(o.pay||""),kid?"":(o.payMethod?(o.payMethod==="其它"?"其它:"+(o.payOther||""):pmDisp(o.payMethod)):""),o.unpaidPlan||o.duePlan||"",
         o.status||"",o.pickedUp?"是":"否",
         o.orderDate||"",o.createdBy||"",o.channel||"",o.backendNo||"",o.linkedNo||"",

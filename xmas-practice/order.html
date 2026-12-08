@@ -1013,7 +1013,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-011";
+const APP_BUILD="xc26-013";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1472,37 +1472,953 @@ const ZHEN_RX=[
 [/^剩 (\d+)$/, "$1 left"],
 [/^超 (\d+)$/, "over by $1"]
 ];
-function TT(s){
-  if(LANG!=="en"||!s)return s;
-  const t=s.trim(); if(ZHEN[t]!==undefined)return s.replace(t,ZHEN[t]);
-  for(const [rx,rep] of ZHEN_RX){const m=t.match(rx);if(m)return s.replace(t,t.replace(rx,rep));}
-  return s;
+const ZHEN_P={
+"圣诞曲奇礼盒":"Christmas Cookie Gift Box",
+"连接中…":"Connecting…",
+"退出登录":"Log out",
+"网络已断开,数据暂不能保存":"Offline - data can't be saved right now",
+"练习账本 — 随便操作,不影响正式账本":"Practice ledger — try anything, the real ledger is not affected",
+"演示模式:未连接 Firebase,数据仅本页有效,刷新即清空":"Demo mode: not connected to Firebase. Data stays on this page only and is cleared on refresh",
+"新订单":"New Order",
+"分批取货大单":"Bulk order (pickup in batches)",
+"买10送1、买20送3 等促销,总盒数一次录入,客人分多次取,日期可待定":"For promos like buy 10 get 1 or buy 20 get 3: enter the total boxes once; the customer picks up over several visits and dates can be set later",
+"姓名 / 称呼":"Name",
+"多店取货":"Multi-store pickup",
+"取货时间(可选":"Pickup time (optional",
+"分批大单:填客人":"Bulk order: enter the",
+"应得的总盒数":"total boxes the customer gets",
+"例:买20送3 → 填":"e.g. buy 20 get 3 → enter",
+"盒数合计":"Total boxes",
+"金额合计":"Total amount",
+"改价":"Edit price",
+"本单加 GST":"Add GST to this order",
+"勾=对设成收税的产品加5%。合并收银不勾":"checked = add 5% on taxable products. Leave unchecked when rung up together at the till",
+"AlphaPay(微信&支付宝":"AlphaPay (WeChat & Alipay",
+"未付安排":"Unpaid plan",
+"Owner 挂账":"Owner account",
+"已收金额 $ *(部分付时填实际已收":"Amount Received $ * (if Partial, enter what was actually received",
+"其它付款方式说明":"Other payment method - specify",
+"请填写具体付款方式":"Enter the payment method",
+"渠道":"Channel",
+"员工名称 *(渠道=员工时":"Staff name * (when channel = Staff",
+"哪位员工的单":"Which staff member's order",
+"渠道门店":"Channel store",
+"微信账号 *(渠道=微信时":"WeChat account * (when channel = WeChat",
+"促销活动、特殊要求等":"Promo, special requests, etc.",
+"预订需先收款;想到店再付的客人,请直接到门店买现货":"Pre-orders must be paid first. Customers who want to pay in store can buy walk-in stock instead",
+"共 0 盒":"0 boxes total",
+"订单查询":"Order Search",
+"搜姓名 / 电话 / 订单号":"Search name / phone / order #",
+"取货日期 · 从":"Pickup date · From",
+"全部门店":"All stores",
+"含取消/改期":"Incl. cancelled / rescheduled",
+"点订单卡片进入详情,可修改姓名 / 电话 / 日期 / 产品 / 付款":"Tap an order card for details. You can edit name / phone / date / products / payment",
+"待退款(现金 · 本店":"Refunds due (cash · this store",
+"本店今日取货汇总":"Today's pickup summary (this store)",
+"应取订单":"Orders due",
+"已取":"Picked up",
+"未取":"Not picked up",
+"总盒数":"Total boxes",
+"跨店调拨":"Store transfer",
+"今日销售流水":"Today's sales log",
+"撤销最近一笔销售":"Undo last sale",
+"本店收货记录明细":"This store's delivery records",
+"查数对不上时看这里;可作废多余记录":"check here when counts don't match; extra records can be voided",
+"日结(汇总今日·锁定本店钱账":"Day close (sum up today · lock this store's cash book",
+"报自损(需照片 · Owner 审批后自动扣现货":"Report damage (photo required · stock is deducted after Owner approval",
+"分批取货客人":"Bulk Order Customers",
+"已取完的大单":"Completed bulk orders",
+"待收款 / 待退款":"To Collect / Refunds due",
+"今日操作记录":"Today's operation log",
+"挂账清单(Owner":"Owner account list (Owner",
+"台账补录 / 更正(Owner":"Ledger fix (Owner",
+"补正促销价(Owner":"Fix promo price (Owner",
+"今日操作记录(Owner":"Today's operation log (Owner",
+"额度明细(Owner":"Quota details (Owner",
+"按取货日期排序;取货":"Sorted by pickup date; orders unpaid by",
+"前一天":"the day before",
+"未收到款自动标红":"pickup turn red",
+"门店配送汇总":"Store Delivery Summary",
+"厨房按「产品总计」备货包装":"Kitchen preps and packs by product totals",
+"一店一卡:装什么 → 记交接 → 门店点收":"One card per store: what to load → log handover → store check-in",
+"可售余量 = 到货 − 已售,负数标红":"Available = delivered − sold; negative shown in red",
+"圣诞曲奇礼盒 · 订单系统":"Christmas Cookie Gift Box · Order System",
+"输入你的访问码登录(门店 / 客服 / Owner":"Enter your access code to log in (Store / CS / Owner",
+"访问码":"Access code",
+"登录":"Log in",
+"多方式":"Multiple methods",
+"见付款记录":"see payment records",
+"另含台账前收款,见付款记录":"also includes payments before the ledger, see payment records",
+"现货":"stock",
+"自损":"Damage",
+"剩 不限":"No limit",
+"合起来算":"counted together",
+"本店今日已日结锁定:更正请 Owner 解锁重结,或明日记调整分录":"This store is locked by today's day close. To correct: ask the Owner to unlock, or post an adjustment tomorrow",
+"粘贴":"Paste",
+"发现新版本":"New version found",
+"秒后自动更新…":"s until auto-update…",
+"有新版本":"New version",
+"当前":"current",
+"关掉弹窗后自动更新,或点这里立即更新":"It updates when you close this window, or tap here to update now",
+"云端已连接":"Cloud connected",
+"未登录":"Not signed in",
+"连接失败":"Connection failed",
+"云端连接失败":"Cloud connection failed",
+"检查 Firebase 匿名登录是否启用":"check that Firebase anonymous sign-in is enabled",
+"云端还没连上(看右上角红色状态)。多等两秒重试;一直红请检查 Firebase 的 Anonymous 匿名登录是否已启用":"Cloud not connected yet (see the red status at top right). Wait two seconds and retry; if it stays red, check that Firebase Anonymous sign-in is enabled",
+"生成订单号失败":"Could not generate an order number",
+"写入被拒绝":"Write was rejected",
+"若提示 permission,通常是匿名登录未启用":"if it says permission, anonymous sign-in is usually not enabled",
+"保存失败":"Save failed",
+"母单数量同步冲突,请刷新后重试":"Parent order quantity sync conflict - refresh and retry",
+"已收款":"Payment received",
+"张子单取货锁自动解除":"sub-order(s) unlocked for pickup",
+"同步失败":"Sync failed",
+"请检查网络后重试":"check the network and retry",
+"此单没有现货出货记录":"This order has no stock take-out record",
+"无流水":"no record",
+"撤销现货出货":"Undo stock take-out",
+"退回":"return to",
+"现货退回":"Stock returned",
+"已撤销,现货已退回":"Undone - stock returned to",
+"此单所有品项都已记从现货出货":"All items on this order are already recorded as taken from stock",
+"只填":"Only enter the quantity",
+"真正从现货拿走":"actually taken from walk-in stock",
+"的数量;正常配送预留的品项填":"; for items reserved by normal delivery enter",
+"单上":"On order",
+"现剩":"In stock",
+"从现货出货":"Take from stock",
+"用于临时单 / 未预留的品项:货从门店现货拿走,扣该店现货、不计营收(钱在订单里),出货日报按预订取货计":"For last-minute orders / items not reserved: the goods come out of store walk-in stock. Stock is deducted, no revenue is counted (the money is on the order), and the daily report counts it as a pre-order pickup",
+"从哪家店的现货出":"Which store's stock",
+"确认扣现货":"Confirm stock deduction",
+"请填至少一项数量":"Enter at least one quantity",
+"现货不够,仍要扣(会成负数":"is short of stock - deduct anyway (it will go negative",
+"订单取走":"Taken for order",
+"现货 −":"Stock −",
+"已扣":"Deducted",
+"记录不存在":"Record not found",
+"找不到对应的调入记录,请在调入店手工处理":"Matching transfer-in record not found - fix it by hand at the receiving store",
+"撤回调拨":"Undo transfer",
+"已撤回调拨":"Transfer undone",
+"请先选调出店":"Select the sending store first",
+"没有可调出的现货":"No stock to transfer",
+"跨店调拨 · 调出":"Store transfer · From",
+"调入门店":"To store",
+"只填要调走的数量(上限=本店现剩)。调出店现货减、调入店现货加,两边都留痕,不计销售":"Only enter the quantity to move (max = this store's stock). The sending store goes down, the receiving store goes up, both are logged, not counted as sales",
+"备注(选填":"Notes (optional",
+"例:司机顺路带去":"e.g. driver drops it off on the way",
+"确认调拨":"Confirm transfer",
+"调拨出":"Transferred out",
+"调入自":"Transferred in from",
+"已调拨":"Transferred",
+"盒子额度不够":"Not enough box quota",
+"门店不能再下;请找客服":"stores can't add more - please ask CS",
+"存了以后":"After saving",
+"Owner/客服确认仍要下单":"Owner/CS: confirm to place the order anyway",
+"操作人 Staff Name":"Staff Name",
+"请输入操作人 Staff Name":"Please enter Staff Name",
+"请确认操作人":"Confirm staff name",
+"暂无操作记录":"No operation records yet",
+"访问码不正确":"Wrong access code",
+"此操作需要客服或 Owner 账号":"This action needs a CS or Owner account",
+"取货窗口":"pickup window",
+"其中 GST":"incl. GST",
+"已含在总额内":"already in the total",
+"手动定价·含税一口价(自动价":"Manual price · tax-included flat price (auto price",
+"恢复自动":"Back to auto",
+"已自动应用优惠":"Promo applied",
+"共免":"saved",
+"原价":"list price",
+"员工9折 −":"Staff 10% off −",
+"手动改价":"Manual price",
+"自动价":"Auto price",
+"促销(如买20送3)或特殊折扣时手动输入实收金额,会记入操作记录":"For promos (e.g. buy 20 get 3) or special discounts, enter the actual amount to charge. It is written to the operation log",
+"实收金额":"Amount to charge",
+"确定":"OK",
+"请输入有效金额":"Enter a valid amount",
+"Square Receipt(必填":"Square Receipt (required",
+"Square Receipt(建议填":"Square Receipt (recommended",
+"收据上的编号":"Number on the receipt",
+"Gift Card 号后4位(建议填":"Last 4 digits of Gift Card (recommended",
+"凭证号(选填":"Ref # (optional",
+"可留空":"Can be left blank",
+"发现疑似重复订单":"Possible duplicate order found",
+"同一客人已有以下订单,请确认这是":"This customer already has the orders below. Please confirm whether this is an",
+"加单":"additional order",
+"还是":"or a",
+"重复录入":"duplicate entry",
+"重复了,不保存":"Duplicate - don't save",
+"是加单,继续保存":"Additional order - save",
+"Owner 挂账」只有 Owner 能用":"Owner account\" can only be used by the Owner",
+"预订需先收款,没有到付;想到店再付的客人请直接到门店买现货":"Pre-orders must be paid first, no pay-on-pickup. Customers who want to pay in store can buy walk-in stock",
+"分批大单需先付款:付款状态只能是「已付」或「等待付款中":"Bulk orders must be paid first: payment status can only be \"Paid\" or \"Awaiting Payment",
+"门店录预订单要当面收了款再录,付款状态只能是「已付」;钱还没到账、或只收一部分的单请找客服录":"Stores enter pre-orders only after taking payment in person, so payment status can only be \"Paid\". If the money hasn't arrived or only part was paid, ask CS to enter it",
+"预订需先收款":"Pre-orders must be paid first",
+"需要先收款":"Payment needed first",
+"当前付款状态":"Current payment status",
+"返回,先收款":"Back - collect payment first",
+"部分付请选择尾款安排:取货时付 / 客服跟进":"For Partial, choose a balance plan: Pay at pickup / CS follow-up",
+"渠道是微信,必须选择 Wx 1 / Wx 2 / Wx":"WeChat channel requires Wx 1 / Wx 2 / Wx",
+"请填客人姓名":"Enter the customer name",
+"请选取货门店":"Select a pickup store",
+"该产品已截单,门店不能下;请找客服":"This product is closed for orders - stores can't order it. Please ask CS",
+"本单含已截单产品,确认仍要下单":"This order has a product closed for orders - place it anyway",
+"请选取货日期(每张单都要手选,不再有默认":"Select a pickup date (pick it for every order, there is no default",
+"取货日期须在":"Pickup date must be within",
+"取货日期不能早于今天":"Pickup date can't be before today",
+"补录旧单请找客服":"to back-enter an old order ask CS",
+"早于今天,确定是补录旧单":"is before today - is this a back-entered old order",
+"取货时间窗":"pickup window",
+"请选择至少一件产品":"Select at least one product",
+"选「其它」付款方式需填写说明":"\"Other\" payment method needs a description",
+"多店取货」只用于分批大单":"Multi-store pickup\" is only for bulk orders",
+"这张单没有留电话,取货有变联系不上客人——确认跳过电话":"No phone on this order - the customer can't be reached if pickup changes. Skip the phone",
+"电话是":"The phone has",
+"位数字,本地号码通常是 10 位——确认没填错吗":"digits; local numbers usually have 10 - is it correct",
+"这个电话已有订单":"This phone already has an order",
+"是同一位客人再下一单吗":"Is this the same customer ordering again",
+"部分付请填已收金额":"For Partial, enter the amount received",
+"已收金额不应大于等于总额,请改选「已付":"Amount received must be less than the total - otherwise choose \"Paid",
+"已免":"saved",
+"客人":"Customer",
+"取货":"Pickup",
+"分批大单(日期灵活":"Bulk order (flexible dates",
+"产品":"Products",
+"订单总额":"Order total",
+"手动定价":"manual price",
+"已收 / 待收":"Received / Balance due",
+"确认订单信息":"Confirm Order",
+"返回修改":"Back to edit",
+"确认保存":"Confirm & Save",
+"已保存":"Saved",
+"关联":"linked to",
+"此单在":"This order is picked up at",
+"分批 已取":"Bulk · picked up",
+"已安排":"scheduled",
+"可取":"available",
+"创建":"Created",
+"子单在册":"Sub-orders",
+"盒(已取":"boxes (picked up",
+"待取":"To pick up",
+"母单自留":"parent keeps",
+"盒 · 合计":"boxes · total",
+"张子单":"sub-orders",
+"详情":"Details",
+"没找到?搜其他门店":"Not found? Search other stores",
+"正在搜":"Searching",
+"他店订单会标注归属":"orders from other stores are labelled",
+"查看所属母单及其他子单":"Show parent order and other sub-orders",
+"没有符合条件的订单":"No matching orders",
+"订单详情":"Order Details",
+"待收":"Balance due",
+"已收清差额":"Balance settled",
+"已收":"Received",
+"渠道 / 单号":"Channel / Ref #",
+"📦 已从":"📦 Taken from",
+"现货出":"stock",
+"现货出货":"stock take-out",
+"📦 从门店现货出货":"📦 Take from store stock",
+"↩ 撤销现货出货(退回":"↩ Undo stock take-out (return to",
+"📜 原单":"📜 Original order",
+"拆分前的操作记录(点开查看":"operation log before the split (tap to view",
+"关联子单(取货请到具体子单核销":"Linked sub-orders (redeem pickup on each sub-order",
+"查看":"View",
+"添加":"Add",
+"作废核销需客服/Owner 权限":"Voiding a redemption needs CS/Owner access",
+"作废核销":"Void redemption",
+"盒)将作废,余额自动回滚":"boxes) will be voided and the balance rolls back",
+"作废原因":"Reason for voiding",
+"例:店员误核销":"e.g. staff redeemed by mistake",
+"确认作废":"Confirm void",
+"请填写作废原因":"Enter the reason for voiding",
+"已作废,余额已回滚":"Voided - balance rolled back",
+"日结在门店码下进行":"Day close is done under a store code",
+"收":"In",
+"净":"Net",
+"今日本店暂无":"No",
+"钱账流水":"cash book entries for this store today",
+"日结":"Day close",
+"应有现金增量":"Expected cash increase",
+"实点现金":"Cash counted",
+"点钞后填入":"Enter after counting",
+"提交日结并锁定(今日本店不可再录钱":"Submit day close and lock (no more money entries for this store today",
+"Owner 解锁重结(留痕":"Owner unlock & re-close (logged",
+"如需更正:请 Owner 解锁重结,或明日记调整分录":"To correct: ask the Owner to unlock and re-close, or post an adjustment tomorrow",
+"现金对平":"Cash balanced",
+"差额":"Difference",
+"点错/漏记/多找":"miscount / missed entry / wrong change",
+"请填实点现金(没有现金填":"Enter the cash counted (if there is no cash, enter",
+"已日结并锁定":"Day closed and locked",
+"已解锁,本店今日可重新录钱/重结":"Unlocked - this store can enter money / re-close today",
+"已退款":"Refunded",
+"退款":"Refund",
+"退款已完成":"Refund done",
+"退款转办":"Refund forwarded",
+"现金不足 → 通知经理备现金(仍由本店退":"Not enough cash → notify the manager to prepare cash (this store still refunds",
+"退款处理":"Process refund",
+"现金当场退":"Cash refunded on the spot",
+"终端已退":"Refunded at terminal",
+"已通知经理备现金,现金到店后由本店完成退款":"Manager notified to prepare cash. This store completes the refund when the cash arrives",
+"已推送客服协助退款":"Sent to CS for refund",
+"撤销已取需客服/Owner 权限":"Undo pickup needs CS/Owner access",
+"分批大单请在分批页处理具体取货记录":"For bulk orders, handle the specific pickup record on the Bulk tab",
+"订单将回到「待取」状态,原取货记录保留在日志中":"The order goes back to \"To pick up\". The original pickup record stays in the log",
+"撤销原因":"Reason for undo",
+"例:店员误点确认取货":"e.g. staff tapped Confirm Pickup by mistake",
+"确认撤销":"Confirm undo",
+"请填写撤销原因":"Enter the reason for undo",
+"已撤销取货,回到待取":"Pickup undone - back to To pick up",
+"姓名":"Name",
+"取货时间":"Pickup time",
+"这单的货怎么处理":"What to do with this order's goods",
+"保留在店 · 改天直接取(不再装车":"Keep at store · pick up another day (not loaded again",
+"放出当现货卖 · 新日期重新送":"Release as walk-in stock · deliver again for the new date",
+"产品数量":"Product quantity",
+"订单总额 $(改数量会自动重算;促销/折扣可手动填实收":"Order total $ (recalculated when quantity changes; for promo/discount enter the amount to charge",
+"已收金额":"Amount received",
+"改成「未付」= 转为 Owner 挂账(不用先收款":"Changing to \"Unpaid\" = move to Owner account (no payment needed first",
+"其它:请说明":"Other: specify",
+"保存修改":"Save changes",
+"返回详情(不保存":"Back to details (don't save",
+"记过该店交接,货应已在店":"logged a handover to this store - goods should be at the store",
+"没有该店交接记录,请核实货是否已送到":"no handover record for this store - check whether the goods arrived",
+"已按价目算出":"Calculated from the price list:",
+"含子单":"incl. sub-orders",
+"原定":"The original",
+"已装车交接,货可能已在原店,不能再改门店;客人到店请用「跨店代取":"truck is already loaded and handed over - goods may be at the original store, so the store can't be changed. If the customer comes in, use \"Cross-store pickup",
+"已装车交接,货可能已发去原店。Owner 确认仍改店?(需自行安排货物":"truck is already loaded and handed over - goods may have gone to the original store. Owner: change store anyway? (you arrange the goods yourself",
+"当日车已装、现货不足(缺":"truck is loaded and stock is short (short",
+"无法改店;可用「跨店代取":"can't change store; use \"Cross-store pickup",
+"姓名不能为空":"Name can't be empty",
+"产品数量不能全为":"Product quantities can't all be",
+"请选择:货保留在店,还是放出当现货":"Choose: keep the goods at the store, or release as walk-in stock",
+"总额":"Total",
+"确认修改":"Confirm changes",
+"已改期;这单的货已放入":"Rescheduled - this order's goods were added to",
+"今日现货可售":"walk-in stock for today",
+"改店占用":"Store change hold",
+"已改店并占用":"Store changed, stock held:",
+"已更新":"Updated",
+"母单不存在或已失效,请联系客服处理":"Parent order missing or inactive - contact CS",
+"母单":"Parent order",
+"只有":"only has",
+"盒,不够调拨":"boxes - not enough to move",
+"确认修改子单":"Confirm sub-order changes",
+"货量已与母单同步":"Quantity synced with the parent order",
+"此单涉及优惠政策,退款金额已按新数量重算,将推送客服人工核对处理":"This order involves a promo. The refund was recalculated for the new quantity and will be sent to CS for manual review",
+"应退":"Refund due",
+"盒数增加,差额收款":"More boxes - collect the difference",
+"订单有变动,差额收款":"Order changed - collect the difference",
+"差额如何处理":"How to handle the difference",
+"已补收差额(保持「已付":"Difference collected (stays \"Paid",
+"到店取货时补收差额":"Collect difference at pickup",
+"稍后收差额":"Collect difference later",
+"选后两项:订单变「部分付」并挂红色「待收差额」标签,门店知道只差这部分,不会当成整单未付":"If you choose either of the last two: the order becomes \"Partial\" with a red \"Difference due\" tag, so the store knows only this part is owed, not the whole order",
+"差额付款方式":"Payment method for the difference",
+"其它说明":"Other - specify",
+"确认并继续保存":"Confirm and save",
+"请选择补收付款方式":"Select the payment method for the difference",
+"到店补收差额":"Collect difference at pickup",
+"待补收差额":"Difference to collect",
+"待收差额":"Difference due",
+"取货并收差额":"Pickup & collect difference",
+"收清差额":"Settle difference",
+"各种付款方式同价;选「现金」时金额就近取整到 5 分":"Same price for every payment method; for Cash the amount is rounded to the nearest 5 cents",
+"也可手动改":"you can also edit it",
+"实收差额":"Difference received",
+"只收":"Only received",
+"还欠":"still owing",
+"记为「部分付":"record as \"Partial",
+"余额待收":"balance still due",
+"差额已收清":"Difference settled",
+"已取货(差额保留待收":"picked up (difference still due",
+"该母单已拆出":"This parent order has been split into",
+"张有效子单(共":"active sub-order(s) (total",
+"按规则:请先逐张取消子单(盒数将自动归还母单),再对母单进行取消/退款":"Rule: cancel each sub-order first (boxes return to the parent order automatically), then cancel/refund the parent order",
+"母单不存在或已失效,子单盒数无处归还,请联系客服处理":"Parent order missing or inactive - the sub-order's boxes have nowhere to return. Contact CS",
+"确认取消子单":"Cancel sub-order of",
+"盒数将自动归还母单":"The boxes return automatically to parent order",
+"付款随母单,子单取消不产生退款":"payment stays with the parent order, cancelling a sub-order creates no refund",
+"盒?订单保留为「已取消」,库存额度自动释放":"box(es)? The order is kept as \"Cancelled\" and the quota is released automatically",
+"这单有":"This order has",
+"盒是从现货拿的":"box(es) taken from walk-in stock",
+"货就在店里:取消后退回该店现货":"the goods are at the store: after cancelling they go back to this store's stock",
+"货在店里 · 转回现货可售":"Goods at store · return to walk-in stock",
+"其余":"The rest:",
+"已配到店 · 转为":"delivered to store · turn into",
+"现货可售":"walk-in stock",
+"货不在店 · 不处理":"goods not at store · do nothing",
+"客人电话取消":"Customer called to cancel",
+"微信取消":"Cancelled via WeChat",
+"客人到店取消":"Customer cancelled in store",
+"客服协助取消":"CS assisted cancel",
+"其他:请说明":"Other: specify",
+"取消原因 / Notes(选填":"Cancel reason / Notes (optional",
+"如:客人行程改变":"e.g. customer's plans changed",
+"请说明其他来源":"Please specify Other",
+"从现货拿的":"taken from walk-in stock",
+"盒已归还母单":"box(es) returned to the parent order",
+"已取消,货已转入":"Cancelled - goods moved into",
+"进入退款处理":"go to refund processing",
+"盒已退回现货":"box(es) returned to walk-in stock",
+"此单涉及优惠政策,退款金额超出权限范围":"This order involves a promo and the refund is beyond store permission",
+"已默认取消订单,请告知客人:退款将由客服负责处理":"The order is cancelled. Tell the customer: CS will handle the refund",
+"该单已推送到客服「待退款」紧急处理":"This order was sent to CS \"Refunds due\" as urgent",
+"添加备注":"Add Note",
+"内容":"Content",
+"客人要求 / 交接信息 / 特殊情况":"Customer request / handover info / special situation",
+"保存备注":"Save note",
+"请填写内容":"Enter the content",
+"已记录":"Recorded",
+"优惠单退款需客服/Owner 核对处理":"Refunds on promo orders must be reviewed by CS/Owner",
+"退款金额":"Refund amount",
+"退款凭证号(现金可留空":"Refund ref # (may be blank for cash",
+"退款单号 / Reference":"Refund # / Reference",
+"确认已退款":"Confirm refunded",
+"请选择退款方式":"Select a refund method",
+"请填写退款凭证号(现金可空":"Enter the refund ref # (may be blank for cash",
+"退款金额不能比应退":"Refund amount can't be more than the refund due",
+"已记退款":"Refund recorded:",
+"还差":"still owing",
+"继续待退":"stays in Refunds due",
+"已标记退款完成":"Marked as refunded",
+"取消的已付订单自动进入":"Cancelled paid orders land here automatically",
+"优惠单(红标)需先人工核对退款金额":"promo orders (red tag) need the refund amount checked by hand first",
+"现金退款在取货门店页处理":"Cash refunds are handled on the pickup store's page",
+"临近取货未付":"Pickup soon, still unpaid",
+"优先催付":"chase payment first",
+"没有待退款 🎉":"No refunds due 🎉",
+"催收记录":"Payment chase log",
+"没有等待付款的订单 🎉":"No orders awaiting payment 🎉",
+"现金请收":"For cash, collect",
+"就近取整到 5 分":"rounded to the nearest 5 cents",
+"确认已收款":"Confirm payment received",
+"新增一条(做了什么/客人说什么":"Add an entry (what was done / what the customer said",
+"如:已发信息催,客人说明天转":"e.g. sent a reminder, customer says they'll transfer tomorrow",
+"添加记录":"Add entry",
+"该订单付款状态为":"This order's payment status is",
+"规则是付款后才能拆分":"the rule is: split only after payment",
+"Owner 例外强行拆分?(会留痕":"Owner: force the split as an exception? (it will be logged",
+"未付款拆单 · 提交申请":"Split of unpaid order · submit a request",
+"规则:付款后才能拆分。特殊情况请把申请发给 Owner,由 Owner 直接处理(全程留痕":"Rule: an order can be split only after payment. For special cases send a request to the Owner, who handles it directly (everything is logged",
+"客人想怎么拆":"How does the customer want to split",
+"生成申请文案并复制":"Generate request text and copy",
+"请写清客人想怎么拆":"Describe how the customer wants to split",
+"申请文案已复制,发给 Owner 即可":"Request text copied - send it to the Owner",
+"把一部分盒数拆到":"Move part of the boxes to",
+"另一个取货日期":"another pickup date",
+"可多次拆分,一次拆一个日期)。原订单保留剩余部分,付款信息共享":"you can split several times, one date each time). The original order keeps the rest and payment info is shared",
+"取货人姓名(默认原客人":"Pickup person (default: original customer",
+"拆出部分的取货日期":"Pickup date for the split part",
+"拆出部分的门店":"Store for the split part",
+"拆出多少(不能全部拆走":"How many to split off (can't move all",
+"确认拆分":"Confirm split",
+"请选择拆出的数量":"Select the quantity to split off",
+"不能全部拆走;全改日期请直接「修改订单」改取货日期":"Can't move all of it; to change the whole date use \"Edit Order\" and change the pickup date",
+"把这张分批大单的剩余全部":"Split everything left on this bulk order",
+"盒)拆成一张定日子单?母单保留付款记录,余额变":"boxes) into one dated sub-order? The parent keeps the payment record and its balance becomes",
+"请选择拆出部分的取货日期(每次拆单都必须填":"Select the pickup date for the split part (required for every split",
+"日期须在":"Date must be within",
+"该单拆分次数已达上限":"This order has reached the split limit",
+"Owner例外拆分":"Owner exception split",
+"盒,付款随母单),原单剩":"boxes, paid with parent), original order has",
+"盒;家族总额不变":"boxes left; family total unchanged",
+"该大单已全部取完":"This bulk order is fully picked up",
+"核销已安排的取货":"Redeem a scheduled pickup",
+"盒 @":"boxes @",
+"按安排取":"Use booking",
+"释放":"Release",
+"安排来取的货走当日配送预排":"Scheduled pickups come from that day's delivery plan",
+"不扣门店现货":"walk-in stock is not deducted",
+"本次取走":"Taking this time",
+"确认取货(不扣现货":"Confirm pickup (stock not deducted",
+"已按预留填入,可微调后下一步":"Filled from the booking - adjust if needed, then continue",
+"释放这条预留?盒数将退回可取余额":"Release this booking? The boxes go back to the available balance",
+"已释放":"Released",
+"请选择本次取走的数量":"Select the quantity taken this time",
+"请选择取货门店":"Select a pickup store",
+"超出可取余额(可取":"Over the available balance (available",
+"盒,其余已安排":"boxes, the rest is scheduled",
+"母单未付款,不能现货取走(先收款":"Parent order unpaid - can't take from stock (collect payment first",
+"母单余":"parent has",
+"今日现货直接给货:会铸一张":"walk-in stock today, handed over directly: this creates a",
+"即时已取":"picked-up-now",
+"的子单并扣该店现货":"sub-order and deducts that store's stock",
+"取货人(选填":"Pickup person (optional",
+"确认现货取走":"Confirm take from stock",
+"请填写取走数量":"Enter the quantity taken",
+"现货不足":"Not enough stock",
+"已取走":"taken:",
+"现货已扣":"stock deducted",
+"没有可取余额(其余已安排":"No available balance (the rest is scheduled",
+"今天直接领取":"Picked up today",
+"同时扣门店现货":"walk-in stock is deducted too",
+"并扣大单余额(可取":"and the bulk balance goes down (available",
+"确认取走并扣现货":"Confirm take & deduct stock",
+"请选择数量":"Select a quantity",
+"请选择门店":"Select a store",
+"超出可取余额":"Over the available balance",
+"现货不够扣":"Not enough stock to deduct",
+"货已给客人可继续,现货将变负数提醒补账。确认":"The customer already has the goods so you can continue; stock goes negative as a reminder to fix the count. Confirm",
+"盒并扣":"boxes and deducted",
+"现货,剩":"stock, left",
+"没有可预留的余额":"No balance left to book",
+"未来日期来取":"For pickup on a future date",
+"不按今日现货处理":"not handled as today's walk-in stock",
+"会占用可取余额(现可取":"It holds part of the available balance (now available",
+"盒);当日 22:00 未取自动释放":"boxes); released automatically if not picked up by 22:00 that day",
+"取货人姓名(选填,默认本人":"Pickup person name (optional, default: the customer",
+"取货人电话(选填":"Pickup person phone (optional",
+"预计取货日期":"Expected pickup date",
+"预留数量":"Quantity to book",
+"登记预留":"Save booking",
+"请选择预留数量":"Select the quantity to book",
+"预留须是明天及以后(今天取直接记取货":"Bookings must be for tomorrow or later (for today, record the pickup directly",
+"跨门店代取":"Cross-store pickup",
+"原订单门店":"Original order store",
+"客人在":"customer picks up at",
+"取走":".",
+"规则":"Rule",
+"现货扣":"stock deducts",
+"原预留自动释放为可售现货":"the original reserve is released as walk-in stock",
+"确认代取(扣本店现货":"Confirm cross-store pickup (deduct this store's stock",
+"现货不足仍继续?余量将变负数":"Not enough stock - continue anyway? The balance will go negative",
+"操作人":"Staff",
+"代取完成 · 发给客服群":"Pickup done · send to the CS group",
+"已复制":"Copied",
+"一键复制并关闭":"Copy and close",
+"应退现金":"Cash refund due",
+"今日调入":"Transferred in today",
+"调入的货和厨房送的一起":"Transferred goods and kitchen deliveries are",
+"按实物总数点收":"checked in together by actual count",
+"点收后调入才计入本店现货":"transfers count toward this store's stock only after check-in",
+"实收":"Received",
+"− 订单":"− orders",
+"可售":"available",
+"状态":"Status",
+"修改点收":"Edit check-in",
+"交接":"Handover",
+"计划":"Plan",
+"调入":"transfer in",
+"应到":"expected",
+"其他异常":"Other issue",
+"Notes(异常必填":"Notes (required for issues",
+"少了什么/破损/其他":"what's missing / damaged / other",
+"到货确认自动入库":"Stocked in at delivery check-in",
+"已确认收货,现货已自动入账":"Delivery confirmed - stock added automatically",
+"该日暂无预订取货":"No pre-order pickups that day",
+"分批安排":"Bulk booking",
+"大单余":"bulk balance",
+"按安排取货":"Pickup per booking",
+"没有取货订单":"No pickup orders",
+"未付款":"unpaid",
+"子单取货锁定;请先完成母单收款":"sub-order pickup is locked; collect payment on the parent order first",
+"今收":"Recv'd",
+"今售":"Sold",
+"剩余":"Left",
+"还没有到货记录,点上方「录入今日到货":"No delivery yet - above, tap \"Log today's delivery",
+"空":"empty",
+"待签收(未计":"awaiting sign-off (not counted",
+"已计":"counted",
+"改期放出":"Released by reschedule",
+"跨店代取放出":"Released by cross-store pickup",
+"手动录入到货":"Manual delivery entry",
+"作废":"Void",
+"暂无收货记录":"No delivery records yet",
+"分批取走":"Bulk take-out",
+"跨店代取":"Cross-store pickup",
+"撤回":"Undo",
+"录入到货":"Log delivery",
+"到货已入库":"Delivery stocked in",
+"本单加 GST(勾=可税产品+5%;合并收银不勾":"Add GST to this sale (checked = taxable products +5%; leave unchecked when rung up together at the till",
+"已售出":"sold",
+"已作废":"Voided",
+"调拨请用该行的「撤回":"For transfers, on that row use \"Undo",
+"订单取走请在该订单详情「撤销现货出货":"For order take-outs, in the order details use \"Undo stock take-out",
+"此类记录由对应流程撤销,不能在这里作废":"This kind of record is undone by its own flow and can't be voided here",
+"台账已冲销":"Ledger entry reversed",
+"今日没有可撤销的零售销售":"No retail sales to undo today",
+"盒 · 已取":"boxes · picked up",
+"未分配":"Unassigned",
+"家族操作":"Family actions",
+"逐单操作:点卡片进详情核销/修改;「安排取货」= 拆一张新子单":"Work order by order: tap a card to redeem/edit in details. \"Schedule Pickup\" = split off a new sub-order",
+"安排取货(拆新子单":"Schedule pickup (split a new sub-order",
+"这一页只列分批大单和拆过子单的单；普通单有":"This page lists only bulk orders and orders with sub-orders. Regular orders matching:",
+"张对得上，请到『订单』页搜":"- search on the Orders tab",
+"待取余额":"balance to pick up",
+"暂无进行中的家族订单":"No family orders in progress",
+"暂无":"None",
+"应送 订单":"To deliver: orders",
+"明细":"Details",
+"厨房成品在库":"Kitchen stock",
+"今日没有需要配送的订单或现货安排":"No orders or stock to deliver today",
+"仅客服/Owner 可作废交接":"Only CS/Owner can void a handover",
+"作废交接":"Void handover",
+"装车口径明细":"Loading details",
+"应送订单":"Orders to deliver",
+"下面各单之和;厨房「各店装车」同口径":"sum of the orders below; same basis as the kitchen's per-store loading",
+"不计入配送":"Not delivered",
+"已排除,仅供核对":"excluded, for checking only",
+"现货安排":"Stock plan",
+"订单用":"For orders",
+"现货用":"For stock",
+"门店点收":"Store check-in",
+"该店今日没有应送产品":"Nothing to deliver to this store today",
+"出货交接":"Dispatch handover",
+"今日已记交接":"Handover logged today",
+"输错的点「作废」再补记":"if entered wrong, tap \"Void\" and log again",
+"数字已按「应送 − 已交接」预填,和实物核对后确认。交接后厨房礼盒库存自动扣减":"Numbers are pre-filled as \"to deliver − handed over\". Check against the goods and confirm. Kitchen gift-box stock goes down automatically after handover",
+"厨房在库":"Kitchen stock",
+"司机(选填":"Driver (optional",
+"确认交接":"Confirm handover",
+"请填交接数量":"Enter the handover quantity",
+"司机":"Driver",
+"拆单":"Split",
+"排除":"Dismiss",
+"已售出但未排取货日期,不计入上方任何一天,生产与配送需另行预留":"Sold but no pickup date yet. Not counted in any day above; production and delivery must be reserved separately",
+"这天不需要送货":"No delivery needed this day",
+"待交接(应送":"To hand over (to deliver",
+"点收":"Check-in",
+"总计":"Total",
+"没有需要配送的产品":"No products to deliver",
+"今日安排":"Scheduled today",
+"盒,待门店点收后计入":"boxes, counted after store check-in",
+"额度":"Quota",
+"已用":"Used",
+"额度明细":"Quota details",
+"仅 Owner / 客服可查":"Only Owner / CS can view",
+"全部":"All",
+"拆分":"Split",
+"金额":"Amount",
+"请 Owner 先在 Owner 中控里配置识别 Key":"Ask the Owner to set up the scan key in the Owner console first",
+"识别失败":"Scan failed",
+"可以直接手动录入":"You can enter it by hand",
+"无法读取图片":"Can't read the image",
+"API Key 无效":"Invalid API key",
+"AI 不确定":"AI is unsure",
+"未识别出":"Not recognized",
+"请手动补填":"please fill in by hand",
+"渲染出错(截图此框给开发":"Display error (send a screenshot of this box to the developer",
+"请输入访问码(门店/客服/Owner,向经理索取":"Enter your access code (Store / CS / Owner - ask your manager",
+"系统页面异常":"Page error",
+"请截图发工作群;若功能受影响可改用备用链接(网址前加 prev/)。点此关闭":"Please send a screenshot to the work group. If something is not working, use the backup link (add prev/ before the address). Tap to close",
+"报自损在门店码下进行":"Damage reports are made under a store code",
+"已批准·已扣现货":"Approved · stock deducted",
+"已驳回":"Rejected",
+"待审批":"Awaiting approval",
+"报自损":"Report damage",
+"门店自用/损坏等自损:填原因、":"For store use / damage: enter the reason;",
+"必须拍照":"a photo is required",
+"提交后由 Owner 审批;批准后系统自动 $0 出库扣本店现货":"After submitting, the Owner approves it; once approved the system deducts this store's stock at $0",
+"数量(盒":"Quantity (boxes",
+"原因":"Reason",
+"例:包装破损 / 店内试吃 / 员工自购损坏…":"e.g. damaged packaging / in-store tasting / damaged staff purchase…",
+"照片":"Photo",
+"提交报损":"Submit damage report",
+"请选产品并填数量":"Select a product and enter the quantity",
+"请填写自损原因":"Enter the reason for the damage",
+"必须拍照留证(照片是审批依据":"A photo is required (it is the basis for approval",
+"已提交,待 Owner 审批(批准后自动扣现货":"Submitted - awaiting Owner approval (stock is deducted after approval",
+"已记":"recorded",
+"注意:调入店已卖出部分,撤回后该店会出现负数":"Note: the receiving store has already sold part of it - after undoing, that store will show a negative count",
+"每次都要填:你的名字":"Required every time: your name",
+"已截单·不可下":"Closed · can't order",
+"已截单":"Closed",
+"母单未付·取货锁定":"Parent unpaid · pickup locked",
+"分批大单":"Bulk order",
+"子单·属":"Sub-order of",
+"逾期未付":"Overdue, unpaid",
+"货已在店":"Goods at store",
+"例外":"Exception",
+"手动价":"Manual price",
+"分批取货,日期灵活":"Bulk pickup, flexible dates",
+"无电话":"No phone",
+"改期(原单":"Rescheduled (original",
+"退款状态":"Refund status",
+"已取货":"Picked up",
+"付款归属":"Payment",
+"金额/渠道见母单":"amount/channel on the parent order",
+"家族":"family",
+"其中 GST(已含":"incl. GST (already included",
+"付款记录":"Payment records",
+"台账前收款(明细见操作记录":"Received before the ledger (details in the operation log",
+"历史收款(台账上线前,无分笔流水":"Earlier payments (before the ledger, no itemised entries",
+"关联订单":"Linked order",
+"退款记录":"Refund record",
+"取货记录":"Pickup records",
+"还没有取货记录":"No pickup records yet",
+"已完成取货,信息锁定;需更正请联系客服":"Picked up - locked. Contact CS to amend",
+"💰 收款 / 结算(待收":"💰 Collect / settle (balance due",
+"可只收一部分":"partial payment OK",
+"追加":"add more",
+"临时单 / 未预留":"last-minute order / not reserved",
+"无":"None",
+"修改":"Edit",
+"暂无备注":"No notes yet",
+"此笔当时扣过门店现货,请到该店现货页用「撤销」把流水一并冲回":"This entry deducted store stock at the time - go to that store's stock page and use \"Undo\" to reverse the entry too",
+"本日已锁定":"Locked for today",
+"净收款合计":"Net received total",
+"其它支付方式已自动入账,明细仅 Owner 可见":"Other payment methods are booked automatically; details are visible to the Owner only",
+"店里现金够就当场退给客人;不够转 Owner 队列":"If the store has enough cash, refund the customer on the spot; if not, send to the Owner queue",
+"店经理已在终端/平台退掉就选第一个;否则推给客服":"If the store manager already refunded at the terminal/platform choose the first; otherwise send to CS",
+"分批大单:下方数量为客人":"Bulk order: the quantities below are the customer's",
+"应得总额度":"total entitlement",
+"不能低于已取数量":"and can't be lower than what was already picked up",
+"家族总额(母单+子单合计;Owner 可手动改价,点「按价目自动算」按全家数量重算":"Family total (parent + sub-orders; the Owner can edit the price by hand; tap \"Auto price\" to recalculate for the whole family",
+"家族总额(按全家数量自动计算,改数量会触发补收/退款":"Family total (calculated automatically for the whole family; changing quantity triggers a top-up/refund",
+"按价目自动算":"Auto price",
+"改价需 Owner":"Price changes need the Owner",
+"付款记录(已锁定":"Payment records (locked",
+"已截单(客服/Owner 可加":"Closed (CS/Owner can add",
+"此单是手动定价,不按价目重算:新总额 = 原总额":"Manual-price order, not recalculated from the price list: new total = original total",
+"加的盒单独的价":"the separate price of the added boxes",
+"此单是手动定价,不按价目重算:差额 = 加的盒单独的价":"Manual-price order, not recalculated from the price list: difference = the separate price of the added boxes",
+"总额是这一次手改的":"The total was edited by hand this time",
+"总额是这一次手改的:差额 = 手改的总额 − 原总额":"The total was edited by hand this time: difference = edited total − original total",
+"差额按整张单重新算":"The difference is recalculated for the whole order",
+"这张单有一笔应退":"This order has a refund due of",
+"还没办,这次撤掉;差额对着已经收到的钱算:新总额":"not yet processed - it is dropped now. The difference is worked out against the money already received: new total",
+"− 已收":"− received",
+"− 原总额":"− original total",
+"此单为手动定价,不按价目重算":"manual-price order, not recalculated from the price list",
+"收款并完成取货":"Collect & complete pickup",
+"确认收清":"Confirm settled",
+"暂不收款,仅标记已取(差额保留":"Don't collect now, only mark picked up (difference stays due",
+"该订单已付款,取消后将自动生成待退款记录":"This order is paid - cancelling creates a refund-due record automatically",
+"优惠单":"Promo order",
+"请按优惠规则重算实际应退金额":"recalculate the actual refund under the promo rules",
+"今天":"Today",
+"天后":"days until",
+"优惠单·紧急确认":"Promo order · urgent check",
+"客服处理":"CS handles",
+"Owner处理":"Owner handles",
+"门店现金":"Store cash",
+"凭证":"ref",
+"订单没取消,退的是多收的差额":"Order not cancelled - refunding the overpaid difference",
+"最近催收":"Last chase",
+"还没有催收记录":"No chase records yet",
+"今天到期的安排":"Bookings due today",
+"大单完成":"Bulk order complete",
+"取货人":"Pickup person",
+"本店现货":"this store's stock",
+"不足":"not enough",
+"有产品现货不足——若货已给客人可继续,余量将为负提醒补账":"Some products are short of stock - if the customer already has the goods you can continue; the balance goes negative as a reminder to fix the count",
+"待签收":"awaiting sign-off",
+"已签收":"signed off",
+"补发已交接:新到":"More handed over: new arrival",
+"盒待点收":"boxes to check in",
+"补点收(累计数已预填":"Check in the extra (running total pre-filled",
+"已按":"Pre-filled with",
+"客服记的交接数":"the handover count logged by CS",
+"预填(司机送来的数),请按实到核对;计划数仅供参考":"(what the driver brought). Check against what actually arrived; the plan is for reference only",
+"客服尚未记交接":"CS has not logged a handover yet",
+"暂按计划数预填——请以实到为准":"pre-filled with the plan for now - go by what actually arrived",
+"该日":"That day:",
+"Owner 挂账,不收款":"Owner account, no payment collected",
+"含GST":"incl. GST",
+"爽约":"No-show",
+"上次":"last",
+"总数":"Total",
+"账平":"balanced",
+"✗ 请核对":"✗ please check",
+"全店":"All stores",
+"先发":"First run",
+"补发":"Extra run",
+"门店实收":"Store received",
+"差":"short",
+"等门店确认收货":"Waiting for store check-in",
+"暂无成品记录":"No stock records yet",
+"尚未点收":"Not checked in yet",
+"应送":"To deliver",
+"礼盒合计":"Gift box total",
+"含现货":"incl. stock",
+"不限":"No limit",
+"今日本店报损":"This store's damage reports today",
+"录单收款":"Payment at order",
+"订单收款":"Order payment",
+"改单补收":"Difference collected",
+"现货作废":"Walk-in void",
+"改单更正已收":"Received corrected",
+"单":"Order",
+"已取 ✓":"Picked up ✓",
+"请补记正确数量":"please log the correct quantity",
+"已排除":"Dismissed",
+"仅 Owner 可管理挂账":"Only the Owner can manage Owner accounts",
+"仅 Owner 可补正":"Only the Owner can fix this",
+"仅 Owner 可查":"Owner only",
+"仅 Owner 可补录台账":"Only the Owner can add ledger entries",
+"请填金额":"Enter the amount",
+"请填说明":"Enter a description",
+"请填日期":"Enter the date",
+"请选经手人":"Select who handled it",
+"已写入台账":"Written to the ledger",
+"取消":"Cancel",
+"改回未取":"Set back to Not picked up",
+"付款随原单":"Paid with original order",
+"作废收货记录":"Void delivery record",
+"手动":"manual",
+"新总额":"new total",
+"原总额":"original total",
+"待退款":"Refunds due",
+"自动放行":"auto-released",
+"应收":"Due",
+",提交后由 Owner 审批;批准后系统自动 $0 出库扣本店现货":". After you submit, the Owner approves it; once approved, the system deducts this store's stock at $0",
+",不能低于已取数量":" and can't be lower than what was already picked up",
+",暂按计划数预填——请以实到为准":" - pre-filled with the plan for now; go by what actually arrived",
+"前一天 17:00":"17:00 the day before"
+};
+/* xc26-013:英文补齐。上面 ZHEN / ZHEN_RX 是整句对得上才换;下面三张表是「拼出来的句子」用的:
+   ZHEN_P 短语(两个字以上,页面上的字面小段)、ZHEN_S 要整句调语序的句式、ZHEN_U 跟着数字的量词(盒、周几…)。
+   只改显示:不读、不写任何算钱和存库的东西;库里存的字、文本框里的字都不动。 */
+Object.assign(ZHEN,ZHEN_P);
+const _CJK=/[一-鿿]/;
+const _WK={"日":"Sun","一":"Mon","二":"Tue","三":"Wed","四":"Thu","五":"Fri","六":"Sat"};
+const _bx=n=>n+(+n===1?" box":" boxes");
+const _sz=z=>z==="小盒"?"small":"large";
+const ZHEN_S=[
+[/小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\)/g,"small + large boxes counted together, buy $1 get $2 ($3 small free)"],
+[/小盒\+大盒合起来算 买(\d+)送(\d+),免(\d+)盒小盒/g,"small + large counted together: buy $1 get $2, $3 small free"],
+[/(小盒|大盒):买(\d+)送(\d+)\(免(\d+)盒\)/g,(m,z,a,b,c)=>(z==="小盒"?"Small box":"Large box")+": buy "+a+" get "+b+" ("+c+" free)"],
+[/(小盒|大盒)买(\d+)送(\d+)/g,(m,z,a,b)=>_sz(z)+" buy "+a+" get "+b],
+[/还可以再送 (\d+) 盒小盒\(加上去不加钱\)/g,"$1 more small box(es) can be added at no extra charge"],
+[/再加 (\d+) 盒(小盒|大盒):多免 (\d+) 盒,应收 /g,(m,n,z,k)=>"Add "+n+" more "+_sz(z)+" box(es): "+k+" more free, total "],
+[/再加 (\d+) 盒(小盒|大盒):多免 (\$[\d.,]+),应收 /g,(m,n,z,k)=>"Add "+n+" more "+_sz(z)+" box(es): save "+k+" more, total "],
+[/再加 (\d+) 盒(小盒|大盒)即满「买(\d+)送(\d+)」:共(\d+)盒只收(\d+)盒钱/g,(m,n,z,a,b,t,p)=>"Add "+n+" more "+_sz(z)+" box(es) to reach \"buy "+a+" get "+b+"\": "+t+" boxes for the price of "+p],
+[/由 (\d+)盒 增至 (\d+)盒\(加 (\d+)盒,差额 /g,"goes from $1 to $2 boxes (+$3, difference "],
+[/由「(.+?)」改为「(.+?)」,差额 /g,"changes from \"$1\" to \"$2\", difference "],
+[/确认:(\S+) 的 (.+?) 从 (\S+) 现货扣除\?/g,"Confirm: deduct $2 from $3 stock for order $1?"],
+[/母单 (\S+) 的「(.+?)」只有 (\d+) 盒,不够调拨 (\d+) 盒/g,"Parent order $1 has only $3 of \"$2\" - not enough to move $4"],
+[/发现新版本 (\S+),(\d+) 秒后自动更新…/g,"New version $1 found - updating in $2 s…"],
+[/有新版本 (\S+)\(当前 (\S+)\)· 关掉弹窗后自动更新,或点这里立即更新/g,"New version $1 (current $2) · it updates when you close this window, or tap here to update now"],
+[/电话是 (\d+) 位数字,本地号码通常是 10 位——确认没填错吗\?/g,"The phone has $1 digits; local numbers usually have 10 - is it correct?"],
+[/(周[日一二三四五六]) ?取(?=\))/g,"$1 pickup"],
+[/(周[日一二三四五六]) ?取(?![一-鿿]) ?/g,"$1 pickup "],
+[/(今天|\d+天后)取货 · /g,(m,a)=>a==="今天"?"Pickup today · ":"Pickup in "+parseInt(a,10)+" day(s) · "],
+[/把这张分批大单的剩余全部\((\d+)盒\)拆成一张定日子单\?母单保留付款记录,余额变 0。/g,"Split everything left on this bulk order ($1 boxes) into one dated sub-order? The parent keeps the payment record and its balance becomes 0."],
+[/该母单已拆出 (\d+) 张有效子单\(共 (\d+) 盒\):/g,"This parent order has $1 active sub-order(s) ($2 boxes in total):"],
+[/(\S+) 当日车已装、现货不足\(缺 (.+?)\),无法改店;可用「跨店代取」/g,"$1: that day's truck is loaded and stock is short (missing $2), so the store can't be changed. Use \"Cross-store pickup\""],
+[/从 (\S+) 今日现货直接给货:会铸一张/g,"Handed over directly from $1 walk-in stock today: this creates a "],
+[/确认取消子单 (\d+)盒\?/g,(m,n)=>"Cancel this sub-order of "+_bx(n)+"?"],
+[/确认取消 (\d+)盒\?订单保留为「已取消」,库存额度自动释放。/g,(m,n)=>"Cancel these "+_bx(n)+"? The order is kept as \"Cancelled\" and the quota is released automatically."],
+[/这单有 (\d+) 盒是从现货拿的\((.+?)\),货就在店里:取消后退回该店现货。/g,"$1 box(es) on this order were taken from walk-in stock ($2), so the goods are at the store: after cancelling they go back to this store's stock."],
+[/只收 (\$[\d.,]+),还欠 (\$[\d.,]+),记为「部分付」\?/g,"Only $1 received, $2 still owing - record as \"Partial\"?"],
+[/该订单付款状态为「(.+?)」,规则是付款后才能拆分。/g,"This order's payment status is \"$1\"; the rule is: split only after payment."],
+[/(?<![\u4e00-\u9fff])收 (?=\$)/g,"In "],[/(?<![\u4e00-\u9fff])退 (?=\$)/g,"Out "],[/(?<![\u4e00-\u9fff])净 (?=-?\$)/g,"Net "],
+[/\(空\)/g,"(empty)"],
+[/此单在 (\S+) 取货/g,"This order is picked up at $1"],
+[/已拆分 (\d+) 张子单/g,"Split into $1 sub-order(s)"],
+[/已扣 (\S+) 现货:/g,"Deducted from $1 stock: "],
+[/(Cambie|Burnaby|Alderbridge) 退回 /g,"return to $1: "],
+[/已改店并占用 (\S+) 现货/g,"Store changed - using $1 walk-in stock"],
+[/已取货,已收 (\$[\d.,-]+),余额待收/g,"picked up, $1 received, balance still due"],
+[/已收 (\$[\d.,-]+),余额待收/g,"$1 received, balance still due"],
+[/从现货拿的 (\d+)盒已退回现货/g,"$1 box(es) taken from walk-in stock were returned to stock"],
+[/(\S+) 现货不足:/g,"$1 is short of stock: "],
+[/已取 (\d+)盒并扣 (\S+) 现货,剩 (\d+)盒/g,"Picked up $1 box(es), deducted from $2 stock, $3 left"],
+[/退款金额不能比应退 (\$[\d.,-]+) 多/g,"Refund amount can't be more than the $1 refund due"],
+[/已记退款 (\$[\d.,-]+),还差 (\$[\d.,-]+) 继续待退/g,"Refund of $1 recorded - $2 still to refund (stays in Refunds due)"],
+[/例:B小姐 (\S+) 在Burnaby取3盒;C先生 (\S+) 在Cambie取2盒/g,"e.g. Ms B picks up 3 boxes at Burnaby on $1; Mr C picks up 2 boxes at Cambie on $2"],
+[/爽约 (\d+) 次/g,"No-show ×$1"],
+[/(\d+) 条流水/g,"$1 entries"]
+];
+const ZHEN_U=[
+[/周([日一二三四五六])/g,(m,d)=>_WK[d]],
+[/买\s*(\d+)\s*送\s*(\d+)/g,"buy $1 get $2"],
+[/多免\s*(\d+)\s*盒/g,"$1 more free"],
+[/免\s*(\d+)\s*盒/g,"$1 free"],
+[/共\s*(\d+)\s*盒/g,(m,a)=>_bx(a)+" total"],
+[/共\s*(\d+)(?!\s*盒)/g,"total $1"],
+[/加\s*(\d+)\s*盒/g,(m,a)=>"+"+_bx(a)],
+[/差\s*(\d+)\s*盒/g,"short $1"],
+[/剩\s*(-?\d+)\s*盒/g,(m,a)=>_bx(a)+" left"],
+[/余\s*[::]?\s*(\d+)\s*盒/g,(m,a)=>_bx(a)+" left"],
+[/(\d+(?:\.\d+)?)\s*盒/g,(m,a)=>_bx(a)],
+[/(\d+)\s*款\s*(\d+)\s*件/g,"$1 kinds · $2 pcs"],
+[/剩\s*(-?\d+)/g,"$1 left"],
+[/超\s*(\d+)/g,"over by $1"],
+[/余\s*[::]?\s*(?=\d)/g,"left "],
+[/(\d+)\s*售/g,"$1 sold"],
+[/(\d+)\s*[张笔条]/g,"$1"],
+[/(\d+)\s*天/g,(m,a)=>a+(+a===1?" day":" days")],
+[/(\d+)\s*位/g,"$1"],
+[/(Cambie|Burnaby|Alderbridge)\s*店/g,"$1"]
+];
+let _PK=null;
+function _ttTidy(s){
+  if(_CJK.test(s))return s;
+  return s.replace(/，/g,", ").replace(/；/g,"; ").replace(/：/g,": ").replace(/。/g,". ").replace(/、/g,", ").replace(/（/g," (").replace(/）/g,")")
+    .replace(/[「『」』]/g,'"').replace(/——/g," - ").replace(/？/g,"?").replace(/！/g,"!")
+    .replace(/([,;])(?=\S)/g,"$1 ").replace(/([A-Za-z)])(:)(?=[^\s\/])/g,"$1$2 ").replace(/([a-z])\((?!e?s\))(?=[A-Za-z$\d])/g,"$1 (").replace(/\)(?=[A-Za-z])/g,") ").replace(/ \)/g,")").replace(/ {2,}/g," ");
 }
-const _langMap=new WeakMap();
+function _ttParts(s0){ // 拼出来的句子:能整段翻全的中文才翻;翻不全的那一段(多半是人名、备注)原样留着,不翻成半中半英
+  let s=s0;
+  for(const [rx,rep] of ZHEN_S){ if(!_CJK.test(s))break; s=s.replace(rx,rep); }
+  if(!_CJK.test(s))return _ttTidy(s);
+  if(!_PK){_PK={};Object.keys(ZHEN).forEach(k=>{if(k.length<2||!_CJK.test(k))return;(_PK[k[0]]=_PK[k[0]]||[]).push(k);});
+    Object.values(_PK).forEach(a=>a.sort((x,y)=>y.length-x.length));}
+  const n=s.length,sp=[],used=new Uint8Array(n);
+  for(let i=0;i<n;){
+    const ks=_PK[s[i]];let hit=null;
+    if(ks)for(const k of ks){if(s.startsWith(k,i)){hit=k;break;}}
+    if(hit){sp.push([i,i+hit.length,ZHEN[hit]]);used.fill(1,i,i+hit.length);i+=hit.length;}else i++;
+  }
+  for(const [rx,rep] of ZHEN_U){ rx.lastIndex=0;let m;
+    while((m=rx.exec(s))){const a=m.index,b=a+m[0].length;if(b===a){rx.lastIndex++;continue;}
+      let free=true;for(let j=a;j<b;j++)if(used[j]){free=false;break;}
+      if(!free)continue;
+      sp.push([a,b,typeof rep==="function"?rep(...m):m[0].replace(new RegExp(rx.source),rep)]);used.fill(1,a,b);}
+  }
+  const bad=[];
+  for(let i=0;i<n;i++){if(_CJK.test(s[i])&&!used[i]){let a=i,b=i+1;while(a>0&&_CJK.test(s[a-1]))a--;while(b<n&&_CJK.test(s[b]))b++;bad.push([a,b]);i=b-1;}}
+  const keep=sp.filter(x=>!bad.some(r=>x[0]<r[1]&&x[1]>r[0])).sort((x,y)=>x[0]-y[0]);
+  let out="",pos=0;
+  for(const [a,b,e] of keep){
+    out+=s.slice(pos,a);
+    if(out&&/[A-Za-z0-9$%)]$/.test(out)&&/^[A-Za-z0-9$(]/.test(e))out+=" ";
+    out+=e;pos=b;
+    if(pos<n&&/[A-Za-z0-9]$/.test(e)&&/[A-Za-z0-9$(一-鿿]/.test(s[pos]))out+=" ";
+  }
+  out+=s.slice(pos);
+  return _ttTidy(out);
+}
+function TT(s){
+  if(LANG!=="en"||!s||typeof s!=="string"||!_CJK.test(s))return s;
+  const t=s.trim(); if(ZHEN[t]!==undefined)return s.replace(t,()=>ZHEN[t]);
+  for(const [rx,rep] of ZHEN_RX){const m=t.match(rx);if(m){const r=s.replace(t,()=>t.replace(rx,rep));return _CJK.test(r)?_ttParts(r):r;}} // 整句对上以后里面还有「周六」「现金」这类字,接着拼
+  return _ttParts(s);
+}
+const _langMap=new WeakMap(),_langOut=new WeakMap();
+function _trNode(n){ // 一个文字节点:英文时翻、记下原文;切回中文时还原。带 data-nt 的格子(改动记录、备注)不翻
+  const p=n.parentElement;if(!p)return;
+  const tag=p.tagName;if(tag==="SCRIPT"||tag==="STYLE"||tag==="TEXTAREA")return;
+  const v=n.nodeValue;
+  if(LANG==="en"){
+    if(_langOut.get(n)===v||!_CJK.test(v))return;
+    if(p.closest("[data-nt]"))return;
+    if(tag==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.value); // 选项:先固化 value,再翻译显示
+    const tr=TT(v);
+    if(tr!==v){_langMap.set(n,v);_langOut.set(n,tr);n.nodeValue=tr;}
+  }else if(_langMap.has(n)){
+    if(_langOut.get(n)===v)n.nodeValue=_langMap.get(n);
+    _langMap.delete(n);_langOut.delete(n);
+  }
+}
+function _trAttr(el,a){ // 灰字(placeholder)和悬停提示(title)
+  const key="l"+a;
+  if(LANG==="en"){
+    const v=el.getAttribute(a);if(!v||!_CJK.test(v)||el.closest("[data-nt]"))return;
+    const tr=TT(v);if(tr!==v){el.dataset[key]=v;el.setAttribute(a,tr);}
+  }else if(el.dataset[key]!==undefined){el.setAttribute(a,el.dataset[key]);delete el.dataset[key];}
+}
 function applyLang(root){
   root=root||document.body;
+  if(root.nodeType===3)return _trNode(root);
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
-  nodes.forEach(n=>{
-    const p=n.parentElement;if(!p)return;
-    const tag=p.tagName;if(tag==="SCRIPT"||tag==="STYLE"||tag==="TEXTAREA")return;
-    if(tag==="OPTION"){ // 选项:先固化 value,再翻译显示
-      if(LANG==="en"){
-        if(!p.hasAttribute("value"))p.setAttribute("value",p.textContent);
-        if(!_langMap.has(n))_langMap.set(n,n.nodeValue);
-        n.nodeValue=TT(n.nodeValue);
-      }else if(_langMap.has(n))n.nodeValue=_langMap.get(n);
-      return;
-    }
-    if(LANG==="en"){
-      const tr=TT(n.nodeValue);
-      if(tr!==n.nodeValue){if(!_langMap.has(n))_langMap.set(n,n.nodeValue);n.nodeValue=tr;}
-    }else if(_langMap.has(n))n.nodeValue=_langMap.get(n);
-  });
-  // placeholder / title
-  root.querySelectorAll("input[placeholder]").forEach(i=>{
-    if(LANG==="en"){if(!i.dataset._ph)i.dataset._ph=i.placeholder;i.placeholder=TT(i.placeholder);}
-    else if(i.dataset._ph){i.placeholder=i.dataset._ph;delete i.dataset._ph;}
+  nodes.forEach(_trNode);
+  ["placeholder","title"].forEach(a=>{
+    if(root.hasAttribute&&root.hasAttribute(a))_trAttr(root,a);
+    root.querySelectorAll("["+a+"]").forEach(e=>_trAttr(e,a));
   });
 }
 function setLang(l){
@@ -1510,6 +2426,15 @@ function setLang(l){
   const b=document.getElementById("langBtn");if(b)b.textContent=l==="en"?"中":"EN";
   renderAll();applyLang();
 }
+/* 页面上有哪块字后来又变了(整页重画、弹窗里临时改一句、提示条…),英文时跟着翻;中文时什么都不做 */
+if(window.MutationObserver)new MutationObserver(ms=>{
+  if(LANG!=="en")return;
+  for(const m of ms){
+    if(m.type==="characterData")_trNode(m.target);
+    else if(m.type==="attributes")_trAttr(m.target,m.attributeName);
+    else m.addedNodes.forEach(n=>{if(n.nodeType===3)_trNode(n);else if(n.nodeType===1)applyLang(n);});
+  }
+}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title"]});
 
 const _cf=window.confirm.bind(window),_al=window.alert.bind(window);
 window.confirm=m=>_cf(TT(m));window.alert=m=>_al(TT(m));
@@ -1539,7 +2464,7 @@ function logOp(no,staff,action,detail){
 function histHtml(o){
   const items=Object.values(o.history||{}).sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!items.length)return `<p class="note">暂无操作记录</p>`;
-  return items.map(e=>`<div class="wlog"><span>${e.date||""} ${e.time||""} <b>${e.acct?esc(e.acct)+"|":""}${esc(e.staff||"?")}</b> ${esc(e.action)}${e.detail?" · "+esc(e.detail):""}</span></div>`).join("");
+  return items.map(e=>`<div class="wlog" data-nt><span>${e.date||""} ${e.time||""} <b>${e.acct?esc(e.acct)+"|":""}${esc(e.staff||"?")}</b> ${esc(e.action)}${e.detail?" · "+esc(e.detail):""}</span></div>`).join("");
 }
 
 /* ---------------- 登录与角色 ---------------- */
@@ -1716,7 +2641,7 @@ function payUIRefresh(){
   {const _p=document.getElementById("fPay"),want=payChoices(),cur=_p.value; // 「付款状态」按登录身份给选项;原来选着的那个这个身份还能选就留着,不能选就回到「已付」
    if([..._p.options].map(op=>op.text).join("|")!==want.join("|")){_p.innerHTML=want.map(v=>`<option>${v}</option>`).join("");_p.value=want.includes(cur)?cur:want[0];}}
   const pay=document.getElementById("fPay").value;
-  if(ROLE&&ROLE.type==="cs"){const _s=document.getElementById("fPayM");[..._s.options].forEach(op=>{if(op.text==="现金")op.remove();});}
+  if(ROLE&&ROLE.type==="cs"){const _s=document.getElementById("fPayM");[..._s.options].forEach(op=>{if(op.value==="现金")op.remove();});}
   document.getElementById("fPaidWrap").style.display=pay==="部分付"?"block":"none";
   const pm=document.getElementById("fPayM").value;
   const ch=document.getElementById("fChan").value;
@@ -1984,7 +2909,7 @@ function orderCard(o,forPickup){
       <div class="kv"><span>创建</span><b>${esc(o.createdBy||"?")} · ${o.orderDate||""}</b></div>
       ${(()=>{const h=Object.values(o.history||{}).find(x=>(x.action||"").includes("取消")||(x.action||"").includes("改期(原单)"));
         return h?`<div class="kv"><span>${(h.action||"").includes("取消")?"取消":"改期"}</span><b>${esc(h.staff||"?")} · ${h.date||""} ${h.time||""}</b></div>`:"";})()}
-      ${!o.parentNo&&(paidOf(o)>0||o.pay==="已付")?`<div class="kv"><span>退款状态</span><b style="color:${o.refunded?"var(--ok)":"var(--danger)"}">${o.refunded?`已退款 ✓ ${money(o.refunded.amount)} · ${esc(o.refunded.method)} · ${esc(o.refunded.ref)}(${esc(o.refunded.by)} ${o.refunded.at})`:"待退款"}</b></div>
+      ${!o.parentNo&&(paidOf(o)>0||o.pay==="已付"||o.refunded||o.refundDue)?`<div class="kv"><span>退款状态</span><b style="color:${o.refunded?"var(--ok)":"var(--danger)"}">${o.refunded?`已退款 ✓ ${money(o.refunded.amount)} · ${esc(o.refunded.method)} · ${esc(o.refunded.ref)}(${esc(o.refunded.by)} ${o.refunded.at})`:"待退款"}</b></div>
       ${!o.refunded?`<button class="btn small" style="margin:4px 0" onclick="closeModal();openMarkRefund('${o.no}')">标记已退款</button>`:""}`:""}`:""}
     ${(()=>{const kids=Object.values(ORDERS).filter(c=>c.parentNo===o.no).sort((a,b)=>a.no.localeCompare(b.no));
       if(!kids.length)return "";
@@ -2101,14 +3026,14 @@ function openDetail(no){
     <div class="kv"><span>订单总额</span><b>${(()=>{const ft=famTotalOf(o);return ft!=null?money(ft):"—";})()}${Object.values(ORDERS).some(c=>c.parentNo===o.no&&c.status==="有效")?"(家族)":(o.manualPrice?"(手动价)":"")}</b></div>
     ${o.gstAmt>0?`<div class="kv"><span>其中 GST(已含)</span><b>${money(o.gstAmt)}</b></div>`:""}
     <div class="kv"><span>已收</span><b>${money(paidOf(o))||"$0"}</b></div>
-    ${dueAmt(o)>0?`<div class="kv"><span style="color:var(--danger)">待收</span><b style="color:var(--danger)">${money(dueAmt(o))}</b></div>`:""}
+    ${dueAmt(o)>0&&o.status!=="已取消"?`<div class="kv"><span style="color:var(--danger)">待收</span><b style="color:var(--danger)">${money(dueAmt(o))}</b></div>`:""}
     <div class="kv"><span>付款</span><b>${payLine}</b></div>
     ${_lr.length?`<div class="kv" style="align-items:flex-start"><span>付款记录</span><b style="text-align:right;font-weight:500">${(_gap>0?`台账前收款(明细见操作记录) <span style="color:var(--ok)">~+${money(_gap)}</span><br>`:"")}${_lr.map(r=>`${esc(r.d||"")}${r.t?" "+esc(r.t):""} ${esc(r.type||"")} · ${String(r.pm||"").startsWith("其它")?esc(r.pm):(pmDisp(r.pm)||"—")} <span style="color:${(+r.amt||0)<0?"var(--danger)":"var(--ok)"}">${(+r.amt||0)<0?"−":"+"}${money(Math.abs(+r.amt||0))}</span>${r.staff?" · "+esc(r.staff):""}`).join("<br>")}</b></div>`:(paidOf(o)>0&&!o.parentNo?`<div class="kv"><span>付款记录</span><b style="font-weight:400;color:var(--muted)">历史收款(台账上线前,无分笔流水)</b></div>`:"")}
     <div class="kv"><span>渠道</span><b>${esc(o.channel||"—")}${o.wxAcct?" · "+esc(o.wxAcct):""}${o.chStore?" · "+(STORE_NAME[o.chStore]||o.chStore):""}${o.chStaff?" · "+esc(o.chStaff):""}</b></div>
     <div class="kv"><span>渠道 / 单号</span><b>${esc(o.channel||"—")}${o.backendNo?" · "+esc(o.backendNo):""}</b></div>${o.parentNo?`</div>`:""}
     ${o.linkedNo?`<div class="kv"><span>关联订单</span><b>${o.linkedNo}</b></div>`:""}
     ${o.refundNote?`<div class="kv"><span>退款记录</span><b>${esc(o.refundNote)}</b></div>`:""}
-    ${cleanNotes(o.notes)?`<div class="kv"><span>备注</span><b style="text-align:right;max-width:65%">${esc(cleanNotes(o.notes))}</b></div>`:""}
+    ${cleanNotes(o.notes)?`<div class="kv"><span>备注</span><b style="text-align:right;max-width:65%" data-nt>${esc(cleanNotes(o.notes))}</b></div>`:""}
     ${o.batch?`<div class="sect">取货记录</div>${pkList||'<p class="note">还没有取货记录</p>'}`:""}
     <div style="height:12px"></div>
     ${(o.pickedUp&&ROLE&&ROLE.type==="store")?`<p class="note" style="margin:0;color:var(--danger)">已完成取货,信息锁定;需更正请联系客服</p>`:""}
@@ -2128,20 +3053,20 @@ function openDetail(no){
     </div>`}
     ${o.parentNo&&ORDERS[o.parentNo]?`
     <details style="margin:8px 0"><summary class="note" style="cursor:pointer">📜 原单 ${o.parentNo} 拆分前的操作记录(点开查看)</summary>
-      <div style="margin-top:6px">${Object.values(ORDERS[o.parentNo].history||{}).filter(h=>(h.ts||0)<=(o.splitAt||Infinity)).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(h=>`<div class="wlog"><span>${new Date(h.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(h.staff||"")}</b> ${esc(h.action||h.act||"")} ${esc(h.detail||"")}</span></div>`).join("")||'<div class="note">无</div>'}</div>
+      <div style="margin-top:6px">${Object.values(ORDERS[o.parentNo].history||{}).filter(h=>(h.ts||0)<=(o.splitAt||Infinity)).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(h=>`<div class="wlog" data-nt><span>${new Date(h.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(h.staff||"")}</b> ${esc(h.action||h.act||"")} ${esc(h.detail||"")}</span></div>`).join("")||'<div class="note">无</div>'}</div>
     </details>`:""}
     ${o.status!=="有效"?`<div class="sect">生命周期</div>
       <div class="kv"><span>创建</span><b>${esc(o.createdBy||"?")} · ${o.orderDate||""}</b></div>
       ${(()=>{const h=Object.values(o.history||{}).find(x=>(x.action||"").includes("取消")||(x.action||"").includes("改期(原单)"));
         return h?`<div class="kv"><span>${(h.action||"").includes("取消")?"取消":"改期"}</span><b>${esc(h.staff||"?")} · ${h.date||""} ${h.time||""}</b></div>`:"";})()}
-      ${!o.parentNo&&(paidOf(o)>0||o.pay==="已付")?`<div class="kv"><span>退款状态</span><b style="color:${o.refunded?"var(--ok)":"var(--danger)"}">${o.refunded?`已退款 ✓ ${money(o.refunded.amount)} · ${esc(o.refunded.method)} · ${esc(o.refunded.ref)}(${esc(o.refunded.by)} ${o.refunded.at})`:"待退款"}</b></div>
+      ${!o.parentNo&&(paidOf(o)>0||o.pay==="已付"||o.refunded||o.refundDue)?`<div class="kv"><span>退款状态</span><b style="color:${o.refunded?"var(--ok)":"var(--danger)"}">${o.refunded?`已退款 ✓ ${money(o.refunded.amount)} · ${esc(o.refunded.method)} · ${esc(o.refunded.ref)}(${esc(o.refunded.by)} ${o.refunded.at})`:"待退款"}</b></div>
       ${!o.refunded?`<button class="btn small" style="margin:4px 0" onclick="closeModal();openMarkRefund('${o.no}')">标记已退款</button>`:""}`:""}`:""}
     ${(()=>{const kids=Object.values(ORDERS).filter(c=>c.parentNo===o.no).sort((a,b)=>a.no.localeCompare(b.no));
       if(!kids.length)return "";
       return `<div class="sect">关联子单(取货请到具体子单核销)</div>`+kids.map(c=>`<div class="kv"><span>${c.no} · ${esc(c.name)} ${esc(fmtPhone(c.phone)||"")} · ${c.boxes}盒 ${c.pickupDate?fmtMD(c.pickupDate):""}</span><span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><b>${c.status!=="有效"?"Cancel":(c.pickedUp?"已取✓":"待取")}</b><button class="btn small ghost" onclick="closeModal();openDetail('${c.no}')">查看</button>${c.status==="有效"&&!(c.pickedUp&&ROLE&&ROLE.type==="store")?`<button class="btn small ghost" onclick="closeModal();openEdit('${c.no}')">修改</button><button class="btn small ghost" style="color:var(--danger)" onclick="closeModal();doCancel('${c.no}')">取消</button>`:""}</span></div>`).join("");})()}
     ${o.payNote?`<div class="kv"><span>付款归属</span><b>${esc(o.payNote)}</b></div>`:""}
     <div class="sect">备注记录 <button class="btn small ghost" style="margin-left:6px" onclick="closeModal();openAddNote('${o.no}')">＋添加</button></div>
-    ${(()=>{const ns=noteStream(o);return ns.length?ns.map(e=>`<div class="wlog"><span>${new Date(e.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(e.staff||"")}</b>${e.store?`(${STORE_NAME[e.store]||e.store})`:""}${e.kind&&e.kind!=="备注"?` [${e.kind}]`:""} ${esc(e.t)}</span></div>`).join(""):'<div class="note">暂无备注</div>';})()}
+    ${(()=>{const ns=noteStream(o);return ns.length?ns.map(e=>`<div class="wlog" data-nt><span>${new Date(e.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(e.staff||"")}</b>${e.store?`(${STORE_NAME[e.store]||e.store})`:""}${e.kind&&e.kind!=="备注"?` [${e.kind}]`:""} ${esc(e.t)}</span></div>`).join(""):'<div class="note">暂无备注</div>';})()}
     <div class="sect">操作记录</div>
     ${histHtml(o)}`);
 }
@@ -2222,14 +3147,35 @@ window.openDayClose=()=>{
     if(DB)DB.ref(DB_ROOT+"/closes/"+key).update(patch2).then(fin);else{Object.assign(CLOSES[key],patch2);fin();}
   };
 };
+/* xc26-012(定案「已付的单来回改盒」后半段、「退款办完 · 做法上的几条」):退款办完的那一刻单上怎么记。
+   两个办完的入口(「退款处理」窗口第一个按钮、「标记已退款」窗口)都用这一个,写的格子一样:
+     已收 = 已收 − 这次退的数(不小于 0);应退四格(有没有 / 多少 / 去向 / 加急)清干净;
+     「已退过」记成完整的一条(谁、时间、方式、凭证、金额),留到这张单下一次新挂应退的那一刻才清。
+   台账不在这里记(各入口照旧自己加一笔退款,只加不改)。返回要写到单上的那几格。 */
+function refundDonePatch(o,amt,rec){
+  const left=Math.max(0,Math.round((paidOf(o)-Math.abs(amt))*100)/100);
+  const p={paid:left,refundDue:null,refundAmt:null,refundRoute:null,refundUrgent:null,refunded:rec};
+  /* ↓↓ 退少了(主对话 12/8 先定、等 Stacy 点头;不要的话整段删掉就回到「办完就清干净」):
+     单还有效、退完以后已收还比总额多 → 剩下的(已收 − 总额)继续挂在待退款里,去向、加急照原来的;
+     这时候等于又挂了一笔应退,「已退过」不留(这次退了多少在改动记录和台账里)。取消的单不管。 */
+  if(o.status==="有效"&&o.amount!=null){
+    const more=Math.round((left-(famTotalOf(o)||0))*100)/100;
+    if(more>EPS){p.refundDue=true;p.refundAmt=more;p.refundRoute=o.refundRoute||null;p.refundUrgent=o.refundUrgent||null;p.refunded=null;}
+  }
+  /* ↑↑ 退少了 */
+  return p;
+}
+/* 退多了(同上,等 Stacy 点头;不要的话让它永远返回 false):单还有效时,退的数不能比应退多。取消的单不限。 */
+function refundTooMuch(o,amt){ return o.status==="有效"&&amt>refundAmtOf(o)+EPS; }
 window.openRefundRouter=(no)=>{
   if(!moneyGate())return;
   const o=ORDERS[no];if(!o||!o.refundDue||o.refunded)return;
   const pm=o.payMethod||"";const amt=refundAmtOf(o);
   const fin=(how)=>{const staff=getStaff();if(!staff)return;
     closeModal();
-    patchOrder(no,{refunded:true,refundedAt:Date.now(),refundRoute:"done"},()=>{
-      logOp(no,staff,"已退款",`${money(amt)} · ${how}`);
+    const got=paidOf(o),dp=refundDonePatch(o,amt,{by:staff,at:todayStr()+" "+nowHM(),method:pmDisp(o.payMethod)||"—",ref:how,amount:amt});
+    patchOrder(no,dp,()=>{
+      logOp(no,staff,"已退款",`${money(amt)} · ${how};已收 ${money(got)||"$0"}→${money(dp.paid)||"$0"}`);
       addLedger({orderNo:no,type:"退款",pm:o.payMethod||null,amt:-Math.abs(amt),staff,ref:how});
       toast(`${no} 退款已完成(${how})`);});};
   const route=(r,lbl)=>{const staff=getStaff();if(!staff)return;
@@ -2501,6 +3447,8 @@ function saveEdit(o){
         }
         toast(o.no+" 已更新");
         openDetail(o.no);
+        // xc26-013:这次改单新挂了一笔去向「待定」的应退 → 等单存进去、详情打开以后再弹「退款处理」。原来写在外面,名字还没填完(单上还没有应退)就先跑了,之后再也不弹
+        if(patch.refundDue&&patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(o.no),300);
       });
     });
   },o);
@@ -2608,14 +3556,13 @@ function saveEdit(o){
   const paidLess=()=>{
     const refAmt=(patch.amount!=null)?Math.max(0,Math.round((paidOf(o)-patch.amount)*100)/100):null;
     if(refAmt!=null&&refAmt>0){
-      patch.refundAmt=refAmt;patch.refundDue=true; // 原始付款保留,不覆盖 paid
+      patch.refundAmt=refAmt;patch.refundDue=true;patch.refunded=null; // 原始付款保留,不覆盖 paid。xc26-012:新挂应退,清掉上一次「已退过」的记录
       const _promo=hasPromo(o);
       patch.refundRoute=_promo?"cs":(o.payMethod==="EMT"?"cs":"pending");
       if(_promo)patch.refundUrgent=true;
       if(_promo)alert("此单涉及优惠政策,退款金额已按新数量重算,将推送客服人工核对处理。");
     }
-    apply();
-    if(patch.refundDue&&patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(o.no),300);
+    apply(); // 「退款处理」在 apply 里存完以后弹
   };
   if(wasPaid && sigOf(patch.qty)!==sigOf(o.qty)){
     /* xc26-010(定案「已付的单只换盒型」):已付的单只要盒有变动(加盒、减盒、盒数不变只换盒型、盒数少了但钱多了),
@@ -2625,7 +3572,7 @@ function saveEdit(o){
        (有子单的母单 = 母单 + 有效子单合起来算一次,再减掉子单自己记的钱)。
        手动定价的单、这一次没有人手改总额:不自动重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣)。 */
     const inc=nb.total-(o.boxes||0);   // 盒数多了几盒;换盒型 = 0,减盒 < 0
-    const pendRef=!!o.refundDue&&!o.refunded&&!o.manualPrice;   // xc26-011:单上挂着一笔还没办的应退(手动价的单不算),说明见下
+    const pendRef=!!o.refundDue&&!o.refunded;   // xc26-011:单上挂着一笔还没办的应退,说明见下(xc26-012 起手动价的单也算)
     const incLbl=inc>0&&!pendRef?`${inc}盒`:"";   // 挂着应退时差额不是「加的那几盒」的价,不写「N盒」
     const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
     const keepManual=!!o.manualPrice&&!eAmtHand&&inc>0;   // 手动价的单只有「盒数多了」才按加的盒单独算价(和原来一样);Owner 减盒 / 换盒型不碰总额框的,总额照旧不动
@@ -2636,7 +3583,8 @@ function saveEdit(o){
          总额 > 已收 → 弹差额窗口,差额 = 总额 − 已收,挂着的应退撤掉;
          总额 < 已收 → 应退 = 已收 − 总额,挂着的那一笔整笔换成这个数(paidLess 本来就是这么算的);
          总额 = 已收 → 不弹、不记账,挂着的应退撤掉。
-       单上没有挂着的应退(包括应退已经办完的)→ 和 xc26-010 一模一样,对着原总额算。手动价的单不走这一条。 */
+       单上没有挂着的应退(包括应退已经办完的)→ 和 xc26-010 一模一样,对着原总额算。
+       xc26-012:手动价的单也走这一条(新总额 = 原手动总额 + 加的盒单独的价,再对着已收算);应退办完的那一刻已收已经减过,办完以后总额 = 已收。 */
     const got=paidOf(o), against=pendRef?got:base;
     const incAmt=Math.round((newTot-against)*100)/100;
     const dropRef=()=>{ // 撤掉挂着的应退:四格一起清,待退款名单里就没有这张单了
@@ -2654,7 +3602,7 @@ function saveEdit(o){
     // 盒数没多(换盒型、盒数少了钱却多了)时,标题和第一句不说「盒数增加」
     openModal(mhead(inc>0?"盒数增加,差额收款":"订单有变动,差额收款")+`
       <p style="font-size:14px;line-height:1.8">${inc>0?`${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)`:`${o.no} 由「${esc(itemsText(o.qty))}」改为「${esc(itemsText(patch.qty))}」,差额 <b id="incAmtShow">${money(incAmt)}</b>`}。差额如何处理?</p>
-      <p class="note" style="margin:0 0 8px">${keepManual?"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。":(eAmtHand?(pendRef?"总额是这一次手改的。":"总额是这一次手改的:差额 = 手改的总额 − 原总额。"):(pendRef?"":"差额按整张单重新算:"))}${pendRef?`这张单有一笔应退 ${money(refundAmtOf(o))} 还没办,这次撤掉;差额对着已经收到的钱算:新总额 ${money(newTot)} − 已收 ${money(got)}`:`新总额 ${money(newTot)} − 原总额 ${money(base)}`}</p>
+      <p class="note" style="margin:0 0 8px">${keepManual?(pendRef?`此单是手动定价,不按价目重算:新总额 = 原总额 ${money(base)} + 加的盒单独的价 ${money(Math.round((newTot-base)*100)/100)}。`:"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。"):(eAmtHand?(pendRef?"总额是这一次手改的。":"总额是这一次手改的:差额 = 手改的总额 − 原总额。"):(pendRef?"":"差额按整张单重新算:"))}${pendRef?`这张单有一笔应退 ${money(refundAmtOf(o))} 还没办,这次撤掉;差额对着已经收到的钱算:新总额 ${money(newTot)} − 已收 ${money(got)}`:`新总额 ${money(newTot)} − 原总额 ${money(base)}`}</p>
       <div class="seg" id="incSeg" style="flex-direction:column">
         <button data-v="paid">已补收差额(保持「已付」)</button>
         <button data-v="store">到店取货时补收差额</button>
@@ -2710,13 +3658,12 @@ function saveEdit(o){
     const _amt=(patch.amount!=null?patch.amount:o.amount)||0;
     const bal=Math.round((_amt-paidOf(o))*100)/100;
     if(bal<-EPS){
-      patch.refundAmt=-bal;patch.refundDue=true;
+      patch.refundAmt=-bal;patch.refundDue=true;patch.refunded=null;
       patch.refundRoute=hasPromo(o)?"cs":(o.payMethod==="EMT"?"cs":"pending");
       if(hasPromo(o))patch.refundUrgent=true;
       patch.pay="已付";patch.dueNote=null;patch.dueQty=null;patch.dueNegAmt=null;patch.duePlan=null;
       diffs.push(`总额低于已收,待退 ${money(-bal)}`);
-      apply();
-      if(patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(o.no),300);
+      apply(); // 「退款处理」在 apply 里存完以后弹
     }else if(bal<=EPS){
       patch.pay="已付";patch.dueNote=null;patch.dueQty=null;patch.dueNegAmt=null;patch.duePlan=null;
       diffs.push("差额归零,自动恢复「已付」");
@@ -2726,7 +3673,17 @@ function saveEdit(o){
       diffs.push(`待收差额更新为 ${money(bal)}`);
       apply();
     }
-  } else apply();
+  } else {
+    /* xc26-012(定案「退款办完 · 做法上的几条」⑤):Owner 没动盒、直接把「已收金额」改了(台账照旧另记一笔),单上还挂着没办的应退:
+       新的已收 ≤ 总额 → 那笔应退撤掉;新的已收 > 总额 → 应退改成 已收 − 总额。别的情形和原来一样直接保存。 */
+    if(o.refundDue&&!o.refunded&&patch.paid!=null&&Math.abs(patch.paid-paidOf(o))>0.005){
+      const tot=(patch.amount!=null?patch.amount:o.amount)||0, over=Math.round((patch.paid-tot)*100)/100, was=refundAmtOf(o);
+      if(over>EPS){ if(Math.abs(over-was)>EPS){patch.refundAmt=over;diffs.push(`应退 ${money(was)} 改成 ${money(over)}(已收 ${money(patch.paid)} − 总额 ${money(tot)})`);} }
+      else{ patch.refundDue=null;patch.refundAmt=null;patch.refundRoute=null;patch.refundUrgent=null;
+        diffs.push(`应退 ${money(was)} 撤销(已收改成 ${money(patch.paid)||"$0"},不比总额 ${money(tot)} 多)`); }
+    }
+    apply();
+  }
 }
 
 /* ---------------- 退款流程 ---------------- */
@@ -2795,7 +3752,7 @@ function settleDue(no,alsoPick){
     {
      const raw=o.manualPrice?due0:(dueQ?Math.round((calcAmount(dueQ,o.channel,(o.gstOn?0:1))-negA)*100)/100:null);
      if(raw!=null&&raw<-EPS){const surplus=Math.round(-raw*100)/100;
-       patch.refundDue=true;patch.refundAmt=surplus;
+       patch.refundDue=true;patch.refundAmt=surplus;patch.refunded=null;
        const _p=hasPromo(o);
        patch.refundRoute=_p?"cs":(o.payMethod==="EMT"?"cs":"pending");
        if(_p)patch.refundUrgent=true;
@@ -2885,7 +3842,7 @@ function doCancel(no){
       const patch={status:"已取消",cancelSrc:srcV,cancelReason:reason||null,
         cancelBy:staff,cancelAcct:acctLabel(),cancelAt:todayStr()+" "+nowHM()};
       // 子单永不生成退款:钱随母单;退款只在母单发生
-      if(paid&&!o.parentNo){patch.refundDue=true;patch.refundAmt=paidOf(o)||o.amount;
+      if(paid&&!o.parentNo){patch.refundDue=true;patch.refundAmt=paidOf(o)||o.amount;patch.refunded=null;
         patch.refundRoute=promo?"cs":(o.payMethod==="EMT"?"cs":"pending");
         if(promo)patch.refundUrgent=true;}
       if(drawn.length&&o.fromWalkin)patch.fromWalkin=null;
@@ -2967,11 +3924,13 @@ function openMarkRefund(no){
     const amt=parseFloat(document.getElementById("rfAmt").value)||amt0;
     if(!m)return toast("请选择退款方式");
     if(!ref&&m!=="现金")return toast("请填写退款凭证号(现金可空)");
+    if(refundTooMuch(o,amt))return toast(`退款金额不能比应退 ${money(amt0)} 多`);
     const staff=getStaff();if(!staff)return;
-    patchOrder(no,{refunded:{by:staff,at:todayStr()+" "+nowHM(),method:m,ref:ref||"现金",amount:amt},refundDue:null,refundUrgent:null},
-      ()=>{logOp(no,staff,"已退款",`${money(amt)} · ${m}${ref?" · "+ref:""}`);
+    const got=paidOf(o),dp=refundDonePatch(o,amt,{by:staff,at:todayStr()+" "+nowHM(),method:m,ref:ref||"现金",amount:amt});
+    patchOrder(no,dp,
+      ()=>{logOp(no,staff,"已退款",`${money(amt)} · ${m}${ref?" · "+ref:""};已收 ${money(got)||"$0"}→${money(dp.paid)||"$0"}${dp.refundDue?`;还差 ${money(dp.refundAmt)} 没退,继续挂在待退款`:""}`);
         addLedger({orderNo:no,type:"退款",pm:m||null,amt:-Math.abs(amt),staff,ref:ref||"标记已退款"});
-        closeModal();toast("已标记退款完成 ✓");renderPend();});
+        closeModal();toast(dp.refundDue?`已记退款 ${money(amt)},还差 ${money(dp.refundAmt)} 继续待退`:"已标记退款完成 ✓");renderPend();});
   };
 }
 
@@ -3086,7 +4045,7 @@ function openChase(no){
   const ch=Object.entries(o.chase||{}).sort((a,b)=>b[1].ts-a[1].ts);
   openModal(mhead(`催收记录:${no}(${esc(o.name)})`)+`
     <div style="max-height:30vh;overflow-y:auto;margin-bottom:8px">
-      ${ch.length?ch.map(([,c])=>`<div class="wlog"><span>${new Date(c.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(c.staff)}</b> ${esc(c.t)}</span></div>`).join(""):'<div class="note">还没有催收记录</div>'}
+      ${ch.length?ch.map(([,c])=>`<div class="wlog" data-nt><span>${new Date(c.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(c.staff)}</b> ${esc(c.t)}</span></div>`).join(""):'<div class="note">还没有催收记录</div>'}
     </div>
     <label class="f">新增一条(做了什么/客人说什么)</label>
     <input type="text" id="chT" placeholder="如:已发信息催,客人说明天转">
