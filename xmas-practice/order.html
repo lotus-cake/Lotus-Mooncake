@@ -1013,7 +1013,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-010";
+const APP_BUILD="xc26-011";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -2625,22 +2625,36 @@ function saveEdit(o){
        (有子单的母单 = 母单 + 有效子单合起来算一次,再减掉子单自己记的钱)。
        手动定价的单、这一次没有人手改总额:不自动重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣)。 */
     const inc=nb.total-(o.boxes||0);   // 盒数多了几盒;换盒型 = 0,减盒 < 0
-    const incLbl=inc>0?`${inc}盒`:"";
+    const pendRef=!!o.refundDue&&!o.refunded&&!o.manualPrice;   // xc26-011:单上挂着一笔还没办的应退(手动价的单不算),说明见下
+    const incLbl=inc>0&&!pendRef?`${inc}盒`:"";   // 挂着应退时差额不是「加的那几盒」的价,不写「N盒」
     const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
     const keepManual=!!o.manualPrice&&!eAmtHand&&inc>0;   // 手动价的单只有「盒数多了」才按加的盒单独算价(和原来一样);Owner 减盒 / 换盒型不碰总额框的,总额照旧不动
     if(keepManual)handAdd();
     const newTot=(patch.amount!=null?patch.amount:base);
-    const incAmt=Math.round((newTot-base)*100)/100;
+    /* xc26-011(定案「已付的单来回改盒」):单上挂着一笔还没办的应退(上一次减盒 / 换便宜的盒留下的)时,
+       该补还是该退对着「已经收到的钱」算,不是对着改之前单上的总额:
+         总额 > 已收 → 弹差额窗口,差额 = 总额 − 已收,挂着的应退撤掉;
+         总额 < 已收 → 应退 = 已收 − 总额,挂着的那一笔整笔换成这个数(paidLess 本来就是这么算的);
+         总额 = 已收 → 不弹、不记账,挂着的应退撤掉。
+       单上没有挂着的应退(包括应退已经办完的)→ 和 xc26-010 一模一样,对着原总额算。手动价的单不走这一条。 */
+    const got=paidOf(o), against=pendRef?got:base;
+    const incAmt=Math.round((newTot-against)*100)/100;
+    const dropRef=()=>{ // 撤掉挂着的应退:四格一起清,待退款名单里就没有这张单了
+      patch.refundDue=null;patch.refundAmt=null;patch.refundRoute=null;patch.refundUrgent=null;
+      diffs.push(`应退 ${money(refundAmtOf(o))} 撤销(${incAmt>EPS?`改完以后总额 ${money(newTot)} 比已收 ${money(got)} 多,改成补收`:`改完以后总额 ${money(newTot)} = 已收`})`);
+    };
     if(incAmt<-EPS){ // 钱少了:走应退(减盒、换成便宜的盒、盒数多了钱反而少了,都一样)
+      if(pendRef&&Math.abs(-incAmt-refundAmtOf(o))>EPS)diffs.push(`应退 ${money(refundAmtOf(o))} 改成 ${money(-incAmt)}(已收 ${money(got)} − 改完以后总额 ${money(newTot)})`);
       paidLess();
     } else if(incAmt<=EPS){ // 差额 0:不弹窗,直接保存,保持「已付」,台账不记
-      if(inc>0)diffs.push(`加${inc}盒:${keepManual||eAmtHand?"总额不变":"按整张单重算,总额不变"},不用补收`);
+      if(pendRef)dropRef();
+      else if(inc>0)diffs.push(`加${inc}盒:${keepManual||eAmtHand?"总额不变":"按整张单重算,总额不变"},不用补收`);
       apply();
     } else {
     // 盒数没多(换盒型、盒数少了钱却多了)时,标题和第一句不说「盒数增加」
     openModal(mhead(inc>0?"盒数增加,差额收款":"订单有变动,差额收款")+`
       <p style="font-size:14px;line-height:1.8">${inc>0?`${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)`:`${o.no} 由「${esc(itemsText(o.qty))}」改为「${esc(itemsText(patch.qty))}」,差额 <b id="incAmtShow">${money(incAmt)}</b>`}。差额如何处理?</p>
-      <p class="note" style="margin:0 0 8px">${keepManual?"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。":(eAmtHand?"总额是这一次手改的:差额 = 手改的总额 − 原总额。":"差额按整张单重新算:")}新总额 ${money(newTot)} − 原总额 ${money(base)}</p>
+      <p class="note" style="margin:0 0 8px">${keepManual?"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。":(eAmtHand?(pendRef?"总额是这一次手改的。":"总额是这一次手改的:差额 = 手改的总额 − 原总额。"):(pendRef?"":"差额按整张单重新算:"))}${pendRef?`这张单有一笔应退 ${money(refundAmtOf(o))} 还没办,这次撤掉;差额对着已经收到的钱算:新总额 ${money(newTot)} − 已收 ${money(got)}`:`新总额 ${money(newTot)} − 原总额 ${money(base)}`}</p>
       <div class="seg" id="incSeg" style="flex-direction:column">
         <button data-v="paid">已补收差额(保持「已付」)</button>
         <button data-v="store">到店取货时补收差额</button>
@@ -2687,7 +2701,8 @@ function saveEdit(o){
       const pi=diffs.findIndex(d=>d.startsWith("付款状态"));
       if(pi>=0)diffs.splice(pi,1);
       if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
-      diffs.push(`差额${incLbl} ${money(incAmt)}(新总额 ${money(newTot)} − 原总额 ${money(base)}):${detail}`);
+      diffs.push(`差额${incLbl} ${money(incAmt)}(新总额 ${money(newTot)} − ${pendRef?"已收":"原总额"} ${money(against)}):${detail}`);
+      if(pendRef)dropRef();
       closeModal();apply();
     };
     }
