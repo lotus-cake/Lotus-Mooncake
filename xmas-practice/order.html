@@ -279,6 +279,9 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
 .ai-hl{background:#FBF3DF !important;border-color:var(--champagne) !important}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 .ai-busy{animation:pulse 1.2s infinite}
+.sa-tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:46%}
+.sa-tags .badge{font-size:11.5px;padding:3px 7px;white-space:normal;text-align:right;line-height:1.35}
+.badge.sa-yel{background:#FBEFC9;color:#7A5A00}.badge.sa-red{background:#FCEBEB;color:#791F1F}.badge.sa-ok{background:#E7F0E4;color:#3E7C4F}
 </style>
 </head>
 <body data-pg="entry">
@@ -494,6 +497,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     <div class="card" style="margin-top:12px">
       <table class="wtbl" id="wTable"></table>
     </div>
+    <div class="card" id="wAgeCard" data-store-age style="display:none"></div>
     <div class="sect">今日销售流水</div>
     <div class="card" id="wLog"></div>
     <button class="btn small warn" id="btnUndoSale">撤销最近一笔销售</button>
@@ -909,11 +913,11 @@ function planForStore(d,st){ // 当日该店应送:订单每产品 + 现货安�
   const walk={...(((WPLAN||{})[d]||{})[st]||{})};
   return {ord,walk};
 }
-function kitchenGiftStock(){ // 厨房成品在库(只作核对,不参与算额度):礼盒 = 装盒 + 盘点调整 − 出货
+function kitchenGiftStock(){ // 厨房成品在库(只作核对,不参与算额度):礼盒 = 装盒 + 盘点调整 − 出货 − 厨房成品报损
   const gift={};
   Object.values(PRODRECS||{}).filter(r=>r&&!r.voided).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{const g=+r.good||0;
     if(r.stage==="boxup"&&r.product)gift[r.product]=(gift[r.product]||0)+g;
-    else if(r.stage==="ship"&&r.product)gift[r.product]=(gift[r.product]||0)-g;
+    else if((r.stage==="ship"||r.stage==="boxloss")&&r.product)gift[r.product]=(gift[r.product]||0)-g;   // 交出去的、厨房成品报损的(xc26-022)
     else if(r.stage==="adjust"&&r.key&&r.node==="gift")gift[r.key]=(gift[r.key]||0)+(+r.delta||0);});
   const out={};PRODUCTS.forEach(p=>{out[p.k]=gift[p.k]||0;});
   return out;}
@@ -970,21 +974,24 @@ function bakeRows(table,today,needs){ // needs 不给 = 现在账本上的(bakeN
     return {id:b.id,no:i+1,out:b.out,until:b.until,from:b.out,to,nDays:Math.round((new Date(to+"T12:00:00")-new Date(b.out+"T12:00:00"))/864e5)+1,
       planSet:!!b.plan,plan,ord:{},walk:{},need:{},short:{},spare:{},sug:{},past:b.out<T};});
   const left={};rows.forEach(r=>{left[r.id]=bakeCanGive(r);});
-  const gaps=[];
+  const gaps=[],days=[];   // days:按天摊开的同一份(xc26-022「够不够」表用):每天 {d, ord, walk, give [{id, out, q}] 哪一批给了几盒, lack 缺几盒, gap 没有批管, open 管它的最后一批没定盒数}
   const N=needs||bakeNeeds();
-  Object.keys(N).sort().forEach(d=>{const n=N[d],cover=rows.filter(r=>r.from<=d&&d<=r.to);
-    if(!cover.length){if(sumQ(n.ord)+sumQ(n.walk)>0)gaps.push({d,ord:n.ord,walk:n.walk});return;}
+  Object.keys(N).sort().forEach(d=>{const n=N[d],cover=rows.filter(r=>r.from<=d&&d<=r.to),any=sumQ(n.ord)+sumQ(n.walk)>0;
+    const day={d,ord:n.ord,walk:n.walk,give:[],lack:{},gap:!cover.length,open:false};if(any||cover.length)days.push(day);
+    if(!cover.length){if(any)gaps.push({d,ord:n.ord,walk:n.walk});return;}
     [...new Set([...Object.keys(n.ord),...Object.keys(n.walk)])].forEach(k=>{let ro=+n.ord[k]||0,rw=+n.walk[k]||0;   // 这一天这种盒还没着落的:订单的、现货的
       cover.forEach((r,i)=>{if(ro+rw>0)r.sug[k]=(r.sug[k]||0)+ro+rw;
         const cap=i===cover.length-1?Infinity:Math.max(0,left[r.id][k]||0);   // 管这一天的最后一批全收下;前面的批只给到计划为止
         const go=Math.min(ro,cap),gw=Math.min(rw,cap-go);
+        if(go+gw){let g=day.give.find(x=>x.id===r.id);if(!g)day.give.push(g={id:r.id,out:r.out,q:{}});g.q[k]=(g.q[k]||0)+go+gw;
+          if(i===cover.length-1){const have=Math.max(0,left[r.id][k]||0);if(!r.planSet)day.open=true;else if(go+gw>have)day.lack[k]=(day.lack[k]||0)+go+gw-have;}}
         if(go)r.ord[k]=(r.ord[k]||0)+go;if(gw)r.walk[k]=(r.walk[k]||0)+gw;
         left[r.id][k]=(left[r.id][k]||0)-go-gw;ro-=go;rw-=gw;});});});
   rows.forEach(r=>{qAdd(qAdd(r.need,r.ord),r.walk);
     PRODUCTS.forEach(p=>{const n=r.need[p.k]||0,pl=r.plan[p.k]||0;if(!r.planSet)return;if(n>pl)r.short[p.k]=n-pl;else if(pl>n)r.spare[p.k]=pl-n;});
     Object.keys(r.need).forEach(k=>{if(r.planSet&&!(k in r.plan))r.short[k]=r.need[k];});});
   const cur=rows.find(r=>!r.past);
-  return {rows,gaps,loose:bulkLoose(),cur:cur?cur.id:null};
+  return {rows,gaps,days,loose:bulkLoose(),cur:cur?cur.id:null};
 }
 /* 一批的量卖满了就挡住(定案 12/8 深夜,xc26-019)。
    这批这种盒还能接几盒 = 打算做的 − 已经算到这批头上的(订单要的 + 留给现货的),用的就是 bakeRows 的给法:
@@ -1015,6 +1022,113 @@ function bakeLow(table,today,line){ // 快接满 / 已经超了的批(只看还�
     return {id:r.id,out:r.out,from:r.from,to:r.to,items};}).filter(r=>r.items.length);}
 const bakePieces=plan=>SEASON.recipe.map(r=>({n:r.n,pcs:PRODUCTS.reduce((s,p)=>s+(+r[p.size]||0)*(+(plan||{})[p.k]||0),0)}));   // 这一批每款要做几件 = 配方表 × 打算做的盒数
 
+/* ---- 五之三、厨房记数(xc26-020;定案表「厨房第 2～5 步的细则」第 2 步;唯一算法,三个页面都读这一份) ----
+   厨房记的每一笔在库里 prod/records/{自动号}(只新建,不改别人的):
+     stage = prep 备货 / bake 烘烤 / wrap 包装贴标 → item 款名、good 好的几件(备货 = 够做几件)、bad 坏的几件(备货没有这一项)
+     stage = boxup 装盒 → product 产品代号、good 几盒
+     stage = loose 散件用掉 → item 款名、qty 几件、kind 试吃 / 测试 / 报损
+   都带 batch 记在哪一批、date、time、staff 谁记的、ts。作废的(voided)不算。 */
+const K_STEPS=[{k:"prep",n:"备货",good:"够做几件"},{k:"bake",n:"烘烤",good:"好的几件",bad:1},{k:"wrap",n:"包装贴标",good:"好的几件",bad:1}];
+const LOOSE_KINDS=["试吃","测试","报损"];
+const kRecs=()=>Object.values(PRODRECS||{}).filter(r=>r&&!r.voided);
+function bakeBoxed(id){ // 这一批已经装了几盒 → {产品代号: 盒数}
+  const q={};PRODUCTS.forEach(p=>{q[p.k]=0;});
+  kRecs().forEach(r=>{if(r.stage==="boxup"&&r.batch===id&&r.product in q)q[r.product]+=(+r.good||0);});return q;}
+function looseStock(){ // 每款手上的散件(包好还没装盒的;不跟批走)= 包好的 − 装盒照配方用掉的 − 试吃、测试、报损用掉的 → {款名: 件数}。记漏了会是负数,原样给
+  const s={},size={};SEASON.recipe.forEach(x=>{s[x.n]=0;});PRODUCTS.forEach(p=>{size[p.k]=p.size;});
+  kRecs().forEach(r=>{
+    if(r.stage==="wrap"&&r.item in s)s[r.item]+=(+r.good||0);
+    else if(r.stage==="loose"&&r.item in s)s[r.item]-=(+r.qty||0);
+    else if(r.stage==="boxup"&&size[r.product])SEASON.recipe.forEach(x=>{s[x.n]-=(+x[size[r.product]]||0)*(+r.good||0);});});
+  return s;}
+function boxupFit(want,loose){ // 这次想装的盒,手上的散件够不够 → {ok, lack [{n 款名, pcs 缺几件}], max {产品代号: 只装这一种最多几盒}}
+  const L=loose||looseStock(),lack=[],max={},have=n=>Math.max(0,+L[n]||0);
+  SEASON.recipe.forEach(x=>{const need=PRODUCTS.reduce((n,p)=>n+(+x[p.size]||0)*(+(want||{})[p.k]||0),0);if(need>have(x.n))lack.push({n:x.n,pcs:need-have(x.n)});});
+  PRODUCTS.forEach(p=>{const m=SEASON.recipe.reduce((m,x)=>(+x[p.size]||0)>0?Math.min(m,Math.floor(have(x.n)/x[p.size])):m,Infinity);max[p.k]=isFinite(m)?m:0;});
+  return {ok:!lack.length,lack,max};}
+function bakeProgress(row){ // 一批做到哪 → {boxed 已装几盒, left 还没装的盒, items [{n 款名, need 要做, prep 备了, bake 烤好, wrap 包好, bad 坏的, loose 手上散件, todo 还要包好几件}]}
+  const boxed=bakeBoxed(row.id),L=looseStock(),left={},done={};
+  PRODUCTS.forEach(p=>{left[p.k]=Math.max(0,(row.planSet?(+row.plan[p.k]||0):0)-boxed[p.k]);});
+  kRecs().forEach(r=>{if(r.batch!==row.id||!r.item||!K_STEPS.some(s=>s.k===r.stage))return;
+    const t=done[r.item]||(done[r.item]={prep:0,bake:0,wrap:0,bad:0});t[r.stage]+=(+r.good||0);t.bad+=(+r.bad||0);});
+  const items=SEASON.recipe.map(x=>{const t=done[x.n]||{},per=q=>PRODUCTS.reduce((n,p)=>n+(+x[p.size]||0)*(+(q||{})[p.k]||0),0),lo=+L[x.n]||0;
+    return {n:x.n,need:row.planSet?per(row.plan):0,prep:t.prep||0,bake:t.bake||0,wrap:t.wrap||0,bad:t.bad||0,loose:lo,todo:Math.max(0,per(left)-Math.max(0,lo))};});
+  return {boxed,left,items};}
+function bakeUnboxed(table,today){ // 出的那天到了、装的盒比打算做的少的批(只看定了盒数、还管着今天或以后的)→ [{id, out, items [{k, plan, boxed}]}]
+  const D=today||todayStr();
+  return bakeRows(table,D).rows.filter(r=>r.planSet&&r.out<=D&&r.to>=D).map(r=>{const b=bakeBoxed(r.id);
+    return {id:r.id,out:r.out,items:PRODUCTS.filter(p=>(+r.plan[p.k]||0)>b[p.k]).map(p=>({k:p.k,plan:+r.plan[p.k]||0,boxed:b[p.k]}))};}).filter(x=>x.items.length);}
+/* ---- 五之四、包材四样(xc26-021;定案表「厨房第 2～5 步的细则」第 3 步;唯一算法) ----
+   只算四样:每种盒的空盒、每种盒的礼品袋。剩多少 = 进货 − 用掉 ± 盘点改的。
+   用掉的不另记,从已有的记录算:空盒在装盒时一盒扣一个(boxup),礼品袋在客服记出货交接时一盒扣一个(ship)。
+   进货:prod/records 一笔 stage = matin、mat 哪一样、good 几个;盘点:stage = adjust、node = "mat"、key 哪一样、delta 差几个(实际 − 账上)、actual 盘出来的实际数。包材不分批,这两种记录没有 batch。 */
+const MATS=[...PRODUCTS.map(p=>({k:"box_"+p.k,n:p.n+"空盒",kind:"box",product:p.k})),...PRODUCTS.map(p=>({k:"bag_"+p.k,n:p.n+"礼品袋",kind:"bag",product:p.k}))];
+function matStock(){ // → {哪一样: {in 进货, used 用掉, adj 盘点改的, left 剩}}
+  const s={};MATS.forEach(m=>{s[m.k]={in:0,used:0,adj:0,left:0};});
+  kRecs().forEach(r=>{const g=+r.good||0;
+    if(r.stage==="matin"&&s[r.mat])s[r.mat].in+=g;
+    else if(r.stage==="adjust"&&r.node==="mat"&&s[r.key])s[r.key].adj+=(+r.delta||0);
+    else if(r.stage==="boxup"&&s["box_"+r.product])s["box_"+r.product].used+=g;
+    else if(r.stage==="ship"&&s["bag_"+r.product])s["bag_"+r.product].used+=g;});
+  MATS.forEach(m=>{const x=s[m.k];x.left=x.in-x.used+x.adj;});return s;}
+function matShort(table,today){ // 正在做的那一批还要用几个、够不够 → {哪一样: {need 还要用, left 剩, short 差几个}}。空盒 = 这批还没装的盒;礼品袋 = 这批还没装的盒 + 厨房里装好还没交出去的盒。没有正在做的批、盒数没定 → 空盒 need 0
+  const B=bakeRows(table,today),cur=B.rows.find(r=>r.id===B.cur),st=matStock(),gift=kitchenGiftStock(),boxed=cur?bakeBoxed(cur.id):{},out={};
+  MATS.forEach(m=>{const todo=cur&&cur.planSet?Math.max(0,(+cur.plan[m.product]||0)-(boxed[m.product]||0)):0,need=m.kind==="box"?todo:todo+Math.max(0,gift[m.product]||0);
+    out[m.k]={need,left:st[m.k].left,short:Math.max(0,need-st[m.k].left)};});
+  return out;}
+/* ---- 五之五、每盒算哪批、第几天(xc26-022;定案表「厨房第 2～5 步的细则」第 4 步;唯一算法;都是按先装先出推算的) ----
+   一笔装盒记录 = 一小堆盒(哪一批、哪天装的)。厨房交出去(客服记出货交接)、厨房成品报损、门店卖掉、订单取走、门店报损、调拨,都从最早的那一堆里扣;
+   厨房里的和每家店里的各推各的:店里的 = 交到这家店的那几堆,按到店先后。账上没有的盒(装盒没记、门店手工录的到货)算「不知道哪一批」(batch 空着)。
+   厨房成品报损:prod/records 一笔 stage = boxloss、product、good 几盒、batch 哪一批的(先扣这一批的,不够再扣最早的)。
+   Owner 对一批剩下的盒的决定记在批上:prod/batches/{批号}/check = {act:"keep", until 继续卖到哪天} 或 {act:"pull"}(下架),都带 by、at。 */
+function boxPiles(){ // → {kitchen {产品代号: [{batch, date 装盒那天, n}]}, stores {店: {产品代号: [...]}}}:现在还在的每一堆,早的在前
+  const real=st=>st!=="MULTI"&&st in STORE_NAME,K={},ST={},debt={},ev=[];
+  const q=(loc,k)=>{const o=loc==="K"?K:(ST[loc]||(ST[loc]={}));return o[k]||(o[k]=[]);};
+  const push=(loc,k,pcs)=>pcs.forEach(x=>{let n=x.n;const dk=loc+"|"+k;if(debt[dk]>0){const pay=Math.min(debt[dk],n);debt[dk]-=pay;n-=pay;}   // 先出后进的(记晚了):进来的先抵掉
+    if(n>0){const a=q(loc,k),last=a[a.length-1];if(last&&last.batch===x.batch&&last.date===x.date)last.n+=n;else a.push({batch:x.batch,date:x.date,n});}});
+  const pop=(loc,k,n,batch)=>{const a=q(loc,k),out=[],take=x=>{const t=Math.min(n,x.n);x.n-=t;n-=t;out.push({batch:x.batch,date:x.date,n:t});};
+    if(batch)a.forEach(x=>{if(n>0&&x.n>0&&x.batch===batch)take(x);});
+    a.forEach(x=>{if(n>0&&x.n>0)take(x);});
+    for(let i=a.length-1;i>=0;i--)if(!a[i].n)a.splice(i,1);
+    if(n>0){debt[loc+"|"+k]=(debt[loc+"|"+k]||0)+n;out.push({batch:"",date:"",n});}   // 账上没有的盒
+    return out;};
+  const dayT=(d,end)=>isYMD(d)?new Date(d+(end?"T23:59:00":"T00:00:01")).getTime():0,isP=k=>PRODUCTS.some(p=>p.k===k);
+  kRecs().forEach(r=>{const n=+r.good||0,t=+r.ts||dayT(r.date);if(!n||!isP(r.product))return;
+    if(r.stage==="boxup")ev.push({t,o:0,f:()=>push("K",r.product,[{batch:r.batch||"",date:r.date||"",n}])});
+    else if(r.stage==="boxloss")ev.push({t,o:1,f:()=>pop("K",r.product,n,r.batch||"")});
+    else if(r.stage==="ship"&&real(r.store))ev.push({t,o:1,f:()=>push(r.store,r.product,pop("K",r.product,n))});});
+  const drawn={};   // 订单从现货拿走的盒:那一笔现货流水已经扣过了,订单取走时不再扣
+  Object.entries(WALKIN||{}).forEach(([st,w])=>{if(!real(st))return;
+    Object.values((w&&w.receipts)||{}).forEach(r=>{if(!r||r.auto)return;   // 只有门店手工录的到货算新进来的;到货确认、调入、取消放回这几种都是已经在账上的盒
+      Object.entries(r.qty||{}).forEach(([k,v])=>{if(+v>0&&isP(k))ev.push({t:+r.ts||dayT(r.date),o:0,f:()=>push(st,k,[{batch:"",date:"",n:+v}])});});});
+    Object.values((w&&w.sales)||{}).forEach(s=>{if(!s)return;const k=s.product||s.pk,n=+s.qty||1;if(!isP(k))return;
+      if(s.orderNo&&ORDER_DRAWS.includes(s.src))drawn[s.orderNo+"|"+k]=(drawn[s.orderNo+"|"+k]||0)+n;
+      ev.push({t:+s.ts||dayT(s.date||s.d,true),o:2,f:()=>{const pcs=pop(st,k,n);if(s.src==="transfer"&&real(s.toStore))push(s.toStore,k,pcs);}});});});
+  liveOrders().forEach(o=>{
+    if(!o.batch){if(!o.pickedUp||!real(o.store))return;const t=dayT(o.pickedAt||o.pickupDate,true);
+      Object.entries(o.qty||{}).forEach(([k,v])=>{const n=Math.max(0,(+v||0)-(drawn[o.no+"|"+k]||0));if(n&&isP(k))ev.push({t,o:2,f:()=>pop(o.store,k,n)});});return;}
+    Object.values(o.pickups||{}).forEach(r=>{const st=r&&(r.store||o.store);if(!r||r.voided||r.src==="现货"||!real(st))return;
+      Object.entries(r.qty||{}).forEach(([k,v])=>{if(+v>0&&isP(k))ev.push({t:+r.ts||dayT(r.date,true),o:2,f:()=>pop(st,k,+v)});});});});
+  ev.sort((a,b)=>a.t-b.t||a.o-b.o).forEach(e=>e.f());
+  return {kitchen:K,stores:ST};}
+function boxStatus(table,today){ // → {kitchen [一批一项], stores {店: [一批一项]}, check [过了管的最后一天还有剩的批]}
+  /* 一批一项:id 批号("" = 不知道哪一批)/ out / to / q {产品代号: 盒数} / first 最早装盒的那天 / day 最早的是第几天(装盒当天第 1 天;不知道 = 0)/ prio 第 3 天起
+            state: "" / "check" 等 Owner 检查(今天过了这批管的最后一天)/ "keep" Owner 定了继续卖到 until / "pull" Owner 定了下架
+     check 每项:id / out / to / state / until / kitchen {产品代号: 盒数} / stores {店: {…}} / total 一共几盒 */
+  const D=today||todayStr(),P=boxPiles(),rows={};bakeRows(table,D).rows.forEach(r=>{rows[r.id]=r;});
+  const dayN=d=>isYMD(d)?Math.round((new Date(D+"T12:00:00")-new Date(d+"T12:00:00"))/864e5)+1:0;
+  const stateOf=id=>{const r=rows[id];if(!r||D<=r.to)return {s:"",u:""};const c=((table||{})[id]||{}).check||{};
+    return c.act==="pull"?{s:"pull",u:""}:(c.act==="keep"&&isYMD(c.until)&&c.until>=D)?{s:"keep",u:c.until}:{s:"check",u:""};};
+  const group=byK=>{const m={};Object.entries(byK||{}).forEach(([k,a])=>a.forEach(x=>{if(!x.n)return;const g=m[x.batch]||(m[x.batch]={id:x.batch,q:{},first:""});
+      g.q[k]=(g.q[k]||0)+x.n;if(isYMD(x.date)&&(!g.first||x.date<g.first))g.first=x.date;}));
+    return Object.values(m).map(g=>{const r=rows[g.id],s=stateOf(g.id),day=dayN(g.first);return Object.assign(g,{out:r?r.out:"",to:r?r.to:"",day,prio:day>=3,state:s.s,until:s.u});})
+      .sort((a,b)=>{const x=a.out||"9",y=b.out||"9";return x<y?-1:x>y?1:0;});};
+  const kitchen=group(P.kitchen),stores={};Object.keys(STORE_NAME).filter(s=>s!=="MULTI").forEach(st=>{stores[st]=group(P.stores[st]);});
+  const check=[];Object.values(rows).sort((a,b)=>a.out<b.out?-1:1).forEach(r=>{if(D<=r.to)return;
+    const k=(kitchen.find(g=>g.id===r.id)||{}).q||{},s={};let tot=sumQ(k);
+    Object.keys(stores).forEach(st=>{const q=(stores[st].find(g=>g.id===r.id)||{}).q;if(q&&sumQ(q)){s[st]=q;tot+=sumQ(q);}});
+    if(tot){const x=stateOf(r.id);check.push({id:r.id,out:r.out,to:r.to,state:x.s,until:x.u,kitchen:k,stores:s,total:tot});}});
+  return {kitchen,stores,check};}
 /* ---- 六、算额度(整季一道闸,唯一算法) ---- */
 /* ---------------- 额度:整季一道闸(唯一算法) ----------------
    已用 = 订单名下 + 现货名下;每一盒只记在一个名下、只算一次。
@@ -1177,7 +1291,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-019";
+const APP_BUILD="xc26-023";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1221,9 +1335,9 @@ function initData(){
     DB.ref(DB_ROOT+"/meta/tax").on("value",s=>{TAX=s.val();renderAll();});
     DB.ref(DB_ROOT+"/meta/aiKey").on("value",s=>{AIKEY=s.val()||"";renderAll();});
     DB.ref(DB_ROOT+"/walkin").on("value",s=>{WALKIN=s.val()||{};healWalkTakes();renderWalkin();renderCapMarks();});
-    DB.ref(DB_ROOT+"/prod/records").on("value",s=>{PRODRECS=s.val()||{};renderSum();renderPickup();renderCapMarks();});
+    DB.ref(DB_ROOT+"/prod/records").on("value",s=>{PRODRECS=s.val()||{};renderSum();renderPickup();renderCapMarks();renderStoreAge();});
     DB.ref(DB_ROOT+"/prod/walkplan").on("value",s=>{WPLAN=s.val()||{};renderSum();renderCapMarks();});
-    DB.ref(DB_ROOT+"/prod/batches").on("value",s=>{BAKES=s.val()||{};updBakeRoom();});
+    DB.ref(DB_ROOT+"/prod/batches").on("value",s=>{BAKES=s.val()||{};updBakeRoom();renderStoreAge();});
     DB.ref(DB_ROOT+"/prod/recv").on("value",s=>{RECV=s.val()||{};renderSum();renderPickup();renderCapMarks();});
     DB.ref(DB_ROOT+"/sqInbox").on("value",s=>{SQIN=s.val()||{};renderAll();}); // 所有登录都听:门店要看红标;提示带、列表、按钮只画给客服和 Owner
     DB.ref(DB_ROOT+"/meta/sqSync").on("value",s=>{SQSYNC=s.val();sqStaleTick();}); // 只换「同步停了」那一条,不整页重画
@@ -1448,7 +1562,7 @@ function bakeAsk(next,date,want,kind){ // 存之前问一声。next = 假如存�
     return `${p.n}:${outs.map(fmtMD).join("、")}${outs.length>1?"这几批合起来":"那批"}`+(kind==="edit"?`最多只接得下这张单 ${room} 盒,改完以后它要 ${w} 盒。`:`只能再接 ${room} 盒,${kind==="sched"?"这次要安排":"这张单要"} ${w} 盒。`);});
   const nx=rows.find(r=>r.out>last);
   const head="这一批的量接不下这张单。\n"+lines.join("\n")+"\n";
-  const tail=nx?`下一批 ${fmtMD(nx.out)}出,可以请客人改到 ${fmtMD(nx.out)}以后取,或者请 Owner 加量。`:"后面还没有排批,请 Owner 加批。";
+  const tail=nx?`下一批 ${fmtMD(nx.out)}出,可以请客人改到 ${fmtMD(nx.out)}或之后取,或者请 Owner 加量。`:"后面还没有排批,请 Owner 加批。";
   if(!(ROLE&&ROLE.type==="owner")){alert(head+tail);return false;}   // 客服、门店:存不了
   return confirm(head+`存了以后:${hits.map(h=>PRODUCTS.find(x=>x.k===h.k).n+"超 "+h.over+" 盒").join("、")}。\nOwner 确认仍要存?`);
 }
@@ -1815,6 +1929,12 @@ const ZHEN_P={
 "已调拨":"Transferred",
 "盒子额度不够":"Sales limit reached",
 "这批还能接:":"Left in this batch: ",
+"订单的盒和现货的盒都算在里面。哪一批、第几天是按先装先出推算的;标出来只是提醒,不挡着卖。":"Includes order boxes and walk-in stock. Batch and day are estimated (first packed, first out). Tags are reminders only; sales are not blocked.",
+"Owner 定了下架:请报损":"Owner pulled this batch. Record as Waste.",
+"不知道哪一批的":"Unknown batch",
+"等 Owner 检查":"Hold for Owner check",
+"优先卖":"Sell first",
+"店里现在的盒":"Boxes in Store Now",
 "门店不能再下;请找客服":"stores can't place more orders — please contact Customer Service",
 "存了以后":"After saving",
 "Owner/客服确认仍要下单":"Owner / Customer Service: place the order anyway",
@@ -2536,12 +2656,16 @@ const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 
   return " · "+(run?MON[ds[0][0]-1]+" "+ds[0][1]+"–"+ds[ds.length-1][1]:ds.map(v=>MON[v[0]-1]+" "+v[1]).join(", "))+" until "+m[2];
 };
 const ZHEN_S=[
+/* 门店现货页「店里现在的盒」(xc26-022) */
+[/(\d+\/\d+ 周[日一二三四五六])那批(?!只能再接|最多只接得下)/g,(m,d)=>_enBakeDay(d)+" batch"],   // 后面跟着「只能再接…」的是被挡住的那句提示,留给下面那一条整句翻(不然这里先把它拆了,英文里漏汉字)
+[/最早的是第 (\d+) 天/g,(m,n)=>"oldest: day "+n],
+[/Owner 定了继续卖到 (\d+\/\d+ 周[日一二三四五六])/g,(m,d)=>"Owner: OK to sell through "+_enBakeDay(d)],
 /* 一批的量卖满了就挡住(xc26-019):存不进时的那几句(英文主对话 12/9 审过) */
 [/这一批的量接不下这张单。/g,"This batch doesn't have enough left for this order."],
 [/(小盒|大盒):((?:\d+\/\d+ 周[日一二三四五六]、?)+)(那批|这几批合起来)(只能再接|最多只接得下这张单) (\d+) 盒,(这张单要|这次要安排|改完以后它要) (\d+) 盒。/g,(m,b,ds,many,how,r,what,w)=>{
   const ns=ds.split("、").map(_enBakeDay),one=ns.length===1,subj=one?`the ${ns[0]} batch`:`the ${ns.slice(0,-1).join(", ")} and ${ns[ns.length-1]} batches`,tot=one?"":" in total";
   return ZHEN_SQB[b][0]+": "+(how==="只能再接"?`${subj} ${one?"has":"have"} ${r} left${tot}; this ${what==="这次要安排"?"pickup":"order"} needs ${w}.`:`${subj} ${one?"has":"have"} room for ${r} on this order${tot}; this change needs ${w}.`);}],
-[/下一批 (\d+\/\d+ 周[日一二三四五六])出,可以请客人改到 \d+\/\d+ 周[日一二三四五六]以后取,或者请 Owner 加量。/g,(m,d)=>`Next batch is ready ${_enBakeDay(d)}. Offer pickup on or after that date, or ask the Owner to add more.`],
+[/下一批 (\d+\/\d+ 周[日一二三四五六])出,可以请客人改到 \d+\/\d+ 周[日一二三四五六]或之后取,或者请 Owner 加量。/g,(m,d)=>`Next batch is ready ${_enBakeDay(d)}. Offer pickup on or after that date, or ask the Owner to add more.`],
 [/后面还没有排批,请 Owner 加批。/g,"No later batch is scheduled yet. Ask the Owner to add one."],
 [/存了以后:((?:(?:小盒|大盒)超 \d+ 盒、?)+)。/g,(m,x)=>"After saving: "+x.split("、").map(t=>{const a=t.match(/(小盒|大盒)超 (\d+) 盒/);return ZHEN_SQB[a[1]][0]+" over by "+a[2];}).join(", ")+"."],
 [/Owner 确认仍要存\?/g,"Save anyway?"],
@@ -5040,8 +5164,22 @@ document.getElementById("wStore").addEventListener("click",e=>{
   renderWalkin();
 });
 document.getElementById("wDate").addEventListener("input",renderWalkin);
+/* ---------------- 门店现货页:店里现在的盒,哪批几盒、第几天(xc26-022;数 = 共用段 boxStatus,按先装先出推算)。只标,不挡着卖 ---------------- */
+function renderStoreAge(){
+  const el=document.getElementById("wAgeCard");if(!el)return;
+  const list=((boxStatus(BAKES).stores||{})[wStoreVal]||[]).filter(g=>sumQ(g.q));
+  if(!list.length){if(el.style.display!=="none"||el.innerHTML){el.style.display="none";el.innerHTML="";}return;}
+  el.style.display="";
+  el.innerHTML=`<div class="note" style="margin:0 0 6px"><b>店里现在的盒</b></div>`+list.map(g=>{
+    const tag=g.state==="pull"?`<span class="badge sa-red" data-f="state" data-v="pull">Owner 定了下架:请报损</span>`:g.state==="check"?`<span class="badge sa-red" data-f="state" data-v="check">等 Owner 检查</span>`
+      :(g.state==="keep"?`<span class="badge sa-ok" data-f="state" data-v="keep">Owner 定了继续卖到 ${fmtMD(g.until)}</span>`:"")+(g.prio?`<span class="badge sa-yel" data-f="prio" data-v="1">优先卖</span>`:"");
+    return `<div class="kv sa" data-age-batch="${esc(g.id)}" data-state="${g.state}" data-prio="${g.prio?1:0}" style="align-items:flex-start"><span><b>${g.out?fmtMD(g.out)+"那批":"不知道哪一批的"}</b><br><span class="z">${PRODUCTS.filter(p=>g.q[p.k]).map(p=>`<span data-f="n${p.size}" data-v="${g.q[p.k]}">${p.n} ${g.q[p.k]}</span>`).join(" · ")}${g.day?` · <span data-f="day" data-v="${g.day}">最早的是第 ${g.day} 天</span>`:""}</span></span><span class="sa-tags">${tag}</span></div>`;}).join("")
+    +`<p class="note" style="margin:8px 0 0">订单的盒和现货的盒都算在里面。哪一批、第几天是按先装先出推算的;标出来只是提醒,不挡着卖。</p>`;
+  if(typeof applyLang==="function")applyLang(el);
+}
 function renderWalkin(){
   if(!document.getElementById("wTable"))return;
+  renderStoreAge();
   const date=document.getElementById("wDate").value||todayStr();
   const c=walkinCalc(wStoreVal,date);
   document.getElementById("wTable").innerHTML=
