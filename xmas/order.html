@@ -36,6 +36,7 @@ header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;paddi
 @media(min-width:600px){.brand .t2-long{display:inline}.brand .t2-short{display:none}} /* 小字:放得下写全,手机上照稿子缩成 L'OTUS */
 @media(max-width:379px){.brand .t1{font-size:21px}.brand .t2{letter-spacing:1.5px}} /* 很窄的手机 + 门店身份(「Alderbridge 退出」很长):标题小一号,别被截 */
 @media(max-width:360px){html[data-lang=en] .brand .t1{font-size:20px}html[data-lang=en] .brand .t2{font-size:10px}html[data-lang=en] #pg-entry #fPay{font-size:13px;padding:0 6px}html[data-lang=en] #ePay{font-size:15px}} /* 360 及以下、英文界面:页头标题、页头小字、付款状态两个下拉的字缩 1 号(中文界面和别的宽度不动)。录单页那个下拉缩 1 号还截 4 像素,所以缩 2 号、左右留白 10→6 */
+#appBuildTag{letter-spacing:.5px} /* xc26-017:版本号那一段不跟着「L'OTUS」拉开字距,省出 20 来 px——门店身份 + 英文(「Alderbridge Log Out」最长)时版本号也看得全 */
 #langBtn{flex:none;width:auto;height:32px;padding:0 12px;border-radius:16px;border:none;background:#fff;color:var(--olive);font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
 #btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
 /* 剩余数:原来是两个环,现在是一行数字。元素、class、id、里面的字(「剩 N」「售罄」「超 N」)都没变 */
@@ -112,6 +113,7 @@ textarea{resize:vertical;min-height:54px}
 .btn:disabled{background:#B9B9A8;cursor:not-allowed}
 .btn.ghost{background:#fff;color:var(--olive);border:1.5px solid var(--olive)}
 .btn.small{width:auto;display:inline-block;padding:8px 14px;font-size:13px;letter-spacing:0}
+@media(max-width:599px){#ownerTools{flex-wrap:wrap}#ownerTools>.btn{flex:1 1 40%!important}} /* xc26-017:待收款页 Owner 的 5 个工具钮,手机上一排放不下(第 5 个伸出屏幕、整页能左右拖)→ 两个一排;600 以上放得下,还是一排 */
 .btn.warn{background:#fff;color:var(--danger);border:1.5px solid var(--danger)} /* 取消 / 作废 / 驳回 / 撤销:白底红框红字。实心红只给录单页的提交按钮 */
 .btn.bronze{background:var(--bronze)}
 
@@ -1076,7 +1078,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-016";
+const APP_BUILD="xc26-017";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
