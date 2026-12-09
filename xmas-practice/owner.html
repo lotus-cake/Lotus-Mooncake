@@ -234,7 +234,7 @@ table.sum .z{color:#C9C6B4}
   </div>
   <div class="card" id="batchRemainCard" style="display:none"></div>
   <div class="twrap"><table class="sum" id="sumTable"></table></div>
-  <p class="note"><b>每格 = 订单要送的盒数,不含现货。</b>只算有效订单;货已在店的、从现货拿的不再算。和上面交接卡的「应送 订单N盒」、前台汇总页是同一个算法;现货安排的盒数只写在交接卡上。当日日期永远排在最前(金色行),之后是未来日期,已过日期沉底。分批大单的未取余额不计入具体日期,单独显示在上方。「金额」= 这天取货的订单总额相加,不是台账的数。</p>
+  <p class="note"><b>每格 = 订单要送的盒数,分小盒 / 大盒写,不含现货。</b>只算有效订单;货已在店的、从现货拿的不再算。和上面交接卡的「应送 订单N盒」、前台汇总页是同一个算法;现货安排的盒数只写在交接卡上。当日日期永远排在最前(金色行),之后是未来日期,已过日期沉底。分批大单的未取余额不计入具体日期,单独显示在上方。「金额」= 这天取货的订单总额相加,不是台账的数。</p>
 </div>
 
 <!-- ============ 设置 ============ -->
@@ -823,7 +823,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-016";   // 三个页面用同一个号
+const APP_BUILD="xc26-017";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1155,16 +1155,24 @@ function renderSum(){
     .concat(all.filter(d=>d<today).reverse());
   const t=document.getElementById("sumTable");
   let h=`<tr><th>取货日</th><th>Cambie</th><th>Burnaby</th><th>Alderbridge</th><th>合计盒<br><span style="font-weight:400;font-size:11px">(订单,不含现货)</span></th><th>金额</th></tr>`;
-  let tC=0,tB=0,tA=0,tM=0;
+  // xc26-017:每格分产品写(小盒 / 大盒,叫法从 PRODUCTS 读)。数还是 planForStore(日期, 店).ord 那一份——它本来就按产品分着,以前是先加起来才写。
+  const addQ=(tt,q)=>{Object.entries(q||{}).forEach(([k,v])=>{if(+v)tt[k]=(tt[k]||0)+(+v);});return tt;};
+  const kinds=q=>{const known=PRODUCTS.reduce((s,p)=>s+(+q[p.k]||0),0),rest=sumQ(q)-known;   // 这一格里有哪几种盒 [叫法, 盒数];没有的那种不列
+    return PRODUCTS.filter(p=>+q[p.k]>0).map(p=>[p.n,+q[p.k]]).concat(rest>0?[["其它",rest]]:[]);};
+  const lab=nm=>`<span style="color:var(--muted);font-weight:400">${nm}</span>`;
+  const cell=q=>kinds(q).map(([nm,v])=>`<div>${lab(nm)} ${v}</div>`).join("");                    // 门店那一格:一种盒一行;两种都没有 = ""
+  const totCell=q=>{const ks=kinds(q);                                                             // 合计盒那一格:总数,下面一行小字分开写
+    return `<b>${sumQ(q)}</b>`+(ks.length?`<div style="font-size:11px;font-weight:400">${ks.map(([nm,v])=>`${lab(nm)} ${v}`).join(" · ")}</div>`:"");};
+  const T={};STS.forEach(st=>T[st]={});let tM=0;
   h+=dates.map(d=>{
-    const [c,b,a]=STS.map(st=>sumQ(planForStore(d,st).ord));
+    const qs=STS.map(st=>planForStore(d,st).ord),all=qs.reduce((tt,q)=>addQ(tt,q),{});
     const m=datedLive().filter(o=>o.pickupDate===d).reduce((s,o)=>s+(o.amount||0),0);
-    if(d!==today&&!(c+b+a)&&!m)return "";   // 这天没有要送的、也没有单:不占一行
-    tC+=c;tB+=b;tA+=a;tM+=m;
+    if(d!==today&&!sumQ(all)&&!m)return "";   // 这天没有要送的、也没有单:不占一行
+    STS.forEach((st,i)=>addQ(T[st],qs[i]));tM+=m;
     const cls=d===today?' class="today"':(d<today?' class="past"':"");
-    return `<tr${cls}><td>${d===today?"今天 ":""}${fmtMD(d)}</td><td>${z(c)}</td><td>${z(b)}</td><td>${z(a)}</td><td><b>${c+b+a}</b></td><td>${m?money(m):'<span class="z">·</span>'}</td></tr>`;
+    return `<tr${cls}><td>${d===today?"今天 ":""}${fmtMD(d)}</td>${qs.map(q=>`<td>${cell(q)||'<span class="z">·</span>'}</td>`).join("")}<td>${totCell(all)}</td><td>${m?money(m):'<span class="z">·</span>'}</td></tr>`;
   }).join("");
-  h+=`<tr class="tot"><td>合计</td><td>${tC}</td><td>${tB}</td><td>${tA}</td><td>${tC+tB+tA}</td><td>${money(tM)}</td></tr>`;
+  h+=`<tr class="tot"><td>合计</td>${STS.map(st=>`<td>${cell(T[st])||0}</td>`).join("")}<td>${totCell(STS.reduce((tt,st)=>addQ(tt,T[st]),{}))}</td><td>${money(tM)}</td></tr>`;
   t.innerHTML=h;
 }
 /* ---------------- Owner 待办 ---------------- */
