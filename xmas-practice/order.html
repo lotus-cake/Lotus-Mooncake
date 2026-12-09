@@ -35,6 +35,7 @@ header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;paddi
 .brand .t2-long{display:none}
 @media(min-width:600px){.brand .t2-long{display:inline}.brand .t2-short{display:none}} /* 小字:放得下写全,手机上照稿子缩成 L'OTUS */
 @media(max-width:379px){.brand .t1{font-size:21px}.brand .t2{letter-spacing:1.5px}} /* 很窄的手机 + 门店身份(「Alderbridge 退出」很长):标题小一号,别被截 */
+@media(max-width:360px){html[data-lang=en] .brand .t1{font-size:20px}html[data-lang=en] .brand .t2{font-size:10px}html[data-lang=en] #pg-entry #fPay{font-size:13px;padding:0 6px}html[data-lang=en] #ePay{font-size:15px}} /* 360 及以下、英文界面:页头标题、页头小字、付款状态两个下拉的字缩 1 号(中文界面和别的宽度不动)。录单页那个下拉缩 1 号还截 4 像素,所以缩 2 号、左右留白 10→6 */
 #langBtn{flex:none;width:auto;height:32px;padding:0 12px;border-radius:16px;border:none;background:#fff;color:var(--olive);font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
 #btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
 /* 剩余数:原来是两个环,现在是一行数字。元素、class、id、里面的字(「剩 N」「售罄」「超 N」)都没变 */
@@ -264,6 +265,13 @@ table.sum .z{color:#C9C6B4}
 .submit-bar .sb-amt{font-size:18px;line-height:1.4;font-weight:700;color:var(--head-num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .submit-bar .btn{flex:none;width:auto;height:50px;padding:0 26px;border-radius:25px;background:var(--danger);color:#fff;font-size:16px;letter-spacing:0}
 body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,免得挡住正在填的格子;键盘收回去就回来 */
+.sqbar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--olive);background:#EEF4F0;color:var(--olive);font-size:14px;font-weight:700;text-align:left;cursor:pointer;font-family:inherit}
+.sqbar.warn{border-color:#E5C9C9;background:#FCEBEB;color:var(--danger);cursor:default}
+.sqbar.quiet{border-style:dashed;border-color:var(--line);background:none;color:var(--muted);font-weight:500;font-size:12px;padding:6px 10px}
+.sqwarn{font-size:12px;color:var(--danger);font-weight:700;margin-top:3px;line-height:1.5}
+.sqsec{font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:700}
+.badge.sqred{background:var(--danger);color:#fff}
+.sqcard{cursor:default}
 .ai-banner{margin-top:10px;font-size:13px;line-height:1.7;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--champagne)}
 .ai-banner.err{border-color:#E5C9C9;color:var(--danger)}
 .ai-hl{background:#FBF3DF !important;border-color:var(--champagne) !important}
@@ -296,6 +304,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
 <!-- ============ 录单 ============ -->
 <div class="page on" id="pg-entry">
   <h2>新订单</h2>
+  <div class="ai-banner" id="sqFormBar" style="display:none;margin:0 0 10px;border-style:solid;border-color:var(--olive)"></div>
   <div class="card ai-card">
     <button class="btn ghost" id="btnOCR">识别手写订单 / 微信截图</button>
     <input type="file" id="ocrFile" accept="image/*" style="display:none">
@@ -415,6 +424,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
 <!-- ============ 订单 ============ -->
 <div class="page" id="pg-orders">
   <h2>订单查询</h2>
+  <div id="sqBox" style="display:none"><div class="sqbar warn" id="sqStale" style="display:none"></div><div id="sqBody"></div></div>
   <div class="filters" style="display:block">
     <input type="text" id="qText" placeholder="搜姓名 / 电话 / 订单号" style="width:100%;box-sizing:border-box">
     <div style="display:flex;align-items:flex-end;gap:8px;margin-top:8px">
@@ -744,6 +754,31 @@ function calcDetail(qty,channel,noTax){ // 各种付款方式同价,算价不看
           tM:TM, tS:TS, boxM:TM, boxS:TS};
 }
 function calcAmount(qty,channel,noTax){ return calcDetail(qty,channel,noTax).amt; }
+function giftForPaid(paid){ // 客人付的是全价、送的还没加进数量的单(Square Online 进单,定案 12/8):按付了钱的盒数,该加送什么
+  //   甲 = 各算各的:大盒付够档送大盒,小盒付够档送小盒
+  //   乙 = 合起来算:大盒 + 小盒付的总盒数够档;只有一种盒就送这一种;两种都有送小盒
+  //   两种都算,送出去的值钱的用哪种,一样用甲。档位读 PRICES.promos;够不够档看的是付了钱的盒数(不含送的),只取够得着的最高一档
+  //   和上面 calcDetail 的甲 / 乙是一家:把这里的 qty 交给 calcDetail,算出来的应收正好是付了钱的那些盒的价钱
+  //   返回:qty = 该录的数量(付的 + 送的);freeM / freeS = 送几盒大盒 / 小盒;way = 用的哪种("甲" / "乙";没够档 = "");
+  //         tierM / tierS = 用甲时各自够上的那一档;tierAll = 用乙时够上的那一档;paidM / paidS = 付了钱的大盒 / 小盒数
+  const q={},first={},got={};let pM=0,pS=0;
+  PRODUCTS.forEach(p=>{
+    if(!first[p.size])first[p.size]=p.k;
+    const v=Math.max(0,Math.floor(+((paid||{})[p.k])||0)); if(!v)return;
+    q[p.k]=v; if(!got[p.size])got[p.size]=p.k;
+    if(p.size==="M")pM+=v; else if(p.size==="S")pS+=v;
+  });
+  const tier=n=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy){if(!tt||t.buy>tt.buy)tt=t;}});return tt;};
+  const tM=tier(pM),tS=tier(pS),tA=tier(pM+pS);
+  const aM=tM?tM.free:0,aS=tS?tS.free:0;                 // 甲
+  const bM=(tA&&!pS)?tA.free:0,bS=(tA&&pS)?tA.free:0;    // 乙
+  const val=(m,s)=>m*(PRICES.M||0)+s*(PRICES.S||0);
+  const useB=val(bM,bS)>val(aM,aS)+1e-9;
+  const fM=useB?bM:aM,fS=useB?bS:aS;
+  const add=(z,n)=>{const k=got[z]||first[z];if(n>0&&k)q[k]=(q[k]||0)+n;};
+  add("M",fM);add("S",fS);
+  return {qty:q,freeM:fM,freeS:fS,way:(fM+fS)>0?(useB?"乙":"甲"):"",tierM:useB?null:tM,tierS:useB?null:tS,tierAll:useB?tA:null,paidM:pM,paidS:pS};
+}
 function walkinUnit(pk){
   const p=PRODUCTS.find(x=>x.k===pk)||{};
   return PRICES[p.size==="M"?"M":"S"];
@@ -930,6 +965,7 @@ const LEGACY_PM = m=>m&&!PAY_METHODS.includes(m); // 这个付款方式是不是
 /* ====== 共用段 结束 ====== */
 // 共用段要读的全局变量(名字和共用段开头写的一样;库里的监听在 initData 里往这些变量里放)
 let ORDERS={}, WALKIN={}, WPLAN={}, PRODRECS={}, RECV={}, LEDGER={};
+let SQIN={}, SQSYNC=null, SQ_OFF=0; // Square Online 进单:sqInbox 整格、meta/sqSync、这台设备的钟和库的钟差多少毫秒
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 function applyDates(){ // 把设置里的日期填到页面上写着日期的地方
   const set=(id,f)=>{const e=document.getElementById(id);if(e)f(e);};
@@ -1013,7 +1049,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-014";
+const APP_BUILD="xc26-015";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1060,6 +1096,10 @@ function initData(){
     DB.ref(DB_ROOT+"/prod/records").on("value",s=>{PRODRECS=s.val()||{};renderSum();renderPickup();renderCapMarks();});
     DB.ref(DB_ROOT+"/prod/walkplan").on("value",s=>{WPLAN=s.val()||{};renderSum();renderCapMarks();});
     DB.ref(DB_ROOT+"/prod/recv").on("value",s=>{RECV=s.val()||{};renderSum();renderPickup();renderCapMarks();});
+    DB.ref(DB_ROOT+"/sqInbox").on("value",s=>{SQIN=s.val()||{};renderAll();}); // 所有登录都听:门店要看红标;提示带、列表、按钮只画给客服和 Owner
+    DB.ref(DB_ROOT+"/meta/sqSync").on("value",s=>{SQSYNC=s.val();sqStaleTick();}); // 只换「同步停了」那一条,不整页重画
+    DB.ref(".info/serverTimeOffset").on("value",s=>{const v=s.val();SQ_OFF=(typeof v==="number")?v:0;});
+    setInterval(sqStaleTick,60000);
     DB.ref(".info/connected").on("value",s=>{document.getElementById("connBar").style.display=s.val()===false?"block":"none";});
   }else{
     document.getElementById("demoBand").style.display="block";document.body.classList.add("has-band");
@@ -1081,14 +1121,14 @@ function initData(){
     setTimeout(()=>{renderAll();renderWalkin();},0);
   }
 }
-function nextOrderNo(cb){
-  if(DB&&!AUTHED){toast("云端还没连上(看右上角红色状态)。多等两秒重试;一直红请检查 Firebase 的 Anonymous 匿名登录是否已启用");return;}
+function nextOrderNo(cb,onErr){
+  if(DB&&!AUTHED){toast("云端还没连上(看右上角红色状态)。多等两秒重试;一直红请检查 Firebase 的 Anonymous 匿名登录是否已启用");onErr&&onErr();return;}
   if(DB){ DB.ref(DB_ROOT+"/meta/counter").transaction(c=>(c||0)+1,(err,ok,snap)=>{
-    if(err||!ok){toast("生成订单号失败:"+(err&&err.message?err.message:"写入被拒绝")+" — 若提示 permission,通常是匿名登录未启用");return;} cb(SEASON.orderPrefix+pad(snap.val())); }); }
+    if(err||!ok){toast("生成订单号失败:"+(err&&err.message?err.message:"写入被拒绝")+" — 若提示 permission,通常是匿名登录未启用");onErr&&onErr();return;} cb(SEASON.orderPrefix+pad(snap.val())); }); }
   else { const n=Object.keys(ORDERS).length+1; cb(SEASON.orderPrefix+pad(n)); }
 }
-function saveOrder(o,cb){
-  if(DB) DB.ref(DB_ROOT+"/orders/"+o.no).set(o,err=>{if(err)toast("保存失败:"+err.message);else cb&&cb();});
+function saveOrder(o,cb,onErr){
+  if(DB) DB.ref(DB_ROOT+"/orders/"+o.no).set(o,err=>{if(err){toast("保存失败:"+err.message);onErr&&onErr(err);}else cb&&cb();});
   else { ORDERS[o.no]=o; renderAll(); cb&&cb(); }
 }
 function adjustMotherQty(momNo,delta,cb){
@@ -1412,7 +1452,7 @@ document.addEventListener("click",e=>{
 });
 
 /* ---------------- 中/EN 显示层(数据不变,仅显示翻译) ---------------- */
-let LANG=localStorage.getItem("xcLang")||"zh";
+let LANG=localStorage.getItem("xcLang")||"zh";document.documentElement.setAttribute("data-lang",LANG);
 const ZHEN={
 "录单":"New Order","订单":"Orders","分批":"Bulk","门店":"Store","待收款":"Balance Due","汇总":"Summary",
 "当日取货":"Today's Pickups","现货销售":"Walk-in Sales","退出":"Log Out",
@@ -1446,10 +1486,10 @@ const ZHEN={
 "安排取货":"Schedule Pickup","现货取走":"Fulfill from Stock","取货人姓名":"Pickup Person","取货人电话":"Pickup Person's Phone","核销安排":"Complete Scheduled Pickup",
 "记交接":"Log Handover","补交接":"Log Additional Handover","等门店点收":"Awaiting Store Receiving","待交接":"To Hand Over","已交接":"Handed Over",
 "按产品(厨房)":"By Product (Kitchen)","按门店(装车)":"By Store (Loading)","产品配送汇总":"Product Delivery Summary","门店装车单":"Store Loading Sheets","本店合计":"Store Total","回到今天":"Back to Today",
-"门店当前现货":"Current Walk-in Stock","暂无现货":"No walk-in stock","分批大单待取余额":"Bulk Orders — Boxes Remaining",
+"门店当前现货":"Current Walk-in Stock","暂无现货":"No walk-in stock","分批大单待取余额":"Bulk Orders — Remaining",
 "付款随母单":"Paid on Parent Order","子单":"Sub-order","已拆分":"Split",
 "小盒":"Small box","大盒":"Large box","客人信息":"Customer","取货安排":"Pickup","选择礼盒":"Gift Boxes","付款":"Payment","识别手写订单 / 微信截图":"Scan Handwritten Order / Screenshot","售":"sold","售罄":"Sold Out",
-"识别中…":"Scanning…","当场已退现金":"Cash Refunded In Store","转 Owner 备现金":"Send to Owner (cash needed)","已确认退款(终端/平台已原路退)":"Refunded to Original Payment Method","推送客服协助退款":"Send to Customer Service for Refund","尾款安排":"Balance Payment","取货时付":"Pay at Pickup","客服跟进":"Customer Service Follow-up","撤销已取":"Undo Pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"This order has been picked up and is locked. Contact Customer Service to make changes","收起家族,只看命中的子单 ↑":"Collapse order group ↑","保存中…":"Saving…","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out. Check your connection (the status dot must be green) and try again","识别完成,请核对":"Scan complete — please review","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (highlighted in gold). Review every field before saving.",
+"识别中…":"Scanning…","当场已退现金":"Cash Refunded In Store","转 Owner 备现金":"Send to Owner (cash needed)","已确认退款(终端/平台已原路退)":"Refunded to Original Payment Method","推送客服协助退款":"Send to Customer Service for Refund","尾款安排":"Balance Payment","取货时付":"Pay at Pickup","客服跟进":"CS Follow-up","撤销已取":"Undo Pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"This order has been picked up and is locked. Contact Customer Service to make changes","收起家族,只看命中的子单 ↑":"Collapse order group ↑","保存中…":"Saving…","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out. Check your connection (the status dot must be green) and try again","识别完成,请核对":"Scan complete — please review","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (highlighted in gold). Review every field before saving.",
 "这张单是手动价，减盒 / 换盒型请找 Owner 改":"Custom-price order: ask the Owner to remove boxes or change box sizes"
 };
 const ZHEN_RX=[
@@ -1473,6 +1513,11 @@ const ZHEN_RX=[
 [/^超 (\d+)$/, "over by $1"]
 ];
 const ZHEN_P={
+"Square 改了取货时间":"Pickup time changed on Square","Square 已取消":"Cancelled on Square","Square 已退":"Refunded on Square",
+"照 Square 改":"Apply Square Time","不修改":"Keep Current Time","照 Square 取消":"Cancel to Match Square","不取消":"Keep Order",
+"取消的已付订单自动进入;":"Cancelled orders that were paid appear here automatically; ",
+"全店待取余额":"All Stores Remaining",
+"额度明细(Owner)":"Limit Details",
 "圣诞曲奇礼盒":"Xmas Cookies",
 "连接中…":"Connecting…",
 "退出登录":"Log Out",
@@ -1500,7 +1545,7 @@ const ZHEN_P={
 "其它付款方式说明":"Other Payment Method (please specify)",
 "请填写具体付款方式":"Enter the payment method",
 "渠道":"Channel",
-"员工名称 *(渠道=员工时":"Staff Name * (when the channel is Staff",
+"员工名称 *(渠道=员工时":"Staff Member * (for Staff orders",
 "哪位员工的单":"Which staff member's order",
 "渠道门店":"Channel Store",
 "微信账号 *(渠道=微信时":"WeChat Account * (when the channel is WeChat",
@@ -1535,7 +1580,7 @@ const ZHEN_P={
 "补正促销价(Owner":"Correct Promotion Price (Owner",
 "今日操作记录(Owner":"Today's Activity Log (Owner",
 "额度明细(Owner":"Sales Limit Details (Owner",
-"按取货日期排序;取货":"Sorted by pickup date. Orders unpaid by",
+"按取货日期排序;取货":"Sorted by pickup date. Orders unpaid by ",
 "前一天":"the day before",
 "未收到款自动标红":"pickup are highlighted in red",
 "门店配送汇总":"Store Delivery Summary",
@@ -1657,7 +1702,7 @@ const ZHEN_P={
 "需要先收款":"Payment Required First",
 "当前付款状态":"Current payment status",
 "返回,先收款":"Back — Collect Payment First",
-"部分付请选择尾款安排:取货时付 / 客服跟进":"For Partially Paid, choose how the balance will be paid: Pay at Pickup / Customer Service Follow-up",
+"部分付请选择尾款安排:取货时付 / 客服跟进":"For Partially Paid, choose how the balance will be paid: Pay at Pickup / CS Follow-up",
 "渠道是微信,必须选择 Wx 1 / Wx 2 / Wx":"For the WeChat channel, select Wx 1 / Wx 2 / Wx",
 "请填客人姓名":"Enter the customer's name",
 "请选取货门店":"Select a pickup location",
@@ -1745,7 +1790,7 @@ const ZHEN_P={
 "Owner 解锁重结(留痕":"Owner: Unlock & Close Again (logged",
 "如需更正:请 Owner 解锁重结,或明日记调整分录":"To make a correction, ask the Owner to unlock and close again, or record an adjustment tomorrow",
 "现金对平":"Cash matches",
-"差额":"Difference",
+"差额":"Over/Short",
 "点错/漏记/多找":"miscount / missed entry / wrong change",
 "请填实点现金(没有现金填":"Enter the cash counted (if there was no cash, enter",
 "已日结并锁定":"Day closed and locked",
@@ -1824,7 +1869,7 @@ const ZHEN_P={
 "取货并收差额":"Collect Balance & Mark as Picked Up",
 "收清差额":"Collect Balance",
 "各种付款方式同价;选「现金」时金额就近取整到 5 分":"The price is the same for every payment method. For cash, the amount is rounded to the nearest 5 cents",
-"也可手动改":"you can also change it",
+"也可手动改":"you can change it",
 "实收差额":"Amount Collected",
 "只收":"Only collected",
 "还欠":"still owing",
@@ -1888,7 +1933,7 @@ const ZHEN_P={
 "临近取货未付":"Unpaid, pickup coming up",
 "优先催付":"follow up on payment first",
 "没有待退款 🎉":"No pending refunds 🎉",
-"催收记录":"Payment Follow-up Log",
+"催收记录":"Follow-up Log",
 "没有等待付款的订单 🎉":"No orders awaiting payment 🎉",
 "现金请收":"For cash, collect",
 "就近取整到 5 分":"rounded to the nearest 5 cents",
@@ -2045,7 +2090,7 @@ const ZHEN_P={
 "安排取货(拆新子单":"Schedule Pickup (split off a new sub-order",
 "这一页只列分批大单和拆过子单的单；普通单有":"This page lists only bulk orders and orders with sub-orders. Regular orders matching:",
 "张对得上，请到『订单』页搜":"- search on the Orders tab",
-"待取余额":"boxes remaining",
+"待取余额":"Remaining",
 "暂无进行中的家族订单":"No order groups in progress",
 "暂无":"None",
 "应送 订单":"To deliver: orders",
@@ -2167,21 +2212,21 @@ const ZHEN_P={
 "家族总额(母单+子单合计;Owner 可手动改价,点「按价目自动算」按全家数量重算":"Order group total (parent order + sub-orders; the Owner can override the price; tap \"Use Standard Price\" to recalculate for the whole group",
 "家族总额(按全家数量自动计算,改数量会触发补收/退款":"Order group total (calculated automatically for the whole group; changing the quantity creates a balance due or a refund",
 "按价目自动算":"Use Standard Price",
-"改价需 Owner":"Only the Owner can override the price",
+"改价需 Owner":"Owner only",
 "付款记录(已锁定":"Payment records (locked",
 "已截单(客服/Owner 可加":"Ordering closed (Customer Service / Owner can still add",
 "此单是手动定价,不按价目重算:新总额 = 原总额":"Custom-price order, not recalculated at standard price: new total = original total",
 "加的盒单独的价":"the price of the added boxes on their own",
-"此单是手动定价,不按价目重算:差额 = 加的盒单独的价":"Custom-price order, not recalculated at standard price: difference = the price of the added boxes on their own",
+"此单是手动定价,不按价目重算:差额 = 加的盒单独的价":"Custom-price order, not recalculated at standard price: balance = the price of the added boxes on their own",
 "总额是这一次手改的":"The total was overridden in this edit",
-"总额是这一次手改的:差额 = 手改的总额 − 原总额":"The total was overridden in this edit: difference = new total − original total",
-"差额按整张单重新算":"The difference is recalculated for the whole order",
+"总额是这一次手改的:差额 = 手改的总额 − 原总额":"The total was overridden in this edit: balance = new total − original total",
+"差额按整张单重新算":"The balance is recalculated for the whole order",
 "这张单有一笔应退":"This order has a refund due of",
-"还没办,这次撤掉;差额对着已经收到的钱算:新总额":"that hasn't been processed yet — it is withdrawn now. The difference is calculated against the amount already paid: new total",
+"还没办,这次撤掉;差额对着已经收到的钱算:新总额":"that hasn't been processed yet — it is withdrawn now. The balance is calculated against the amount already paid: new total",
 "− 已收":"− amount paid",
 "− 原总额":"− original total",
 "此单为手动定价,不按价目重算":"custom-price order, not recalculated at standard price",
-"收款并完成取货":"Collect Payment & Mark as Picked Up",
+"收款并完成取货":"Collect & Mark Picked Up",
 "确认收清":"Confirm Payment",
 "暂不收款,仅标记已取(差额保留":"Don't collect now; only mark as picked up (balance stays due",
 "该订单已付款,取消后将自动生成待退款记录":"This order has been paid. Cancelling it will create a pending refund automatically",
@@ -2219,7 +2264,7 @@ const ZHEN_P={
 "爽约":"No-show",
 "上次":"last",
 "总数":"Total",
-"账平":"balanced",
+"账平":"Balanced",
 "✗ 请核对":"✗ please check",
 "全店":"All stores",
 "先发":"First delivery",
@@ -2275,7 +2320,117 @@ const _CJK=/[一-鿿]/;
 const _WK={"日":"Sun","一":"Mon","二":"Tue","三":"Wed","四":"Thu","五":"Fri","六":"Sat"};
 const _bx=n=>n+(+n===1?" box":" boxes");
 const _sz=z=>z==="小盒"?"small":"large";
+const ZHEN_SQ={ // Square 进单这一块:整句对整句(一个格子里的字整个等于左边才换,不会碰到页面别处)。主对话 12/8 审定,见 docs/英文叫法_Square进单_主对话审_2026-12-08.json;照放,不改词
+"录入":"Enter Order","不录":"Skip","就是这张":"Link to This Order","恢复":"Restore","看这张订单":"View Order","已处理":"Handled",
+"没录入,不能录":"Not entered; can't be entered",
+"同一张 Square 单录了两次":"Same Square order entered twice",
+"来自 Square 单":"From Square Order",
+"不录的不删,挪到列表下面「已处理」,可以恢复。":"Skipped orders are not deleted. They move to \"Handled\" below the list and can be restored.",
+"不录的原因 *":"Reason for Skipping *",
+"例:客人已在微信下过同一单":"e.g. customer already placed this order on WeChat",
+"确认不录":"Confirm Skip",
+"放下这张(不保存)":"Exit Without Saving",
+"付款、渠道、Square 单号是 Square 上的,不用改;核对后填操作人保存。":"Payment, channel and Square order # come from Square and can't be changed. Check the details, enter Performed By, and save.",
+"这一条 Square 单不在了":"This Square order is no longer in the list",
+"这一条已经点了「不录」;要录请先在「已处理」里恢复":"This order was skipped. To enter it, restore it from \"Handled\" first.",
+"Square 上这张单已取消,不能录":"This order was cancelled on Square and can't be entered",
+"没存上,请再试一次":"Not saved. Please try again.",
+"已恢复,可以录了":"Restored — ready to enter",
+"请写不录的原因":"Enter the reason for skipping",
+"已记为不录":"Marked as skipped",
+"这张订单对不上了,请重新看一下列表":"This order no longer matches. Please check the list again.",
+"⚠ 日期不在取货期":"⚠ Pickup date outside the pickup period",
+"⚠ 送货单":"⚠ Delivery order",
+"⚠ 没有门店":"⚠ No pickup location",
+"⚠ 钟点不在取货时间":"⚠ Pickup time outside store pickup hours",
+"找不到这张订单":"order not found",
+"订单在 App 里已取消":"order already cancelled in the app",
+"订单已取货":"order already picked up",
+"分批大单,要改请用「修改订单」":"bulk order — use Edit Order to change it",
+"拆过子单,不知道该改哪一张,要改请用「修改订单」":"order was split — use Edit Order on the right sub-order",
+"原定今天取货,货怎么处理要人定,请用「修改订单」改":"originally due today — what happens to the boxes needs a decision; use Edit Order",
+"新日期不在取货期":"new date is outside the pickup period",
+"新钟点不在这家店的取货时间":"new time is outside this store's pickup hours",
+"分批大单,要取消请逐张用「取消订单」":"bulk order — cancel each pickup with Cancel Order",
+"拆过子单,要取消请先逐张取消子单":"order was split — cancel each sub-order first",
+"Square 上退了一部分、没取消。App 不会自己改盒数:要减盒请先用「修改订单」改好,再点右边的按钮":"Partially refunded on Square (not cancelled). The app won't change the box count. To remove boxes, use Edit Order first, then tap Mark as Handled.",
+"只改这张订单的取货日期和钟点;保存走的是「修改订单」那一套,别的都不动。":"Only this order's pickup date and time will change. It's saved the same way as Edit Order; nothing else changes.",
+"这张单的取货时间保持":"Keep this order's pickup time at",
+",不跟着 Square 改?":" and ignore the change on Square?",
+"确认不修改":"Confirm Keep Current Time",
+"订单不变,改动记录里留一行。订单上「Square 已取消」的红标、门店点「已取」前的确认都不会消,直到 App 里取消这张单。":"The order is not changed; a note is added to its history. The \"Cancelled on Square\" tag and the store's confirmation before marking Picked Up stay until the order is cancelled in the app.",
+"确认不取消":"Confirm Keep Order",
+",这张单已经处理好了?":" was refunded on Square. Mark this order as handled?",
+"App 不会自己改盒数、不会自己记退款。要减盒,请先用「修改订单」改好再点确认。点过以后门店那边不再提,订单详情里留一行灰色小字。":"The app won't change the box count or record a refund. To remove boxes, use Edit Order first, then confirm. After this the store is no longer alerted; a grey note stays in the order details.",
+"确认已处理":"Confirm Handled",
+"这一条已经办过了":"This item has already been handled",
+"Square 上又变了,请重新看":"Square changed again. Please review.",
+"这张单不能照着改,请用「修改订单」":"This order can't be changed here. Use Edit Order.",
+"Square 上没有退款记录。":"No refund on Square.",                                                             // 表里没有这一句(没收过钱的单才会出),照 89 那句的前半
+"这张单在 Square 上已取消,App 里保留有效?":"This order was cancelled on Square. Keep it active in the app?"       // 表里没有这一句(Square 上没退款时),照 90 那句去掉括号
+};
+const ZHEN_SQB={"大盒":["Large box","large box","large boxes"],"小盒":["Small box","small box","small boxes"]};
 const ZHEN_S=[
+[/^(\s*)([\s\S]*?)(\s*)$/,(m,a,t,b)=>ZHEN_SQ[t]!==undefined?a+ZHEN_SQ[t]+b:m],
+[/^Square Online 新单 (\d+)$/,"New Square Online Orders ($1)"],
+[/^Square Online 单 · 已处理 (\d+)$/,"Square Online Orders · Handled ($1)"],
+[/^Square 上改期 \/ 取消 \/ 退款 · 待办 (\d+)$/,"Square Updates · Action Needed ($1)"],
+[/^Square 同步停了 · 上次成功 /,"Square sync stopped · last synced "],
+[/\(Square 实收 (\$\d+(?:\.\d+)?)\)/g,"(Paid on Square $1)"],
+[/(大盒|小盒)买满 (\d+) 盒,送 (\d+) 盒(大盒|小盒)/g,(m,a,b,c,d)=>`${ZHEN_SQB[a][0]}: buy ${b}, get ${c} ${ZHEN_SQB[d][+c>1?2:1]} free`],
+[/买满 (\d+) 盒,送 (\d+) 盒(大盒|小盒)/g,(m,b,c,d)=>`Buy ${b}, get ${c} ${ZHEN_SQB[d][+c>1?2:1]} free`],
+[/ → 录 /g," → enter "],
+[/\(数量已加好\)/g," (already added to the quantity)"],
+[/^⚠ 同单还有别的商品:(.*)\(提醒门店一起交\)$/,"⚠ Also on this Square order: $1 (hand over together)"],
+[/^⚠ 按价目应收 (\$\d+(?:\.\d+)?),Square 实收 (\$\d+(?:\.\d+)?)\(以 Square 实收为准\)$/,"⚠ Standard price total $1; paid on Square $2 (the Square amount is recorded)"],
+[/^这个 Square 单号已在订单 (\S+)$/,"Square order # already on order $1"],
+[/别人正在录\((.*?)\)/g,"Being entered by someone else ($1)"],
+[/^不录:/,"Skipped: "],
+[/^不录这张 Square 单:(\S*?)\((.*)\)$/,"Skip Square Order: $1 ($2)"],
+[/^就是这张:Square 单 (\S+) = 订单 (\S+?)\((.*)\)$/,"Link Order: Square $1 → $2 ($3)"],
+[/^正在录 Square 单 (\S*)$/,"Entering Square Order $1"],
+[/^Square 实收 (\$\d+(?:\.\d+)?),按价目算 (\$\d+(?:\.\d+)?);存的是 Square 实收$/,"Paid on Square $1; standard price total $2. The Square amount is recorded."],
+[/\(Square 实收;按价目 (\$\d+(?:\.\d+)?)\)/g,"(paid on Square; standard price $1)"],
+[/^这一条已经录成 (\S+?)(\(.*\))?,不用再录$/,(m,a,b)=>`This order was already entered as ${a}${b?" "+b:""} — no need to enter it again`],
+[/^没存上:/,"Not saved: "],
+[/^(\S+) 已连到 Square 单 (\S+)$/,"$1 linked to Square order $2"],
+[/^Square 上这张单已取消 \/ 已退款 (\$\d+(?:\.\d+)?),确认仍要交货吗\?$/,"This order was cancelled and refunded $1 on Square. Hand over the boxes anyway?"],
+[/^Square 上这张单已取消,确认仍要交货吗\?$/,"This order was cancelled on Square. Hand over the boxes anyway?"],
+[/^Square 上这张单已退款 (\$\d+(?:\.\d+)?),确认仍要交货吗\?$/,"This order was refunded $1 on Square. Hand over the boxes anyway?"],
+[/^Square 列表画不出来\(截图给开发\):/,"The Square list could not be displayed (send a screenshot to the developer): "],
+[/^订单 (\S+) 现在的取货时间:(.+?)(。)?$/,(m,a,b,c)=>`Order ${a} current pickup time: ${b}${c?". ":""}`],
+[/^(不能照改|不能照着取消):(.*)$/,(m,h,w)=>(h==="不能照改"?"Can't apply: ":"Can't cancel to match: ")+(ZHEN_SQ[w]||w)],
+[/^这张单在 Square 上已取消,订单 (\S+) 在 App 里还是有效(。)?$/,(m,a,c)=>`Cancelled on Square, but order ${a} is still active in the app${c?". ":""}`],
+[/^Square 上:(.+?)。订单不变,改动记录里留一行。$/,"On Square: $1. The order is not changed; a note is added to its history."],
+[/^\s*这张单在 Square 上已取消\(Square 单 (\S*)\)。App 里已收 $/,"Cancelled on Square (Square order $1). Amount paid in app "],
+[/^Square 已退的 (\$\d+(?:\.\d+)?) 直接记成已退\(方式「Square 已退」\);还差的 (\$\d+(?:\.\d+)?) 挂应退、归客服。$/,"The $1 refunded on Square is recorded as refunded (method \"Refunded on Square\"); the remaining $2 goes to CS as a pending refund."],
+[/^Square 已退的 (\$\d+(?:\.\d+)?) 直接记成已退\(方式「Square 已退」\)。$/,"The $1 refunded on Square is recorded as refunded (method \"Refunded on Square\")."],
+[/^Square 上没有退款记录;已收的 (\$\d+(?:\.\d+)?) 挂应退、归客服。$/,"No refund on Square; the $1 paid goes to CS as a pending refund."],
+[/^这张单在 Square 上已取消\(Square 已退 $/,"This order was cancelled on Square ("],
+[/^\),App 里保留有效\?$/," refunded). Keep it active in the app?"],
+[/^已处理:(\S+?)\((.*)\)$/,"Mark as Handled: $1 ($2)"],
+[/^这张单的取货时间保持 (.+?),不跟着 Square 改\?$/,"Keep this order's pickup time at $1 and ignore the change on Square?"],   // 这四句在页面上中间有加粗、是分成几段翻的(上面的小表和句式);整句进来(比如交给 TT)也给同一句
+[/^这张单在 Square 上已取消\(Square 单 (\S*)\)。App 里已收 (\$\d+(?:\.\d+)?) · Square 已退 (\$\d+(?:\.\d+)?)$/,"Cancelled on Square (Square order $1). Amount paid in app $2 · Refunded on Square $3"],
+[/^这张单在 Square 上已取消\(Square 已退 (\$\d+(?:\.\d+)?)\),App 里保留有效\?$/,"This order was cancelled on Square ($1 refunded). Keep it active in the app?"],
+[/^Square 已退款 (\$\d+(?:\.\d+)?),这张单已经处理好了\?$/,"$1 was refunded on Square. Mark this order as handled?"],
+[/^取货时间 (\d[^→]*→.*)$/,"Pickup time $1"],
+[/^Square 已退款 $/,""],
+[/^(\S+) 取货时间不变,已记下$/,"$1 pickup time kept"],
+[/^(\S+) 保留有效,已记下$/,"$1 kept active"],
+[/^(\S+) 已记下$/,"$1 marked as handled"],
+[/^(\S+) 已取消,Square 已退 (\$\d+(?:\.\d+)?) 已记,(\$\d+(?:\.\d+)?) 归客服退$/,"$1 cancelled; $2 refunded on Square recorded; $3 to be refunded by CS"],
+[/^(\S+) 已取消,Square 已退 (\$\d+(?:\.\d+)?) 已记$/,"$1 cancelled; $2 refunded on Square recorded"],        // 下面这几条表里没有:102 那一句的别的拼法(只有已退 / 只有归客服 / 前面带着货的去向)
+[/^(\S+) 已取消,(\$\d+(?:\.\d+)?) 归客服退$/,"$1 cancelled; $2 to be refunded by CS"],
+[/Square 已退 (\$\d+(?:\.\d+)?) 已记/g,"$1 refunded on Square recorded"],
+[/,(\$\d+(?:\.\d+)?) 归客服退/g,"; $1 to be refunded by CS"],
+[/(\$\d+(?:\.\d+)?) 归客服退/g,"$1 to be refunded by CS"],
+[/Square 实收 (\$\d+(?:\.\d+)?)/g,"Paid on Square $1"],                                                          // 表里没有:录单页顶上那一条里「名字 · 盒数 · Square 实收 $X」,照 11 那一句的叫法
+[/Square 已退款 (\$[\d.,]+)/g,"Refunded $1 on Square"],
+[/待收:差额 (?=\$)/g,"Balance Due: "],
+[/\(已取(\d+)·待取(\d+)\)/g,"(picked up $1 · awaiting pickup $2)"],
+[/计划 (\d+)\(订单(\d+)\+现货(\d+)\)/g,"Plan $1 (orders $2 + stock $3)"],
+[/^(\S+) 改回未取$/g,"$1 marked as not picked up"],
+[/,也可手动改/g,"; you can change it"],
 [/小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\)/g,"small + large boxes counted together, buy $1 get $2 ($3 small free)"],
 [/小盒\+大盒合起来算 买(\d+)送(\d+),免(\d+)盒小盒/g,"small + large counted together: buy $1 get $2, $3 small free"],
 [/(小盒|大盒):买(\d+)送(\d+)\(免(\d+)盒\)/g,(m,z,a,b,c)=>(z==="小盒"?"Small box":"Large box")+": buy "+a+" get "+b+" ("+c+" free)"],
@@ -2285,7 +2440,7 @@ const ZHEN_S=[
 [/再加 (\d+) 盒(小盒|大盒):多免 (\$[\d.,]+),应收 /g,(m,n,z,k)=>"Add "+n+" more "+_sz(z)+" box(es): save "+k+" more, total "],
 [/再加 (\d+) 盒(小盒|大盒)即满「买(\d+)送(\d+)」:共(\d+)盒只收(\d+)盒钱/g,(m,n,z,a,b,t,p)=>"Add "+n+" more "+_sz(z)+" box(es) to reach \"buy "+a+" get "+b+"\": "+t+" boxes for the price of "+p],
 [/由 (\d+)盒 增至 (\d+)盒\(加 (\d+)盒,差额 /g,"goes from $1 to $2 boxes (+$3, balance "],
-[/由「(.+?)」改为「(.+?)」,差额 /g,"changes from \"$1\" to \"$2\", difference "],
+[/由「(.+?)」改为「(.+?)」,差额 /g,"changes from \"$1\" to \"$2\", balance "],
 [/确认:(\S+) 的 (.+?) 从 (\S+) 现货扣除\?/g,"Confirm: deduct $2 from $3 stock for order $1?"],
 [/母单 (\S+) 的「(.+?)」只有 (\d+) 盒,不够调拨 (\d+) 盒/g,"Parent order $1 has only $3 of \"$2\" — not enough to move $4"],
 [/发现新版本 (\S+),(\d+) 秒后自动更新…/g,"New version $1 available — updating in $2 s…"],
@@ -2343,12 +2498,27 @@ const ZHEN_U=[
 [/(\d+)\s*位/g,"$1"],
 [/(Cambie|Burnaby|Alderbridge)\s*店/g,"$1"]
 ];
+const ZHEN_CTX=[ // 同一个中文,在这个位置上英文另写:[位置, 中文, 英文]
+["#pendSeg button","待退款","Pending Refunds"],   // 切换钮是名单,用复数;单张订单上的标签还是单数
+[".pkbtn","未取","Not Yet"],                       // 当日取货卡片右边的状态钮(放不下三行)
+["#sqBody .oacts button","已处理","Mark as Handled"],// Square 部分退款那一条的按钮(分段标题「已处理」是 Handled,在 ZHEN_SQ 里)
+["#mBox p","取货时间","Pickup time"]              // 「照 Square 改」确认窗口正文「取货时间 旧 → 新」:句子中间,小写(格子上面的标题还是 Pickup Time)
+];
+const ZHEN_BN=[/^🔒 日结\(/,/^📷 报自损\(/,/^确认收货 → /,/^📦 从门店现货出货\(/,/^提交日结并锁定\(/,/^💰 收款 \/ 结算\(/,/^↩ 撤销现货出货\(/,/^暂不收款,仅标记已取\(/];
+function _btnNote(p,v,tr){ // 英文界面:这几个长钮上只留动作,括号里的说明挪到钮下面的灰色小字。中文界面不动
+  if(p.tagName!=="BUTTON"||p.childNodes.length!==1)return tr;
+  const t=v.trim();if(!ZHEN_BN.some(r=>r.test(t)))return tr;
+  const m=tr.trim().match(/^(.*?) \((.*)\)$/);if(!m)return tr;
+  let d=p.nextElementSibling;
+  if(!d||!d.hasAttribute("data-ennote")){d=document.createElement("div");d.className="note";d.setAttribute("data-ennote","");d.style.cssText="margin:3px 0 0;text-align:center;line-height:1.4";p.after(d);}
+  d.textContent=m[2].charAt(0).toUpperCase()+m[2].slice(1);return m[1];
+}
 let _PK=null;
-function _ttTidy(s){
-  if(_CJK.test(s))return s;
+function _ttTidy(s,part){
+  if(_CJK.test(s))return part?s.replace(/([A-Za-z)])(:)(?=[^\s\/])/g,"$1$2 ").replace(/([A-Za-z0-9])\((?!e?s\))/g,"$1 ("):s; // 句子里还剩中文(名字、备注):只补冒号后面、左括号前面的空格
   return s.replace(/，/g,", ").replace(/；/g,"; ").replace(/：/g,": ").replace(/。/g,". ").replace(/、/g,", ").replace(/（/g," (").replace(/）/g,")")
     .replace(/[「『」』]/g,'"').replace(/——/g," - ").replace(/？/g,"?").replace(/！/g,"!")
-    .replace(/([,;])(?=\S)/g,"$1 ").replace(/([A-Za-z)])(:)(?=[^\s\/])/g,"$1$2 ").replace(/([a-z])\((?!e?s\))(?=[A-Za-z$\d])/g,"$1 (").replace(/\)(?=[A-Za-z])/g,") ").replace(/ \)/g,")").replace(/ {2,}/g," ");
+    .replace(/([,;])(?=\S)/g,"$1 ").replace(/([A-Za-z)])(:)(?=[^\s\/])/g,"$1$2 ").replace(/([A-Za-z0-9])\((?!e?s\))/g,"$1 (").replace(/\)(?=—)/g,") ").replace(/\)(?=[A-Za-z])/g,") ").replace(/ \)/g,")").replace(/ {2,}/g," ");
 }
 function _ttParts(s0){ // 拼出来的句子:能整段翻全的中文才翻;翻不全的那一段(多半是人名、备注)原样留着,不翻成半中半英
   let s=s0;
@@ -2379,7 +2549,7 @@ function _ttParts(s0){ // 拼出来的句子:能整段翻全的中文才翻;翻�
     if(pos<n&&/[A-Za-z0-9]$/.test(e)&&/[A-Za-z0-9$(一-鿿]/.test(s[pos]))out+=" ";
   }
   out+=s.slice(pos);
-  return _ttTidy(out);
+  return _ttTidy(out,out!==s0);
 }
 function TT(s){
   if(LANG!=="en"||!s||typeof s!=="string"||!_CJK.test(s))return s;
@@ -2396,9 +2566,11 @@ function _trNode(n){ // 一个文字节点:英文时翻、记下原文;切回中
     if(_langOut.get(n)===v||!_CJK.test(v))return;
     if(p.closest("[data-nt]"))return;
     if(tag==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.value); // 选项:先固化 value,再翻译显示
-    const tr=TT(v);
+    const cx=ZHEN_CTX.find(c=>v.trim()===c[1]&&p.matches(c[0]));
+    const tr=_btnNote(p,v,cx?v.replace(cx[1],()=>cx[2]):TT(v));
     if(tr!==v){_langMap.set(n,v);_langOut.set(n,tr);n.nodeValue=tr;}
   }else if(_langMap.has(n)){
+    const en=p.nextElementSibling;if(en&&en.hasAttribute("data-ennote"))en.remove();
     if(_langOut.get(n)===v)n.nodeValue=_langMap.get(n);
     _langMap.delete(n);_langOut.delete(n);
   }
@@ -2422,7 +2594,7 @@ function applyLang(root){
   });
 }
 function setLang(l){
-  LANG=l;localStorage.setItem("xcLang",l);
+  LANG=l;localStorage.setItem("xcLang",l);document.documentElement.setAttribute("data-lang",l);
   const b=document.getElementById("langBtn");if(b)b.textContent=l==="en"?"中":"EN";
   renderAll();applyLang();
 }
@@ -2606,6 +2778,7 @@ function renderFAmount(){
     if(gstN||inner){hint.style.display="block";hint.innerHTML=gstN+inner;}
     else{hint.style.display="none";hint.innerHTML="";} // 收起来时把字也清掉,免得上一张单的提示还留在页面里
   }
+  sqAmtNote(d);
   syncSubmitBar();
 }
 function syncSubmitBar(){ // 底部固定条上的「共 N 盒」和金额:照抄上面两格现成的数,不另算
@@ -2752,6 +2925,9 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   const wxAcct=document.getElementById("fWx").value;
   const chanV=document.getElementById("fChan").value;
   const chStaff=document.getElementById("fChStaff").value.trim();
+  // 正在录的是 Square 单:先看这一条还能不能录(别人录了 / 点了不录 / Square 上取消了,都不往下走)
+  const sqx=fSq?{id:fSq.id,sq:(SQIN[fSq.id]||{}).sq||null}:null;
+  if(sqx){const why=sqCantEnter(sqx.id);if(why)return toast(why);}
   if(chanV==="微信"&&!wxAcct)return toast("渠道是微信,必须选择 Wx 1 / Wx 2 / Wx 3");
   if(chanV==="员工"&&!chStaff)return toast("渠道是员工,必须填写员工名称");
   if((payS==="已付"||payS==="部分付")){
@@ -2797,7 +2973,9 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     const payLbl=payM?(payM==="其它"?"其它:"+payOther:payM):"—";
     const autoD=calcDetail(fQty,document.getElementById("fChan").value,fTaxOff);
     const autoAmt=autoD.amt;
-    const amt=fAmtManual!=null?fAmtManual:autoAmt;
+    // Square 单:页面算的应收和 Square 实收不一样时,总额、已收、钱账都记 Square 实收,按手动定价的单对待(约定三之二第 1 条);一样的就是普通单
+    const sqGot=sqx?Math.round((+sqx.sq.cookiePaid||0)*100)/100:0, sqFix=(sqx&&sqGot>0&&Math.abs(autoAmt-sqGot)>0.005)?sqGot:null;
+    const amt=sqFix!=null?sqFix:(fAmtManual!=null?fAmtManual:autoAmt);
     const payStat=document.getElementById("fPay").value;
     let paidV = payStat==="已付"?amt:0;
     if(payStat==="部分付"){
@@ -2811,7 +2989,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
       ["客人",name+(phone?" · "+phone:"")],
       ["取货",fBatch?"分批大单(日期灵活)":fmtMD(date)+" · "+STORE_NAME[fStoreVal]],
       ["产品",itemsText(fQty)+"(共 "+total+" 盒)"],
-      ["订单总额",money(amt)+promoTag+(fAmtManual!=null?"(手动定价)":"")],
+      ["订单总额",money(amt)+(sqFix!=null?`(Square 实收;按价目 ${money(autoAmt)||"$0"})`:promoTag+(fAmtManual!=null?"(手动定价)":""))],
       ["已收 / 待收",money(paidV)+" / "+money(Math.max(0,Math.round((amt-paidV)*100)/100))],
       ["付款",payStat+" · "+payLbl],
       ["渠道",document.getElementById("fChan").value+(document.getElementById("fRef").value.trim()?" · "+document.getElementById("fRef").value.trim():"")],
@@ -2835,12 +3013,20 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
         btn.disabled=false;btn.textContent=TT("确认保存");
         toast("保存超时,请检查网络(左上角圆点需为绿色)后重试");
       },(window.SAVE_TIMEOUT||8000));
-      nextOrderNo(no=>{
+      // Square 单:先在那一条上占位(只有空着才占得上),占上了再取订单号、存单;没占上 = 别人正在录 / 已经录了
+      const sqGo=fn=>{if(!sqx)return fn();
+        const myTry=(window._sqTry=(window._sqTry||0)+1);
+        sqClaim(sqx.id,staff,(ok,why)=>{
+          if(ok){if(window._sqTry!==myTry)return;                               // 这之后又点过一次保存:让后面那一次去存
+            if(!btn.isConnected||!btn.disabled){sqUnclaim(sqx.id);return;}      // 等太久已经提示超时、或者窗口关了:不存了,占位撤掉
+            return fn();}
+          done=true;clearTimeout(dog);btn.disabled=false;btn.textContent=TT("确认保存");toast(sqWhyText(why));});};
+      sqGo(()=>nextOrderNo(no=>{
         const o={no,name,phone,store:fStoreVal,unpaidPlan:unpaidPlan||null,duePlan:duePlan||null,
           wxAcct:chanV==="微信"?wxAcct:null,
           chStore:chanV==="门店"?fChStoreVal:null,
-          chStaff:chanV==="员工"?chStaff:null,qty:{...fQty},boxM:bM,boxS:bS,boxes:total,gstOn:(fTaxOff?null:1),pickupTime:((document.getElementById("fTime")||{}).value||null),gstAmt:(fAmtManual!=null?null:calcDetail(fQty,chanV,fTaxOff).gst),
-          amount:(ROLE&&ROLE.type==="owner")?amt:autoAmt,autoAmount:autoAmt,manualPrice:(ROLE&&ROLE.type==="owner")?(fAmtManual!=null):false,paid:paidV,
+          chStaff:chanV==="员工"?chStaff:null,qty:{...fQty},boxM:bM,boxS:bS,boxes:total,gstOn:(fTaxOff?null:1),pickupTime:((document.getElementById("fTime")||{}).value||null),gstAmt:((fAmtManual!=null||sqFix!=null)?null:calcDetail(fQty,chanV,fTaxOff).gst),
+          amount:sqFix!=null?sqFix:((ROLE&&ROLE.type==="owner")?amt:autoAmt),autoAmount:autoAmt,manualPrice:sqFix!=null?true:((ROLE&&ROLE.type==="owner")?(fAmtManual!=null):false),paid:paidV,
           pay:cand.pay,payMethod:payM,payOther:payM==="其它"?payOther:"",
           channel:document.getElementById("fChan").value,
           backendNo:document.getElementById("fRef").value.trim(),
@@ -2848,11 +3034,14 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
           status:"有效",pickedUp:false,orderDate:todayStr(),createdAt:Date.now(),createdBy:staff,
           createdStore:ROLE&&ROLE.type==="store"?ROLE.store:null};
         if(fBatch){o.batch=true;o.pickups={};} else o.pickupDate=date;
+        if(sqx)o.sqId=sqx.id; // 订单上只多这一格:Square 的长编号(短号在收款凭证号那一格)
         saveOrder(o,()=>{
           done=true;clearTimeout(dog);closeModal();
           if(paidV>0)addLedger({orderNo:no,type:"订单收款",pm:payM==="其它"?(payOther||"其它"):payM,amt:Math.round(paidV*100)/100,staff,ref:"录单收款"});
           logOp(no,staff,"创建订单",`${total}盒 ${money(amt)}${o.manualPrice?"(手动定价)":""} · ${o.batch?"分批大单":fmtMD(date)} ${o.store} · ${o.pay}`);
           toast(`已保存 ${no} · ${total}盒 ${money(amt)}`);
+          if(sqx){logOp(no,staff,"来自 Square 单",String(sqx.sq.sqRef||sqx.id)+(sqFix!=null?` · Square 实收 ${money(sqFix)},按价目 ${money(autoAmt)||"$0"}`:""));
+            sqDone(sqx.id,no,staff,false,null,sqx.sq);sqLeave(false);}
           ["fName","fPhone","fRef","fNote","fPayOther","fPaid"].forEach(id=>document.getElementById(id).value="");
           Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
           fAmtManual=null;
@@ -2861,8 +3050,8 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
           payUIRefresh();
           if(fBatch)document.getElementById("swBatch").click();
           renderQtyTable();
-        });
-      });
+        },()=>{if(sqx)sqUnclaim(sqx.id);});
+      },()=>{if(sqx)sqUnclaim(sqx.id);}));
     };
   });
   const dupes=findDupes(cand);
@@ -2881,7 +3070,7 @@ function orderCard(o,forPickup){
     return `<div class="ocard ${o.store} pkcard ${o.pickedUp?"fin":""}" onclick="openDetail('${o.no}')">
       <div class="pkinfo">
         <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
-          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}</div>
+          ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}${sqBadges(o)}</div>
         <div class="oitems">${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})</div>
         <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
       </div>
@@ -2901,7 +3090,7 @@ function orderCard(o,forPickup){
       ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
       ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}
       ${bat}${o.exception?'<span class="badge exc">例外</span>':""}
-      ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}
+      ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}${sqBadges(o)}
     </div>
     <div class="oitems">${items} <b>(${o.boxes}盒${o.parentNo?"":(o.amount!=null?" · "+money(o.amount):"")})</b>${o.parentNo?'<span class="z"> · 付款随母单</span>':""}${o.manualPrice&&!o.parentNo?'<span class="badge batch" style="margin-left:6px">手动价</span>':""}</div>
     <div class="ometa">${o.batch?"分批取货,日期灵活":"取货 "+(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))} · ${esc(fmtPhone(o.phone)||"无电话")} · ${payLabel}${link}${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
@@ -3015,7 +3204,7 @@ function openDetail(no){
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
-      ${o.pickedUp?'<span class="badge st-有效">已取货</span>':""}
+      ${o.pickedUp?'<span class="badge st-有效">已取货</span>':""}${sqBadges(o)}
     </div>
     <div class="kv"><span>客人</span><b>${esc(o.name)}${o.phone?" · "+esc(fmtPhone(o.phone)):""}</b></div>
     <div class="kv"><span>取货</span><b>${o.batch?"分批取货,日期灵活":(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))+" · "+STORE_NAME[o.store]}</b></div>
@@ -3032,6 +3221,7 @@ function openDetail(no){
     <div class="kv"><span>渠道</span><b>${esc(o.channel||"—")}${o.wxAcct?" · "+esc(o.wxAcct):""}${o.chStore?" · "+(STORE_NAME[o.chStore]||o.chStore):""}${o.chStaff?" · "+esc(o.chStaff):""}</b></div>
     <div class="kv"><span>渠道 / 单号</span><b>${esc(o.channel||"—")}${o.backendNo?" · "+esc(o.backendNo):""}</b></div>${o.parentNo?`</div>`:""}
     ${o.linkedNo?`<div class="kv"><span>关联订单</span><b>${o.linkedNo}</b></div>`:""}
+    ${sqDetailRows(o)}
     ${o.refundNote?`<div class="kv"><span>退款记录</span><b>${esc(o.refundNote)}</b></div>`:""}
     ${cleanNotes(o.notes)?`<div class="kv"><span>备注</span><b style="text-align:right;max-width:65%" data-nt>${esc(cleanNotes(o.notes))}</b></div>`:""}
     ${o.batch?`<div class="sect">取货记录</div>${pkList||'<p class="note">还没有取货记录</p>'}`:""}
@@ -3780,7 +3970,7 @@ function settleDue(no,alsoPick){
 }
 
 /* ---------------- 取消 / 改期(App内弹窗) ---------------- */
-function doCancel(no){
+function doCancel(no,sqc){ // sqc = 从「照 Square 取消」进来的:{id,ref,refunded,seen}。窗口、放回额度、货的去向、改动记录都是同一段;只有来源不用选、退款那一步照 Square 已退的数记
   const o=ORDERS[no]; if(!o)return;
   if(o.pickedUp&&ROLE&&ROLE.type==="store")return toast("该订单已完成取货,信息已锁定;需更正请联系客服");
   // 母单取消/退款前置:必须先取消所有有效子单(盒数归还母单)
@@ -3804,10 +3994,14 @@ function doCancel(no){
   const drawnTxt=Object.entries(drawnBy).map(([st,n])=>`${STORE_NAME[st]||st} ${n}盒`).join("、");
   const truckQ={};Object.entries(o.qty||{}).forEach(([k,v])=>{const n=(+v||0)-(drawnQ[k]||0);if(n>0)truckQ[k]=n;}); // 其余的盒:走厨房配送的那部分
   const truckN=Object.values(truckQ).reduce((a,b)=>a+b,0);
-  openModal(mhead(`取消订单:${no}(${esc(o.name)})`)+`
+  const sqGot=paidOf(o),sqBack=sqc?Math.min(Math.max(0,+sqc.refunded||0),sqGot):0,sqLeft=Math.round((sqGot-sqBack)*100)/100;
+  const refTxt=sqc?[sqBack>EPS?`Square 已退 ${money(sqBack)} 已记`:"",sqLeft>EPS?`${money(sqLeft)} 归客服退`:""].filter(Boolean).join(","):"进入退款处理"; // 取消办好的提示条后半句
+  openModal(mhead(`${sqc?"照 Square 取消":"取消订单"}:${no}(${esc(o.name)})`)+`
+    ${sqc?`<p style="font-size:14px;line-height:1.8;margin-bottom:0">这张单在 Square 上已取消(Square 单 ${esc(sqc.ref)})。App 里已收 <b>${money(sqGot)||"$0"}</b> · Square 已退 <b>${money(+sqc.refunded||0)||"$0"}</b></p>
+    <p class="note" style="margin:2px 0 6px">${sqBack>0?`Square 已退的 ${money(sqBack)} 直接记成已退(方式「Square 已退」)`:"Square 上没有退款记录"}${sqLeft>EPS?`;${sqBack>0?"还差的":"已收的"} ${money(sqLeft)} 挂应退、归客服`:""}。</p>`:""}
     <p style="font-size:14px;line-height:1.8">${o.parentNo
       ?`确认取消子单 ${o.boxes}盒?<br><b style="color:var(--olive)">盒数将自动归还母单 ${o.parentNo};付款随母单,子单取消不产生退款。</b>`
-      :`确认取消 ${o.boxes}盒?订单保留为「已取消」,库存额度自动释放。${paidOf(o)>0||o.pay==="已付"?"<br><b style='color:var(--danger)'>该订单已付款,取消后将自动生成待退款记录。</b>":""}`}</p>
+      :`确认取消 ${o.boxes}盒?订单保留为「已取消」,库存额度自动释放。${!sqc&&(paidOf(o)>0||o.pay==="已付")?"<br><b style='color:var(--danger)'>该订单已付款,取消后将自动生成待退款记录。</b>":""}`}</p>
     ${(()=>{const gd=o.atStore||o.pickupDate;const show=!o.batch&&!o.parentNo&&!o.pickedUp&&gd&&gd<=todayStr()&&truckN>0;
       if(!show&&!drawnN)return "";
       const drawnNote=drawnN?`<div class="note" style="margin-top:4px">这单有 ${drawnN} 盒是从现货拿的(${drawnTxt}),货就在店里:取消后退回该店现货。</div>`:"";
@@ -3817,26 +4011,30 @@ function doCancel(no){
       return `<div id="ccGoodsWrap" style="margin:4px 0 8px"><label class="f">这单的货怎么处理? *</label>
         <div class="seg" id="ccGoods" style="flex-direction:column"><button data-v="release" class="${shipped?"on":""}">${rest}已配到店 · 转为 ${STORE_NAME[o.store]||o.store} 现货可售(${truckN}盒)</button><button data-v="none" class="${shipped?"":"on"}">${rest}货不在店 · 不处理</button></div>
         <div class="note" style="margin-top:4px">${shipped?`客服 ${fmtMD(gd)} 记过该店交接,货应已在店`:`${fmtMD(gd)} 没有该店交接记录,请核实货是否已送到`}</div>${drawnNote}</div>`;})()}
-    <label class="f">取消来源 *</label>
+    ${sqc?"":`<label class="f">取消来源 *</label>
     <select id="ccSrc"><option value="">—</option><option>客人电话取消</option><option>微信取消</option><option>客人到店取消</option><option>客服协助取消</option><option>其他</option></select>
     <input type="text" id="ccSrcTxt" placeholder="其他:请说明" style="display:none;margin-top:6px">
     <label class="f">取消原因 / Notes(选填)</label>
-    <input type="text" id="ccReason" placeholder="如:客人行程改变">
+    <input type="text" id="ccReason" placeholder="如:客人行程改变">`}
     ${staffField()}
     <div class="row" style="margin-top:12px">
       <button class="btn ghost" onclick="closeModal()">返回</button>
       <button class="btn warn" id="ccGo">确认取消</button>
     </div>`,true);
-  document.getElementById("ccSrc").addEventListener("change",function(){
+  if(!sqc)document.getElementById("ccSrc").addEventListener("change",function(){
     document.getElementById("ccSrcTxt").style.display=this.value==="其他"?"":"none";});
   window._ccGoodsV=(()=>{const b=document.querySelector("#ccGoods button.on");return b?b.dataset.v:null;})();
   {const g=document.getElementById("ccGoods");if(g)g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;window._ccGoodsV=b.dataset.v;document.querySelectorAll("#ccGoods button").forEach(x=>x.classList.toggle("on",x===b));});}
   document.getElementById("ccGo").onclick=()=>{
-    let srcV=document.getElementById("ccSrc").value;
+    let srcV=sqc?"Square 上已取消":document.getElementById("ccSrc").value;
     if(!srcV)return toast("请选择取消来源");
     if(srcV==="其他"){const t=document.getElementById("ccSrcTxt").value.trim();if(!t)return toast("请说明其他来源");srcV="其他:"+t;}
-    const reason=document.getElementById("ccReason").value.trim();
+    const reason=sqc?"":document.getElementById("ccReason").value.trim();
     const staff=getStaff(); if(!staff)return;
+    if(sqc){ // 点确认那一刻:Square 上还是窗口里写的那个样子、这张单还没被别人取消,才办
+      if(!sqFresh(sqc.id,sqc.seen)){closeModal();return toast(SQ_AGAIN);}
+      const now=ORDERS[no];if(!now||now.status!=="有效"||sqCancelWhy(now)){closeModal();return toast(now&&now.status==="有效"?sqCancelWhy(now):SQ_GONE);}
+    }
     const paid=paidOf(o)>0||o.pay==="已付";
     const promo=paid&&hasPromo(o);
     const proceed=()=>{
@@ -3845,7 +4043,14 @@ function doCancel(no){
       // 子单永不生成退款:钱随母单;退款只在母单发生
       if(paid&&!o.parentNo){patch.refundDue=true;patch.refundAmt=paidOf(o)||o.amount;patch.refunded=null;
         patch.refundRoute=promo?"cs":(o.payMethod==="EMT"?"cs":"pending");
-        if(promo)patch.refundUrgent=true;}
+        if(promo)patch.refundUrgent=true;
+        if(sqc){ // Square 已退的数直接记成已退;还差的挂应退、归客服(不进门店的现金待退名单、不弹「退款处理」)
+          patch.refundRoute="cs";
+          if(sqBack>EPS){patch.paid=sqLeft;
+            if(sqLeft>EPS)patch.refundAmt=sqLeft;
+            else{patch.refundDue=null;patch.refundAmt=null;patch.refundRoute=null;patch.refundUrgent=null;
+              patch.refunded={by:staff,at:todayStr()+" "+nowHM(),method:"Square 已退",ref:"Square "+sqc.ref,amount:sqBack};}}
+        }}
       if(drawn.length&&o.fromWalkin)patch.fromWalkin=null;
       closeModal();
       patchOrder(no,patch,()=>{
@@ -3860,19 +4065,27 @@ function doCancel(no){
             setTimeout(()=>openDetail(o.parentNo),80);
           });
         }else{
-          logOp(no,staff,"取消订单",`${o.boxes}盒 · ${srcV}${reason?" · "+reason:""}${paid?` · 待退款→${promo?"客服(优惠单·紧急确认)":({cs:"客服",owner:"Owner",pending:"现场分流"}[patch.refundRoute]||patch.refundRoute)}`:""}`);
+          logOp(no,staff,"取消订单",`${o.boxes}盒 · ${srcV}${reason?" · "+reason:""}${paid?(patch.refundDue?` · 待退款→${promo?"客服(优惠单·紧急确认)":({cs:"客服",owner:"Owner",pending:"现场分流"}[patch.refundRoute]||patch.refundRoute)}`:" · Square 已退清"):""}`);
+          if(sqc&&paid&&sqBack>EPS){
+            logOp(no,staff,"已退款",`${money(sqBack)} · Square 已退;已收 ${money(sqGot)||"$0"}→${money(sqLeft)||"$0"}${sqLeft>EPS?`;还差 ${money(sqLeft)} 没退,继续挂在待退款`:""}`);
+            addLedger({orderNo:no,type:"退款",pm:o.payMethod||null,amt:-Math.abs(sqBack),staff,ref:"Square 已退"});}
           if(document.getElementById("ccGoods")||window._ccGoodsV){
             if(window._ccGoodsV==="release"){releaseToWalkin(o,"cancelrelease",staff,truckQ);
               logOp(no,staff,"取消转现货",`${truckN}盒 → ${STORE_NAME[o.store]||o.store} 现货(已直接入库)`);
-              toast(no+" 已取消,货已转入 "+(STORE_NAME[o.store]||o.store)+" 现货"+(paid?";进入退款处理":""));}
-            else toast(no+" 已取消"+(drawnN?`,从现货拿的 ${drawnN}盒已退回现货`:"")+(paid?(drawnN?";":",")+"进入退款处理":""));
+              toast(no+" 已取消,货已转入 "+(STORE_NAME[o.store]||o.store)+" 现货"+(paid&&refTxt?";"+refTxt:""));}
+            else toast(no+" 已取消"+(drawnN?`,从现货拿的 ${drawnN}盒已退回现货`:"")+(paid&&refTxt?(drawnN?";":",")+refTxt:""));
             window._ccGoodsV=null;}
-          else toast(no+" 已取消"+(paid?",进入退款处理":""));
+          else toast(no+" 已取消"+(paid&&refTxt?","+refTxt:""));
           if(paid&&patch.refundRoute==="pending")setTimeout(()=>openRefundRouter(no),150);
         }
       });
     };
-    if(promo&&!o.parentNo){
+    if(sqc){ // 先在这一条上记下「办了」:两台同时点,只有一台记得上,记上了的那台才取消
+      const sq=SQIN[sqc.id].sq;
+      sqAppTx(sqc.id,a=>{if(a.ack&&sqAcked({sq,app:a}))return "gone";a.ack=sqAckOf(sq,staff);return a;},(ok,w)=>{
+        if(!ok){closeModal();return toast(w==="gone"?SQ_GONE:sqWhyText(w));}
+        proceed();});
+    }else if(promo&&!o.parentNo){
       alert("此单涉及优惠政策,退款金额超出权限范围。\n已默认取消订单,请告知客人:退款将由客服负责处理。\n该单已推送到客服「待退款」紧急处理。");
       proceed();
     }else proceed();
@@ -4437,6 +4650,7 @@ function autoReleaseReserves(){
 /* ---------- 跨门店代取(#8-12) ---------- */
 function openCrossPick(no){
   const o=ORDERS[no];if(!o)return;
+  if(!sqPickOk(o))return;
   const my=ROLE.store,orig=o.store;
   const d=todayStr();
   const wc=walkinCalc(my,d);
@@ -4604,6 +4818,7 @@ function renderPickup(){
 function togglePick(no){
   const o=ORDERS[no];
   const toDone=!o.pickedUp;
+  if(toDone&&!sqPickOk(o))return; // Square 上取消 / 退款过的单:交货前先问一句,可以继续
   if(toDone&&o.parentNo){
     const mom=ORDERS[o.parentNo];
     if(mom&&mom.pay!=="已付")return toast(`母单 ${o.parentNo} 未付款(${mom.pay}),子单取货锁定;请先完成母单收款`);
@@ -5399,6 +5614,7 @@ notes(其他备注文字), uncertain(数组,列出你不确定、需要人工核
 }
 function hl(el){el.classList.add("ai-hl");el.addEventListener("input",()=>el.classList.remove("ai-hl"),{once:true});}
 function applyOCR(r){
+  if(fSq)sqLeave(true); // 正在录 Square 单时又去拍照识别:先把那张放下,免得串
   const banner=document.getElementById("aiBanner");
   if(r.name){document.getElementById("fName").value=r.name;hl(document.getElementById("fName"));}
   if(r.phone){document.getElementById("fPhone").value=r.phone;hl(document.getElementById("fPhone"));}
@@ -5425,6 +5641,482 @@ function applyOCR(r){
   toast("识别完成,请核对");
 }
 
+/* ---------------- Square Online 进单(xc26-015) ----------------
+   两边的约定:docs/SquareOnline进单_约定.md。小服务只写 sqInbox/{Square 长编号}/sq 和 meta/sqSync;页面只写 sqInbox/{…}/app,别的照旧。
+   - sqInbox 所有登录都听(门店要看「Square 已取消 / 已退款」的红标);提示带、列表、「录入」「不录」只画给客服和 Owner。
+   - 「录入」= 把录单页填好,保存还是点原来那个按钮、走原来那一套(订单号、额度、查重、钱账都不另写);订单上只多一格 sqId。
+   - app 里的格子:claim{by,at,dev} 占位(点「确认保存」那一下才占,2 分钟没变成订单号别人可以接手)
+                   orderNo / by / at / linked 录成了哪张(linked = 点「就是这张」连到一张手录的单,没有新建)
+                   skip{reason,by,at} 不录
+                   pickup{date,time} 录入(或「就是这张」连上)那一下 Square 上的取货日期、钟点;之后 sq 里的和它不一样 = Square 上改过了。
+                                     客服点「照 Square 改」「不修改」以后换成新的
+                   ack{updatedAt,by,at} 取消 / 退款:客服点过「照 Square 取消」「不取消」「已处理」的是 Square 上哪一次变动;之后 Square 上又变了(updatedAt 不一样)会再出来
+   - 页面不自己改订单:改取货时间、取消,都是客服点了确认才办,办的时候走「修改订单」「取消订单」原来那一套;部分退款只留记录、不动盒数;已取不跟 Square。 */
+const SQ_DEV=Math.random().toString(36).slice(2,10);   // 这一次打开页面的记号:认占位是不是自己占的(超时重试时用)
+const SQ_CLAIM_MS=2*60*1000, SQ_STALE_MS=10*60*1000;
+let sqOpen=false, fSq=null;                              // 列表开着没有;录单页正在录的 Square 单 {id}
+const sqNow=()=>Date.now()+SQ_OFF;
+const sqCan=()=>!!(ROLE&&(ROLE.type==="cs"||ROLE.type==="owner"));
+const sqApp=id=>((SQIN[id]||{}).app)||{};
+const sqOrdersOf=id=>Object.values(ORDERS).filter(o=>o.sqId===id&&!o.parentNo);
+const sqOrderNo=id=>sqApp(id).orderNo||((sqOrdersOf(id)[0]||{}).no)||"";
+const sqOthers=sq=>Object.values((sq&&sq.other)||{}).map(v=>String(v));
+function sqHM(ms){ // 今天的只写钟点;不是今天的带上几月几号
+  const d=new Date(ms),p=n=>String(n).padStart(2,"0"),hm=p(d.getHours())+":"+p(d.getMinutes());
+  const day=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+  return day===todayStr()?hm:(d.getMonth()+1)+"/"+d.getDate()+" "+hm;
+}
+function sqState(id){ // 这一条现在算什么:new 待录 / done 已录成订单 / skip 点了不录 / dead Square 上取消了、没录
+  const e=SQIN[id]||{},a=e.app||{};
+  if(a.orderNo||sqOrdersOf(id).length)return "done";
+  if(a.skip)return "skip";
+  if(e.sq&&e.sq.canceled)return "dead";
+  return "new";
+}
+function sqBusy(id){const c=sqApp(id).claim;return (c&&c.dev!==SQ_DEV&&sqNow()-(+c.at||0)<SQ_CLAIM_MS)?c:null;} // 别的设备 2 分钟内占着位
+function sqCantEnter(id){ // 这一条现在不能录的原因;能录 = ""
+  const e=SQIN[id];if(!e||!e.sq)return "这一条 Square 单不在了";
+  const st=sqState(id);
+  if(st==="done")return `这一条已经录成 ${sqOrderNo(id)},不用再录`;
+  if(st==="skip")return "这一条已经点了「不录」;要录请先在「已处理」里恢复";
+  if(st==="dead")return "Square 上这张单已取消,不能录";
+  const c=sqBusy(id);if(c)return `别人正在录(${c.by||"?"})`;
+  return "";
+}
+function sqWhyText(why){ // 占位 / 改记号没成时说给人听的话
+  const p=String(why||"").split(":");
+  if(p[0]==="done")return `这一条已经录成 ${p[1]||""}${p[2]?"("+p.slice(2).join(":")+")":""},不用再录`;
+  if(p[0]==="busy")return `别人正在录(${p.slice(1).join(":")||"?"})`;
+  if(p[0]==="skip")return "这一条已经点了「不录」;要录请先在「已处理」里恢复";
+  if(p[0]==="err")return "没存上:"+p.slice(1).join(":");
+  return "没存上,请再试一次";
+}
+function sqPlan(sq){ // 这一条该怎么录:加送、该录的数量、页面算的应收、Square 实收、要标红的地方
+  const g=giftForPaid(sq.paidQty||{}), taxed=(+sq.tax||0)>0;
+  const due=calcAmount(g.qty,"Square Online",!taxed), got=Math.round((+sq.cookiePaid||0)*100)/100;
+  const diff=Math.abs(due-got)>0.005, hasStore=!!STORE_NAME[sq.store]&&sq.store!=="MULTI", warn=[];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")||!dateOk(sq.pickupDate))warn.push("日期不在取货期");
+  if(sq.type==="DELIVERY")warn.push("送货单");
+  else if(!hasStore)warn.push("没有门店");
+  if(hasStore&&sq.pickupTime&&!timeOk(sq.store,sq.pickupTime))warn.push("钟点不在取货时间");
+  if(sqOthers(sq).length)warn.push("同单还有别的商品:"+sqOthers(sq).join("、")+"(提醒门店一起交)");
+  if(diff)warn.push(`按价目应收 ${money(due)||"$0"},Square 实收 ${money(got)||"$0"}(以 Square 实收为准)`);
+  if((+sq.refunded||0)>0)warn.push(`Square 已退款 ${money(+sq.refunded)}`);
+  return {g,taxed,due,got,diff,hasStore,warn};
+}
+function sqGiftText(g){ // 「买满 N 盒,送 X 盒大盒 / 小盒」
+  if(!g.way)return "";
+  if(g.way==="乙")return `买满 ${g.tierAll.buy} 盒,送 ${g.freeM||g.freeS} 盒${capName(g.freeM?"M":"S")}`;
+  const a=[];
+  if(g.freeM)a.push(`${g.freeS?capName("M"):""}买满 ${g.tierM.buy} 盒,送 ${g.freeM} 盒${capName("M")}`);
+  if(g.freeS)a.push(`${g.freeM?capName("S"):""}买满 ${g.tierS.buy} 盒,送 ${g.freeS} 盒${capName("S")}`);
+  return a.join(";");
+}
+function sqSameRef(sq){ // 客服已经手录过:Square 短号和某张有效订单的收款凭证号一样(那张单还没连过 Square 单)
+  const r=String((sq&&sq.sqRef)||"").trim();if(!r)return null;
+  return Object.values(ORDERS).find(o=>o.status==="有效"&&!o.parentNo&&!o.sqId&&String(o.backendNo||"").trim()===r)||null;
+}
+const sqYMD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"");
+const sqWhen=(d,t)=>(sqYMD(d)?(+d.slice(5,7))+"/"+(+d.slice(8,10)):String(d||"—"))+(t?" "+t:""); // 「12/11 11:30」
+const sqSeen=sq=>[sq.pickupDate||"",sq.pickupTime||"",sq.canceled?1:0,+sq.refunded||0].join("|");   // 确认窗口打开时 Square 上的样子;点确认时不一样 = 又变了,不办
+function sqMoved(x,o){ // Square 上的取货日期 / 钟点和录入那一下记的不一样 → {from,to};没记过(老单)或一样 = null。订单的日期钟点已经和 Square 一样(不管谁改的)也不算
+  const p=x&&x.app&&x.app.pickup,sq=x&&x.sq;if(!p||!sq)return null;
+  const d=String(sq.pickupDate||""),t=String(sq.pickupTime||"");
+  if(String(p.date||"")===d&&String(p.time||"")===t)return null;
+  if(o&&String(o.pickupDate||"")===d&&String(o.pickupTime||"")===t)return null;
+  return {from:{date:String(p.date||""),time:String(p.time||"")},to:{date:d,time:t}};
+}
+const sqMovedText=m=>`Square 改了取货时间:${sqWhen(m.from.date,m.from.time)} → ${sqWhen(m.to.date,m.to.time)}`;
+function sqAcked(x){ // 取消 / 退款:客服已经办过(办的时候看到的就是 Square 上现在这个样子)
+  const a=x&&x.app&&x.app.ack,sq=x&&x.sq;if(!a||!sq)return false;
+  return (+a.updatedAt||0)===(+sq.updatedAt||0); // Square 上之后又变了(哪怕只是改了别的):重新提
+}
+const sqKids=o=>Object.values(ORDERS).some(c=>c.parentNo===o.no&&c.status==="有效");
+function sqMoveWhy(o,m){ // 这张单不能「照 Square 改」的原因(只留「不修改」);能改 = ""
+  if(!o)return "找不到这张订单";
+  if(o.status!=="有效")return "订单在 App 里已取消";
+  if(o.pickedUp)return "订单已取货";
+  if(o.batch)return "分批大单,要改请用「修改订单」";
+  if(sqKids(o))return "拆过子单,不知道该改哪一张,要改请用「修改订单」";
+  if(m.to.date!==o.pickupDate&&o.pickupDate<=todayStr())return "原定今天取货,货怎么处理要人定,请用「修改订单」改"; // 「修改订单」这时会问货保留在店还是放出当现货
+  if(!sqYMD(m.to.date)||!dateOk(m.to.date))return "新日期不在取货期";
+  if(m.to.time&&!timeOk(o.store,m.to.time))return "新钟点不在这家店的取货时间";
+  return "";
+}
+function sqCancelWhy(o){ // 这张单不能「照 Square 取消」的原因(只留「不取消」);能 = ""
+  if(!o)return "找不到这张订单";
+  if(o.pickedUp)return "订单已取货";
+  if(o.batch)return "分批大单,要取消请逐张用「取消订单」";
+  if(sqKids(o))return "拆过子单,要取消请先逐张取消子单";
+  return "";
+}
+function sqTodo(id){ // 已经录成订单的这一条,客服还有什么要办:move 改了取货时间 / cancel Square 上取消了 / refund 退了一部分;没有 = null
+  const e=SQIN[id]||{},sq=e.sq;if(!sq)return null;
+  const x={sq,app:e.app||{}},no=sqOrderNo(id),o=ORDERS[no];if(!o)return null;
+  const t={id,no,o,sq,move:sqMoved(x,o),cancel:false,refund:false};
+  if(o.status==="有效"&&!sqAcked(x)){t.cancel=!!sq.canceled;t.refund=!sq.canceled&&(+sq.refunded||0)>0;} // App 里已经取消的单:取消 / 退款不用再办
+  return (t.move||t.cancel||t.refund)?t:null;
+}
+const _sqFilled={};
+function sqBackfill(){ // 客服 / Owner 的设备看到时顺手把「录入那一下的取货时间」这个记号理齐:① 这一版之前录的单没记过 → 把 Square 上现在的记成底;② 订单的日期钟点已经和 Square 一样了(客服自己用「修改订单」改过去的)→ 记号换成新的
+  if(!sqCan()||!DB)return;
+  Object.keys(SQIN||{}).forEach(id=>{const e=SQIN[id]||{},a=e.app||{},sq=e.sq;
+    if(!sq||!a.orderNo)return;
+    const d=String(sq.pickupDate||""),t=String(sq.pickupTime||""),p=a.pickup,key=id+"|"+d+"|"+t;
+    if(_sqFilled[key]||(p&&String(p.date||"")===d&&String(p.time||"")===t))return;
+    const o=ORDERS[a.orderNo];
+    if(p&&!(o&&String(o.pickupDate||"")===d&&String(o.pickupTime||"")===t))return; // 记过底、订单也没跟上:这才是「Square 改了取货时间」,等客服办
+    _sqFilled[key]=1;
+    DB.ref(DB_ROOT+"/sqInbox/"+id+"/app/pickup").transaction(cur=>{
+      if(cur&&p&&(String(cur.date||"")!==String(p.date||"")||String(cur.time||"")!==String(p.time||"")))return; // 别的设备刚动过:不碰
+      if(cur&&!p)return;
+      return {date:d,time:t};});
+  });
+}
+
+/* ---- 订单页顶上:提示带 + 列表(只有客服、Owner) ---- */
+function sqStaleText(){ // 同步停了没有。meta/sqSync 整格没有 = 这个账本没开同步,什么都不说
+  if(!SQSYNC||typeof SQSYNC!=="object")return "";
+  const ok=+SQSYNC.lastOk||0;
+  if(ok&&sqNow()-ok<=SQ_STALE_MS)return "";
+  return "Square 同步停了 · 上次成功 "+(ok?sqHM(ok):"—");
+}
+function sqStaleTick(){ // 只换「同步停了」这一条,不整页重画(每分钟自己看一次;meta/sqSync 变了也只走这里)
+  const el=document.getElementById("sqStale");if(!el)return;
+  const t=sqCan()?sqStaleText():"";
+  if(el.dataset.t===t)return;
+  el.dataset.t=t;el.textContent=t;el.style.display=t?"":"none";
+  if(t&&typeof applyLang==="function")applyLang(el);
+}
+function sqRowHead(x,extra){ // 一条的头两行:名字、门店、Square 短号 / 付了钱的盒数、实收 / 取货日期钟点、电话
+  const sq=x.sq,ok=/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"");
+  const st=(STORE_NAME[sq.store]&&sq.store!=="MULTI")?sq.store:"";
+  return `<div class="l1">${x.no?`<span class="ono">${esc(x.no)}</span>`:""}<span class="oname">${esc(sq.name||"—")}</span>${st?`<span class="badge ${st}">${STORE_NAME[st]}</span>`:""}<span class="badge" style="background:#EEF4F0">Square ${esc(sq.sqRef||"")}</span>${extra||""}</div>
+    <div class="oitems">${itemsText(sq.paidQty)} <b>(Square 实收 ${money(Math.round((+sq.cookiePaid||0)*100)/100)||"$0"})</b></div>
+    <div class="ometa">取货 ${ok?fmtMD(sq.pickupDate):esc(sq.pickupDate||"—")}${sq.pickupTime?" "+esc(sq.pickupTime):""} · ${esc(fmtPhone(String(sq.phone||""))||"无电话")}</div>`;
+}
+function renderSqBox(){ // 这一块画不出来也不能连累整页(外面进来的数据,格子不齐也要撑得住)
+  const box=document.getElementById("sqBox"),body=document.getElementById("sqBody");if(!box||!body)return;
+  if(!sqCan()){box.style.display="none";body.innerHTML="";return;}
+  box.style.display="";sqStaleTick();sqBackfill();
+  try{body.innerHTML=sqBoxHtml();}
+  catch(err){body.innerHTML=`<div class="sqbar warn">Square 列表画不出来(截图给开发):${esc(String(err&&err.message))}</div>`;}
+}
+function sqBoxHtml(){
+  const all=Object.keys(SQIN||{}).filter(id=>SQIN[id]&&SQIN[id].sq).map(id=>({id,sq:SQIN[id].sq,app:sqApp(id),st:sqState(id)}));
+  const byDay=(a,b)=>String(a.sq.pickupDate||"").localeCompare(String(b.sq.pickupDate||""))||String(a.sq.pickupTime||"").localeCompare(String(b.sq.pickupTime||""))||((+a.sq.createdAt||0)-(+b.sq.createdAt||0));
+  const fresh=all.filter(x=>x.st==="new").sort(byDay), dead=all.filter(x=>x.st==="dead").sort(byDay), skipped=all.filter(x=>x.st==="skip").sort(byDay);
+  const alerts=all.filter(x=>x.st==="done").map(x=>Object.assign(x,{todo:sqTodo(x.id)})).filter(x=>x.todo).sort(byDay);
+  const arrow=`<span>${sqOpen?"▴":"▾"}</span>`;
+  let h="";
+  if(fresh.length)h+=`<button class="sqbar" data-sqa="toggle"><span>Square Online 新单 ${fresh.length}</span>${arrow}</button>`;
+  if(alerts.length)h+=`<button class="sqbar warn" style="cursor:pointer" data-sqa="toggle"><span>Square 上改期 / 取消 / 退款 · 待办 ${alerts.length}</span>${arrow}</button>`;
+  if(!fresh.length&&!alerts.length&&(dead.length+skipped.length))h+=`<button class="sqbar quiet" data-sqa="toggle"><span>Square Online 单 · 已处理 ${dead.length+skipped.length}</span>${arrow}</button>`;
+  if(sqOpen){
+    h+=alerts.map(x=>{const t=x.todo,no=t.no,o=t.o,id=esc(x.id);
+      const back=+x.sq.refunded||0,lines=[],acts=[`<button data-sqa="open" data-no="${esc(no)}">看这张订单</button>`];
+      const tags=(t.cancel?`<span class="badge sqred">Square 已取消</span>`:"")+((t.cancel||t.refund)&&back>0?`<span class="badge sqred">Square 已退款 ${money(back)}</span>`:"");
+      if(t.move){const why=sqMoveWhy(o,t.move);
+        lines.push(`<div class="sqwarn">${sqMovedText(t.move)}</div>`);
+        lines.push(`<div class="note" style="margin:2px 0 0">订单 ${esc(no)} 现在的取货时间:${sqWhen(o.pickupDate,o.pickupTime)}${why?`。<b>不能照改:${esc(why)}</b>`:""}</div>`);
+        if(!why)acts.push(`<button class="primary" data-sqa="apply" data-id="${id}">照 Square 改</button>`);
+        acts.push(`<button data-sqa="keep" data-id="${id}">不修改</button>`);}
+      if(t.cancel){const why=sqCancelWhy(o);
+        lines.push(`<div class="sqwarn">这张单在 Square 上已取消,订单 ${esc(no)} 在 App 里还是有效${why?`。<b>不能照着取消:${esc(why)}</b>`:""}</div>`);
+        if(!why)acts.push(`<button class="primary" data-sqa="sqcancel" data-id="${id}">照 Square 取消</button>`);
+        acts.push(`<button data-sqa="nocancel" data-id="${id}">不取消</button>`);}
+      if(t.refund){
+        lines.push(`<div class="sqwarn">Square 上退了一部分、没取消。App 不会自己改盒数:要减盒请先用「修改订单」改好,再点右边的按钮</div>`);
+        acts.push(`<button data-sqa="handled" data-id="${id}">已处理</button>`);}
+      return `<div class="ocard sqcard ${esc(x.sq.store||"")}">${sqRowHead({sq:x.sq,no},tags)}${lines.join("")}
+        <div class="oacts">${acts.join("")}</div></div>`;}).join("");
+    h+=fresh.map(x=>{const pl=sqPlan(x.sq),same=sqSameRef(x.sq),busy=sqBusy(x.id);
+      return `<div class="ocard sqcard ${esc(pl.hasStore?x.sq.store:"")}">${sqRowHead(x)}
+        ${pl.g.way?`<div class="note" style="margin:3px 0 0;color:var(--ok);font-weight:700">${sqGiftText(pl.g)} → 录 ${itemsText(pl.g.qty)}</div>`:""}
+        ${pl.warn.map(t=>`<div class="sqwarn">⚠ ${esc(t)}</div>`).join("")}
+        ${same?`<div class="sqwarn">这个 Square 单号已在订单 ${esc(same.no)}</div>`:""}
+        ${busy?`<div class="note" style="margin:3px 0 0">别人正在录(${esc(busy.by||"?")})</div>`:""}
+        <div class="oacts"><button class="primary" data-sqa="enter" data-id="${esc(x.id)}">录入</button>${same?`<button data-sqa="link" data-id="${esc(x.id)}" data-no="${esc(same.no)}">就是这张</button>`:""}<button data-sqa="skip" data-id="${esc(x.id)}">不录</button></div></div>`;}).join("");
+    if(dead.length+skipped.length){
+      h+=`<div class="sqsec">已处理</div>`;
+      h+=skipped.map(x=>{const k=x.app.skip||{};
+        return `<div class="ocard sqcard dead ${esc(x.sq.store||"")}">${sqRowHead(x,x.sq.canceled?`<span class="badge sqred">Square 已取消</span>`:"")}
+          <div class="ometa">不录:${esc(k.reason||"")} · ${esc(k.by||"?")} ${k.at?sqHM(+k.at):""}</div>
+          <div class="oacts"><button data-sqa="restore" data-id="${esc(x.id)}">恢复</button></div></div>`;}).join("");
+      h+=dead.map(x=>`<div class="ocard sqcard dead ${esc(x.sq.store||"")}">${sqRowHead(x,`<span class="badge sqred">Square 已取消</span>`)}
+          <div class="ometa">没录入,不能录</div></div>`).join("");
+    }
+  }
+  return h;
+}
+document.getElementById("sqBody").addEventListener("click",e=>{
+  const b=e.target.closest("[data-sqa]");if(!b||!sqCan())return;
+  const a=b.dataset.sqa,id=b.dataset.id,no=b.dataset.no;
+  if(a==="toggle"){sqOpen=!sqOpen;renderSqBox();applyLang(document.getElementById("sqBody"));}
+  else if(a==="enter")sqEnter(id);
+  else if(a==="skip")sqSkip(id);
+  else if(a==="restore")sqRestore(id);
+  else if(a==="apply")sqApply(id);
+  else if(a==="keep")sqKeep(id);
+  else if(a==="sqcancel")sqCancel(id);
+  else if(a==="nocancel")sqNoCancel(id);
+  else if(a==="handled")sqHandled(id);
+  else if(a==="link")sqLink(id,no);
+  else if(a==="open")openDetail(no);
+});
+
+/* ---- 改 sqInbox/{id}/app:都走「先看现在是什么、合适才改」的写法,两台设备同时点只成一个 ---- */
+function sqAppTx(id,fn,cb){ // fn(a):改好返回 a;返回一句字 = 不改,这句字是原因
+  let why="";
+  const run=a=>{a=a||{};const r=fn(a);if(typeof r==="string"){why=r;return;}why="";return r;};
+  if(!DB){const e=SQIN[id]=SQIN[id]||{};const r=run(e.app?JSON.parse(JSON.stringify(e.app)):null);if(r!==undefined)e.app=r;renderAll();cb&&cb(r!==undefined,why);return;}
+  DB.ref(DB_ROOT+"/sqInbox/"+id+"/app").transaction(run,(err,ok)=>{cb&&cb(!err&&!!ok,err?("err:"+(err.message||"")):why);});
+}
+const sqHeld=a=>a.orderNo?("done:"+a.orderNo+":"+(a.by||"")):((a.claim&&a.claim.dev!==SQ_DEV&&sqNow()-(+a.claim.at||0)<SQ_CLAIM_MS)?("busy:"+(a.claim.by||"")):"");
+function sqClaim(id,staff,cb){sqAppTx(id,a=>{const h=sqHeld(a);if(h)return h;if(a.skip)return "skip";a.claim={by:staff,at:sqNow(),dev:SQ_DEV};return a;},cb);}
+function sqUnclaim(id){sqAppTx(id,a=>{if(!a.claim||a.claim.dev!==SQ_DEV||a.orderNo)return "no";delete a.claim;return a;});}
+const sqPickupOf=sq=>({date:String((sq&&sq.pickupDate)||""),time:String((sq&&sq.pickupTime)||"")});
+function sqDone(id,no,staff,linked,cb,sq0){sqAppTx(id,a=>{if(a.orderNo&&a.orderNo!==no)return "done:"+a.orderNo+":"+(a.by||"");
+  delete a.claim;delete a.skip;a.orderNo=no;a.by=staff;a.at=sqNow();if(linked)a.linked=true;
+  a.pickup=sqPickupOf(sq0||(SQIN[id]||{}).sq);return a;},cb);}
+function sqRestore(id){sqAppTx(id,a=>{if(!a.skip)return "no";delete a.skip;return a;},ok=>{if(ok)toast("已恢复,可以录了");});}
+const SQ_GONE="这一条已经办过了",SQ_AGAIN="Square 上又变了,请重新看";
+const sqAckOf=(sq,by)=>({updatedAt:+sq.updatedAt||0,by,at:sqNow()});
+function sqFresh(id,seen){ // 点确认那一刻:Square 上还是窗口打开时的样子吗
+  const cur=(SQIN[id]||{}).sq;return !!cur&&sqSeen(cur)===seen;
+}
+function sqPickupTx(id,m,to,cb){ // 把记着的取货时间从 m.from 换成 to;别的设备已经换过就不动(两台同时点只成一个)
+  sqAppTx(id,a=>{const p=a.pickup||{};if(String(p.date||"")!==m.from.date||String(p.time||"")!==m.from.time)return "gone";a.pickup={date:to.date,time:to.time};return a;},cb);
+}
+function sqEditPickup(no,date,time,staff){ // 用「修改订单」那个窗口、那一段保存,只改取货日期和钟点。存上了(交给了保存)返回 true;被挡住返回 false,原因已经照原来的话提示过
+  openEdit(no);
+  const d=document.getElementById("eDate"),t=document.getElementById("eTime"),sr=document.getElementById("eSrc"),sv=document.getElementById("eSave");
+  if(!d||!t||!sr||!sv){closeModal();toast("这张单不能照着改,请用「修改订单」");return false;}
+  d.value=date;d.dispatchEvent(new Event("change"));
+  t.value=time||"";t.dispatchEvent(new Event("input"));
+  const op=document.createElement("option");op.textContent="照 Square 改";sr.appendChild(op);sr.value="照 Square 改";
+  sv.click();
+  const go=document.getElementById("asGo"),who=document.getElementById("opStaff");
+  if(!go||!who){closeModal();return false;}
+  who.value=staff;go.click();
+  return true;
+}
+function sqApply(id){ // 「照 Square 改」:先弹确认,点了才改
+  const t=sqTodo(id);if(!t||!t.move||!sqCan())return toast(SQ_GONE);
+  const o=t.o,m=t.move,no=t.no,why=sqMoveWhy(o,m);if(why)return toast(why);
+  const seen=sqSeen(t.sq);
+  openModal(mhead(`照 Square 改:${esc(no)}(${esc(o.name)})`)+`
+    <p style="font-size:14px;line-height:1.8">取货时间 <b>${sqWhen(o.pickupDate,o.pickupTime)} → ${sqWhen(m.to.date,m.to.time)}</b></p>
+    <p class="note" style="margin:0 0 8px">只改这张订单的取货日期和钟点;保存走的是「修改订单」那一套,别的都不动。</p>
+    ${staffField()}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">返回</button><button class="btn" id="sqApplyGo">确认修改</button></div>`,true);
+  document.getElementById("sqApplyGo").onclick=()=>{
+    const staff=getStaff();if(!staff)return;
+    if(!sqFresh(id,seen)){closeModal();return toast(SQ_AGAIN);}
+    const now=ORDERS[no],why2=now?sqMoveWhy(now,m):"找不到这张订单";
+    if(why2){closeModal();return toast(why2);}
+    sqPickupTx(id,m,m.to,(ok,w)=>{
+      if(!ok){closeModal();return toast(w==="gone"?SQ_GONE:sqWhyText(w));}
+      if(!sqEditPickup(no,m.to.date,m.to.time,staff))sqPickupTx(id,{from:m.to},m.from); // 没改成:记号放回去,红标还在
+    });
+  };
+}
+function sqKeep(id){ // 「不修改」:订单不变,记下看过的是哪一次,改动记录留一行
+  const t=sqTodo(id);if(!t||!t.move||!sqCan())return toast(SQ_GONE);
+  const o=t.o,m=t.move,no=t.no,seen=sqSeen(t.sq),moved=`${sqWhen(m.from.date,m.from.time)} → ${sqWhen(m.to.date,m.to.time)}`;
+  openModal(mhead(`不修改:${esc(no)}(${esc(o.name)})`)+`
+    <p style="font-size:14px;line-height:1.8">这张单的取货时间保持 <b>${sqWhen(o.pickupDate,o.pickupTime)}</b>,不跟着 Square 改?</p>
+    <p class="note" style="margin:0 0 8px">Square 上:${moved}。订单不变,改动记录里留一行。</p>
+    ${staffField()}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">返回</button><button class="btn" id="sqKeepGo">确认不修改</button></div>`,true);
+  document.getElementById("sqKeepGo").onclick=()=>{
+    const staff=getStaff();if(!staff)return;
+    if(!sqFresh(id,seen)){closeModal();return toast(SQ_AGAIN);}
+    sqPickupTx(id,m,m.to,(ok,w)=>{
+      closeModal();
+      if(!ok)return toast(w==="gone"?SQ_GONE:sqWhyText(w));
+      logOp(no,staff,"Square 改了取货时间",`${moved},没有跟着改`);toast(`${no} 取货时间不变,已记下`);
+    });
+  };
+}
+function sqCancel(id){ // 「照 Square 取消」:确认窗口、取消那一段都是「取消订单」原来的,只是退款那一步照 Square 已退的数记
+  const t=sqTodo(id);if(!t||!t.cancel||!sqCan())return toast(SQ_GONE);
+  const why=sqCancelWhy(t.o);if(why)return toast(why);
+  doCancel(t.no,{id,ref:String(t.sq.sqRef||""),refunded:+t.sq.refunded||0,seen:sqSeen(t.sq)});
+}
+function sqNoCancel(id){ // 「不取消」:订单不变,列表顶上那一条消掉;订单上的红标和门店点「已取」前的确认不消
+  const t=sqTodo(id);if(!t||!t.cancel||!sqCan())return toast(SQ_GONE);
+  const o=t.o,no=t.no,seen=sqSeen(t.sq),back=+t.sq.refunded||0;
+  openModal(mhead(`不取消:${esc(no)}(${esc(o.name)})`)+`
+    <p style="font-size:14px;line-height:1.8">这张单在 Square 上已取消${back>0?`(Square 已退 <b>${money(back)}</b>)`:""},App 里保留有效?</p>
+    <p class="note" style="margin:0 0 8px">订单不变,改动记录里留一行。订单上「Square 已取消」的红标、门店点「已取」前的确认都不会消,直到 App 里取消这张单。</p>
+    ${staffField()}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">返回</button><button class="btn" id="sqNoGo">确认不取消</button></div>`,true);
+  document.getElementById("sqNoGo").onclick=()=>{
+    const staff=getStaff();if(!staff)return;
+    if(!sqFresh(id,seen)){closeModal();return toast(SQ_AGAIN);}
+    const sq=SQIN[id].sq;
+    sqAppTx(id,a=>{if(a.ack&&sqAcked({sq,app:a}))return "gone";a.ack=sqAckOf(sq,staff);return a;},(ok,w)=>{
+      closeModal();
+      if(!ok)return toast(w==="gone"?SQ_GONE:sqWhyText(w));
+      logOp(no,staff,"不取消",`Square 上已取消(${back>0?"已退 "+money(back):"没有退款"}),App 里保留`);toast(`${no} 保留有效,已记下`);
+    });
+  };
+}
+function sqHandled(id){ // 部分退款「已处理」:只留记录,不动盒数、不动钱
+  const t=sqTodo(id);if(!t||!t.refund||!sqCan())return toast(SQ_GONE);
+  const o=t.o,no=t.no,seen=sqSeen(t.sq),back=+t.sq.refunded||0;
+  openModal(mhead(`已处理:${esc(no)}(${esc(o.name)})`)+`
+    <p style="font-size:14px;line-height:1.8">Square 已退款 <b>${money(back)}</b>,这张单已经处理好了?</p>
+    <p class="note" style="margin:0 0 8px">App 不会自己改盒数、不会自己记退款。要减盒,请先用「修改订单」改好再点确认。点过以后门店那边不再提,订单详情里留一行灰色小字。</p>
+    ${staffField()}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">返回</button><button class="btn" id="sqHdGo">确认已处理</button></div>`,true);
+  document.getElementById("sqHdGo").onclick=()=>{
+    const staff=getStaff();if(!staff)return;
+    if(!sqFresh(id,seen)){closeModal();return toast(SQ_AGAIN);}
+    const sq=SQIN[id].sq;
+    sqAppTx(id,a=>{if(a.ack&&sqAcked({sq,app:a}))return "gone";a.ack=sqAckOf(sq,staff);return a;},(ok,w)=>{
+      closeModal();
+      if(!ok)return toast(w==="gone"?SQ_GONE:sqWhyText(w));
+      logOp(no,staff,"已处理",`Square 已退款 ${money(back)},已处理`);toast(`${no} 已记下`);
+    });
+  };
+}
+function sqSkip(id){
+  const e=SQIN[id];if(!e||!e.sq||!sqCan())return;
+  const st=sqState(id);if(st==="done")return toast(sqCantEnter(id));
+  openModal(mhead(`不录这张 Square 单:${esc(e.sq.sqRef||"")}(${esc(e.sq.name||"")})`)+`
+    <p class="note" style="margin:0 0 8px">不录的不删,挪到列表下面「已处理」,可以恢复。</p>
+    <label class="f">不录的原因 *</label>
+    <input type="text" id="sqWhy" placeholder="例:客人已在微信下过同一单" autocomplete="off">
+    ${staffField()}
+    <button class="btn" style="margin-top:14px" id="sqSkipGo">确认不录</button>`,true);
+  document.getElementById("sqSkipGo").onclick=()=>{
+    const reason=document.getElementById("sqWhy").value.trim();
+    if(!reason)return toast("请写不录的原因");
+    const staff=getStaff();if(!staff)return;
+    sqAppTx(id,a=>{const h=sqHeld(a);if(h)return h;delete a.claim;a.skip={reason,by:staff,at:sqNow()};return a;},(ok,why)=>{
+      if(!ok)return toast(sqWhyText(why));
+      closeModal();toast("已记为不录");
+    });
+  };
+}
+function sqLink(id,no){ // 「就是这张」:客服已经手录过这张 Square 单 → 不新建,只把这一条和那张订单连起来
+  const e=SQIN[id],o=ORDERS[no];if(!e||!e.sq||!o||!sqCan())return;
+  const ref=String(e.sq.sqRef||id);
+  askStaff(`就是这张:Square 单 ${esc(ref)} = 订单 ${esc(no)}(${esc(o.name)})`,staff=>{
+    const same=sqSameRef(e.sq);
+    if(!same||same.no!==no)return toast("这张订单对不上了,请重新看一下列表");
+    sqAppTx(id,a=>{const h=sqHeld(a);if(h)return h;if(a.skip)return "skip";delete a.claim;a.orderNo=no;a.by=staff;a.at=sqNow();a.linked=true;a.pickup=sqPickupOf(e.sq);return a;},(ok,why)=>{
+      if(!ok)return toast(sqWhyText(why));
+      patchOrder(no,{sqId:id},()=>{logOp(no,staff,"连到 Square 单",ref);toast(`${no} 已连到 Square 单 ${ref}`);});
+    });
+  });
+}
+
+/* ---- 「录入」:把录单页填好。保存还是点原来的按钮;离开录单页 / 点「放下这张」= 不录了(表清掉) ---- */
+function sqFormLock(on){ // 正在录 Square 单时:付款状态、付款方式、渠道、Square 单号、金额都是 Square 上的事实,不让改
+  ["fPay","fPayM","fChan"].forEach(i=>{const el=document.getElementById(i);if(el)el.disabled=!!on;});
+  const r=document.getElementById("fRef");if(r)r.readOnly=!!on;
+  const b=document.getElementById("btnPriceEdit");if(b)b.style.display=on?"none":"";
+}
+function sqFormClear(){ // 录单页清成空表(和存完一张单以后一样,另加日期)
+  ["fName","fPhone","fRef","fNote","fPayOther","fPaid","fChStaff","fDate","fTime"].forEach(i=>{const el=document.getElementById(i);if(el)el.value="";});
+  Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const t=document.getElementById("fTax");if(t)t.checked=false;}
+  fAmtManual=null;
+  document.getElementById("fPay").value=payChoices()[0];document.getElementById("fPayM").value="";
+  document.getElementById("fPayOtherWrap").style.display="none";
+  {const b=document.getElementById("aiBanner");if(b){b.style.display="none";b.innerHTML="";}}
+}
+function sqEnter(id){
+  if(!sqCan())return;
+  const why=sqCantEnter(id);if(why)return toast(why);
+  const sq=SQIN[id].sq,pl=sqPlan(sq);
+  if(fSq)sqFormLock(false);
+  if(fBatch)document.getElementById("swBatch").click(); // 分批开关关掉
+  sqFormClear();                                        // 原来填了一半的东西一样不留
+  document.getElementById("fName").value=String(sq.name||"");
+  document.getElementById("fPhone").value=fmtPhone(String(sq.phone||""))||"";
+  fStoreVal=pl.hasStore?sq.store:"";                    // 送货单 / 没有门店:空着,客服自己选,不替人填
+  document.querySelectorAll("#fStore button").forEach(x=>x.classList.toggle("on",x.dataset.v===fStoreVal));updPickWin();
+  document.getElementById("fDate").value=/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")?sq.pickupDate:"";
+  document.getElementById("fTime").value=/^\d{2}:\d{2}$/.test(sq.pickupTime||"")?sq.pickupTime:"";
+  Object.entries(pl.g.qty).forEach(([k,v])=>{if(v>0)fQty[k]=v;}); // 付的 + 送的
+  fTaxOff=!pl.taxed;{const t=document.getElementById("fTax");if(t)t.checked=pl.taxed;}
+  document.getElementById("fPay").value="已付";
+  document.getElementById("fPayM").value="Square Online";
+  document.getElementById("fRef").value=String(sq.sqRef||"");
+  if(sqOthers(sq).length)document.getElementById("fNote").value="Square 同单还有:"+sqOthers(sq).join("、");
+  fSq={id};
+  payUIRefresh();sqFormLock(true);renderQtyTable();sqFormBar();
+  navBtn("entry").click();
+  window.scrollTo(0,0);
+}
+function sqLeave(clear){ // 不录这张了(clear = 把表清掉);存好以后也走这里(表由保存那一段自己清)
+  if(!fSq)return;
+  fSq=null;sqFormLock(false);
+  if(clear)sqFormClear();
+  payUIRefresh();renderQtyTable();sqFormBar();
+}
+function sqFormBar(){ // 录单页顶上那一条:正在录哪张 Square 单、送了什么、要留意什么
+  const el=document.getElementById("sqFormBar");if(!el)return;
+  if(!fSq){if(el.dataset.sig){el.dataset.sig="";el.innerHTML="";el.style.display="none";}return;}
+  const sq=(SQIN[fSq.id]||{}).sq,why=sqCantEnter(fSq.id);
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>正在录 Square 单 ${esc((sq&&sq.sqRef)||"")}</b><button class="btn small ghost" style="flex:none;width:auto" onclick="sqLeave(true)">放下这张(不保存)</button></div>`;
+  if(sq){const pl=sqPlan(sq);
+    h+=`<div>${esc(sq.name||"")} · ${itemsText(sq.paidQty)} · Square 实收 ${money(pl.got)||"$0"}</div>`;
+    if(pl.g.way)h+=`<div style="color:var(--ok);font-weight:700">${sqGiftText(pl.g)}(数量已加好)</div>`;
+    h+=pl.warn.map(t=>`<div class="sqwarn">⚠ ${esc(t)}</div>`).join("");
+    h+=`<div class="note" style="margin:4px 0 0">付款、渠道、Square 单号是 Square 上的,不用改;核对后填操作人保存。</div>`;}
+  if(why)h+=`<div class="sqwarn">${esc(why)}</div>`;
+  if(el.dataset.sig===h)return;
+  el.dataset.sig=h;el.innerHTML=h;el.style.display="block";
+  if(typeof applyLang==="function")applyLang(el);
+}
+function sqAmtNote(d){ // 正在录 Square 单、页面算的应收和 Square 实收不一样:金额那一格写 Square 实收(存的也是这个数)
+  if(!fSq)return;
+  const sq=(SQIN[fSq.id]||{}).sq;if(!sq)return;
+  const got=Math.round((+sq.cookiePaid||0)*100)/100;
+  if(!(got>0)||Math.abs(d.amt-got)<=0.005)return;
+  const el=document.getElementById("fAmount"),hint=document.getElementById("fAmtHint");
+  el.textContent=money(got);el.style.color="var(--bronze)";
+  hint.style.display="block";
+  hint.innerHTML=`<b style="color:var(--danger)">Square 实收 ${money(got)},按价目算 ${money(d.amt)||"$0"};存的是 Square 实收</b>`+(hint.innerHTML?"<br>"+hint.innerHTML:"");
+}
+
+/* ---- 订单上的记号:卡片、详情、今日取货(门店也看得到) ---- */
+function sqOf(o){ // 这张订单连着哪张 Square 单(子单跟母单)
+  const id=o&&(o.sqId||(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].sqId));if(!id)return null;
+  const e=SQIN[id]||{};return {id,sq:e.sq||null,app:e.app||{}};
+}
+function sqMarks(o){ // red = 红标;grey = 详情里的灰色小字(App 里已经取消的单、客服办过的退款)
+  const x=sqOf(o),red=[],grey=[];if(!x)return {x:null,red,grey};
+  const live=o.status==="有效";
+  if(x.sq){
+    const acked=sqAcked(x),mv=sqMoved(x,o);
+    if(mv)(live?red:grey).push(sqMovedText(mv));                                      // 客服点「照 Square 改」或「不修改」以后消掉
+    if(x.sq.canceled)(live?red:grey).push("Square 已取消");                          // 点不点「不取消」都留着,到 App 里这张单取消为止
+    if((+x.sq.refunded||0)>0)((live&&!acked)?red:grey).push(`Square 已退款 ${money(+x.sq.refunded)}`); // 客服办过以后变灰;Square 上又退了重新变红
+  }
+  if(live&&o.sqId&&!o.parentNo&&Object.values(ORDERS).filter(c=>c.sqId===o.sqId&&!c.parentNo&&c.status==="有效").length>1)red.push("同一张 Square 单录了两次");
+  return {x,red,grey};
+}
+function sqBadges(o){return sqMarks(o).red.map(t=>`<span class="badge sqred">${t}</span>`).join("");}
+function sqDetailRows(o){
+  const m=sqMarks(o);if(!m.x)return "";
+  const top=(o.parentNo&&ORDERS[o.parentNo])||o,ref=(m.x.sq&&m.x.sq.sqRef)||top.backendNo||m.x.id;
+  return `<div class="kv"><span>来自 Square 单</span><b>${esc(ref)}</b></div>`
+    +m.grey.map(t=>`<div class="note" style="margin:2px 0;text-align:right">${t}</div>`).join("");
+}
+function sqPickOk(o){ // 门店点「已取」之前:Square 上这张单取消 / 退款过,先问一句,可以继续
+  const x=sqOf(o);if(!x||!x.sq||!o||o.status!=="有效")return true;
+  const acked=sqAcked(x),a=[];
+  if(x.sq.canceled)a.push("已取消");
+  if((+x.sq.refunded||0)>0&&!acked)a.push(`已退款 ${money(+x.sq.refunded)}`);
+  if(!a.length)return true;
+  return confirm(`Square 上这张单${a.join(" / ")},确认仍要交货吗?`);
+}
+
 /* ---------------- 全局 ---------------- */
 function toast(msg){
   const t=document.getElementById("toast");t.textContent=TT(msg);t.classList.add("show");
@@ -5432,6 +6124,7 @@ function toast(msg){
 }
 document.querySelector("nav").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(fSq&&b.dataset.p!=="entry")sqLeave(true); // 录到一半的 Square 单:离开录单页就放下(表清掉),免得接着手录别人的单时串进去
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="pg-"+b.dataset.p));
   document.body.dataset.pg=b.dataset.p; // 只管样子:录单页白底、别的页奶油底;雪地跟着换颜色
@@ -5456,7 +6149,7 @@ function _renderAllCore(){
   applyLang();
   {const tc=document.getElementById("trainCard");if(tc)tc.style.display=DB_ROOT===SEASON.testRoot?"":"none";
    const st=document.getElementById("trainKeySt");if(st&&AIKEY){st.textContent="已配置 ✓";st.style.color="var(--ok)";}}
-  renderGauges();renderQtyTable();renderOrders();renderPickup();renderWalkin();renderBatchPage();renderSum();
+  renderGauges();renderQtyTable();renderSqBox();sqFormBar();renderOrders();renderPickup();renderWalkin();renderBatchPage();renderSum();
 }
 const initDate=todayStr()>=DATES.min&&todayStr()<=viewMax()?todayStr():DATES.min;
 applyDates();

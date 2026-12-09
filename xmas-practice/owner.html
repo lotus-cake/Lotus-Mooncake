@@ -567,6 +567,31 @@ function calcDetail(qty,channel,noTax){ // 各种付款方式同价,算价不看
           tM:TM, tS:TS, boxM:TM, boxS:TS};
 }
 function calcAmount(qty,channel,noTax){ return calcDetail(qty,channel,noTax).amt; }
+function giftForPaid(paid){ // 客人付的是全价、送的还没加进数量的单(Square Online 进单,定案 12/8):按付了钱的盒数,该加送什么
+  //   甲 = 各算各的:大盒付够档送大盒,小盒付够档送小盒
+  //   乙 = 合起来算:大盒 + 小盒付的总盒数够档;只有一种盒就送这一种;两种都有送小盒
+  //   两种都算,送出去的值钱的用哪种,一样用甲。档位读 PRICES.promos;够不够档看的是付了钱的盒数(不含送的),只取够得着的最高一档
+  //   和上面 calcDetail 的甲 / 乙是一家:把这里的 qty 交给 calcDetail,算出来的应收正好是付了钱的那些盒的价钱
+  //   返回:qty = 该录的数量(付的 + 送的);freeM / freeS = 送几盒大盒 / 小盒;way = 用的哪种("甲" / "乙";没够档 = "");
+  //         tierM / tierS = 用甲时各自够上的那一档;tierAll = 用乙时够上的那一档;paidM / paidS = 付了钱的大盒 / 小盒数
+  const q={},first={},got={};let pM=0,pS=0;
+  PRODUCTS.forEach(p=>{
+    if(!first[p.size])first[p.size]=p.k;
+    const v=Math.max(0,Math.floor(+((paid||{})[p.k])||0)); if(!v)return;
+    q[p.k]=v; if(!got[p.size])got[p.size]=p.k;
+    if(p.size==="M")pM+=v; else if(p.size==="S")pS+=v;
+  });
+  const tier=n=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy){if(!tt||t.buy>tt.buy)tt=t;}});return tt;};
+  const tM=tier(pM),tS=tier(pS),tA=tier(pM+pS);
+  const aM=tM?tM.free:0,aS=tS?tS.free:0;                 // 甲
+  const bM=(tA&&!pS)?tA.free:0,bS=(tA&&pS)?tA.free:0;    // 乙
+  const val=(m,s)=>m*(PRICES.M||0)+s*(PRICES.S||0);
+  const useB=val(bM,bS)>val(aM,aS)+1e-9;
+  const fM=useB?bM:aM,fS=useB?bS:aS;
+  const add=(z,n)=>{const k=got[z]||first[z];if(n>0&&k)q[k]=(q[k]||0)+n;};
+  add("M",fM);add("S",fS);
+  return {qty:q,freeM:fM,freeS:fS,way:(fM+fS)>0?(useB?"乙":"甲"):"",tierM:useB?null:tM,tierS:useB?null:tS,tierAll:useB?tA:null,paidM:pM,paidS:pS};
+}
 function walkinUnit(pk){
   const p=PRODUCTS.find(x=>x.k===pk)||{};
   return PRICES[p.size==="M"?"M":"S"];
@@ -796,7 +821,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-014";   // 三个页面用同一个号
+const APP_BUILD="xc26-015";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
