@@ -923,7 +923,7 @@ function kitchenGiftStock(){ // 厨房成品在库(只作核对,不参与算额�
   return out;}
 
 /* ---- 五之二、厨房的批(定案 12/8「厨房按批次做」;唯一算法,三个页面都读这一份) ----
-   批的表在库里 prod/batches/{批号}:out 出的那天 / until 管到哪天(不填 = 没有这一项)/ plan {产品代号: 盒数}(还没定做几盒 = 没有这一项)。谁什么时候加、改、删,另记在 prod/batchlog。
+   批的表在库里 prod/batches/{批号}:out 出的那天 / until 管到哪天(不填 = 没有这一项)/ plan {产品代号: 盒数}(还没定做几盒 = 没有这一项)/ walkMin {产品代号: 盒数} 至少留给现货几盒(底数,xc26-024;不填 = 没有这一项 = 0)。谁什么时候加、改、删,另记在 prod/batchlog。
    「批」在这里叫 bake,免得和分批大单(订单上的 batch)混。 */
 const BAKE_PRESET=["2026-12-11","2026-12-16","2026-12-19","2026-12-23"];   // Stacy 12/8 说的四批:周五、周三、周六、再周三
 const qAdd=(t,q)=>{Object.entries(q||{}).forEach(([k,v])=>{if(+v)t[k]=(t[k]||0)+(+v);});return t;};   // 把一张数量表加进另一张
@@ -961,18 +961,21 @@ function bakeRows(table,today,needs){ // needs 不给 = 现在账本上的(bakeN
   /* 每行:id 批号 / no 按出的那天排第几(页面上不写序号,一批按出的那天叫「12/19 周六那批」)/ out 出的那天 / until 填的「管到哪天」/ from – to 管哪几天 / nDays 几天
           planSet 定了做几盒没有 / plan 打算做 / ord 这几天订单占着的(毛数,见 dayTaken)/ walk 留给现货的 / need 两样合计
           short 订单比计划多几盒 / spare 计划比要的多几盒 / sug 建议数 / past 出的那天已经过了
+          (上面这些拿「订单 + 排的全部现货」去比打算做的:排批的建议数、厨房页批次卡和 Owner「按取货日看够不够」照旧读它们,xc26-024 没动)
+          xc26-024 另加「还能接」那一遍的数(挡订单、录单页「这批还能接」、Owner 红条只读这几项):
+          floor 批上填的底数「至少留给现货」(账本里那一项叫 walkMin)/ gord 订单的盒 / sent 已经送出去的现货 / hold 现货占的 / room 还能接几盒(负数 = 超了;没定盒数的批没有)/ over 超几盒
      管到哪天不填 = 下一批出的前一天;最后一批 = 最晚取货日。
      同一天有两批管着:先给早出的那批,它的计划给完了,剩下的才算到后一批头上(日子从早到晚一天一天给)。
      建议数 = 这批管的那几天要的 − 更早出的批在这几天给掉的。 */
   const T=today||todayStr();
   const list=Object.entries(table||{}).filter(([id,b])=>b&&isYMD(b.out))
-    .map(([id,b])=>({id,out:b.out,until:isYMD(b.until)&&b.until>=b.out?b.until:"",plan:(b.plan&&typeof b.plan==="object")?b.plan:null}))
+    .map(([id,b])=>({id,out:b.out,until:isYMD(b.until)&&b.until>=b.out?b.until:"",plan:(b.plan&&typeof b.plan==="object")?b.plan:null,floor:(b.walkMin&&typeof b.walkMin==="object")?b.walkMin:null}))
     .sort((a,b)=>a.out<b.out?-1:a.out>b.out?1:(a.id<b.id?-1:1));
   const rows=list.map((b,i)=>{const nx=list[i+1];
     let to=b.until||(nx?dayShift(nx.out,-1):DATES.max);if(to<b.out)to=b.out;
-    const plan={};PRODUCTS.forEach(p=>{plan[p.k]=b.plan?Math.max(0,+b.plan[p.k]||0):0;});
+    const plan={},floor={};PRODUCTS.forEach(p=>{plan[p.k]=b.plan?Math.max(0,+b.plan[p.k]||0):0;const f=b.floor?Math.max(0,+b.floor[p.k]||0):0;if(f)floor[p.k]=f;});
     return {id:b.id,no:i+1,out:b.out,until:b.until,from:b.out,to,nDays:Math.round((new Date(to+"T12:00:00")-new Date(b.out+"T12:00:00"))/864e5)+1,
-      planSet:!!b.plan,plan,ord:{},walk:{},need:{},short:{},spare:{},sug:{},past:b.out<T};});
+      planSet:!!b.plan,plan,ord:{},walk:{},need:{},short:{},spare:{},sug:{},past:b.out<T,floor,gord:{},sent:{},hold:{},room:{},over:{}};});
   const left={};rows.forEach(r=>{left[r.id]=bakeCanGive(r);});
   const gaps=[],days=[];   // days:按天摊开的同一份(xc26-022「够不够」表用):每天 {d, ord, walk, give [{id, out, q}] 哪一批给了几盒, lack 缺几盒, gap 没有批管, open 管它的最后一批没定盒数}
   const N=needs||bakeNeeds();
@@ -990,22 +993,38 @@ function bakeRows(table,today,needs){ // needs 不给 = 现在账本上的(bakeN
   rows.forEach(r=>{qAdd(qAdd(r.need,r.ord),r.walk);
     PRODUCTS.forEach(p=>{const n=r.need[p.k]||0,pl=r.plan[p.k]||0;if(!r.planSet)return;if(n>pl)r.short[p.k]=n-pl;else if(pl>n)r.spare[p.k]=pl-n;});
     Object.keys(r.need).forEach(k=>{if(r.planSet&&!(k in r.plan))r.short[k]=r.need[k];});});
+  /* 「还能接」那一遍(xc26-024「现货不再把订单挡在外面」;上面那一遍的数一个没动):
+     现货占的 = 已经送出去的现货(这批管的日子里、日期在今天和今天以前的现货安排,三家店合计)和底数(批上填的 walkMin)里大的那个;明天以后排的现货不占。
+     还能接 = 打算做 − 订单的盒 − 现货占的。订单的盒还是 dayTaken 的 ord(毛数),没有变。
+     同一天两批管着:早出那批先把底数那几盒留着——订单只收到「打算做 − 现货占的」为止,已送出去的现货先用底数那几盒、用完了才另占;收不下的轮到后一批,管这一天的最后一批全收下。 */
+  const pl=(r,k)=>r.planSet?(r.plan[k]||0):0,fl=(r,k)=>r.planSet?(r.floor[k]||0):0;   // 没定盒数的批:底数填了也不起作用
+  Object.keys(N).sort().forEach(d=>{const n=N[d],cover=rows.filter(r=>r.from<=d&&d<=r.to);if(!cover.length)return;
+    const w=d<=T?n.walk:{};
+    [...new Set([...Object.keys(n.ord),...Object.keys(w)])].forEach(k=>{let ro=+n.ord[k]||0,rw=+w[k]||0;
+      cover.forEach((r,i)=>{const last=i===cover.length-1,hold=()=>Math.max(r.sent[k]||0,fl(r,k));
+        const go=Math.min(ro,last?Infinity:Math.max(0,pl(r,k)-(r.gord[k]||0)-hold()));   // 订单:早出的批只收到「打算做 − 现货占的」为止(底数那几盒先留着)
+        if(go){r.gord[k]=(r.gord[k]||0)+go;ro-=go;}
+        const gw=Math.min(rw,last?Infinity:Math.max(0,fl(r,k)-(r.sent[k]||0))+Math.max(0,pl(r,k)-(r.gord[k]||0)-hold()));   // 已送出去的现货:先用底数那几盒(不另占),用完了才占别的
+        if(gw){r.sent[k]=(r.sent[k]||0)+gw;rw-=gw;}});});});
+  rows.forEach(r=>{[...new Set([...PRODUCTS.map(p=>p.k),...Object.keys(r.gord),...Object.keys(r.sent)])].forEach(k=>{
+    const h=Math.max(r.sent[k]||0,fl(r,k));if(h)r.hold[k]=h;
+    if(!r.planSet)return;const v=(r.plan[k]||0)-(r.gord[k]||0)-h;r.room[k]=v;if(v<0)r.over[k]=-v;});});
   const cur=rows.find(r=>!r.past);
   return {rows,gaps,days,loose:bulkLoose(),cur:cur?cur.id:null};
 }
-/* 一批的量卖满了就挡住(定案 12/8 深夜,xc26-019)。
-   这批这种盒还能接几盒 = 打算做的 − 已经算到这批头上的(订单要的 + 留给现货的),用的就是 bakeRows 的给法:
+/* 一批的量卖满了就挡住(定案 12/8 深夜,xc26-019;xc26-024 改了现货那一半)。
+   这批这种盒还能接几盒 = 打算做的 − 订单的盒 − 现货占的(= bakeRows 每行的 room;超几盒 = over)。现货占的 = 已经送出去的现货和底数里大的那个,明天以后排的现货不占。
    同一天两批管着,先用早出那批的余量,再用后一批的,两批都满了才算超。盒数没定的批、没有批管的日子、分批大单没排日子的,不设限。 */
 function bakeGate(table,nextOrders,today){ // 假如订单表变成 nextOrders(整张表,只改了要试的那一张 / 那几张):哪种盒会让哪一批比现在超得更多 → [{k 产品代号, rows [{id, out}] 超的那几批, more 这次多超几盒, over 存了以后这几批一共超几盒}];不会 = []
   const before=bakeRows(table,today),keep=ORDERS;let after;
   try{ORDERS=nextOrders;after=bakeRows(table,today);}finally{ORDERS=keep;}
-  const was=id=>((before.rows.find(x=>x.id===id)||{}).short)||{};
-  return PRODUCTS.map(p=>{const k=p.k,rs=after.rows.filter(r=>r.planSet&&(r.short[k]||0)>(was(r.id)[k]||0));
-    return rs.length?{k,rows:rs.map(r=>({id:r.id,out:r.out})),more:rs.reduce((n,r)=>n+r.short[k]-(was(r.id)[k]||0),0),over:rs.reduce((n,r)=>n+r.short[k],0)}:null;}).filter(Boolean);}
+  const was=id=>((before.rows.find(x=>x.id===id)||{}).over)||{};
+  return PRODUCTS.map(p=>{const k=p.k,rs=after.rows.filter(r=>r.planSet&&(r.over[k]||0)>(was(r.id)[k]||0));
+    return rs.length?{k,rows:rs.map(r=>({id:r.id,out:r.out})),more:rs.reduce((n,r)=>n+r.over[k]-(was(r.id)[k]||0),0),over:rs.reduce((n,r)=>n+r.over[k],0)}:null;}).filter(Boolean);}
 function bakeRoom(table,date,today,pre){ // 这一天取货的单,每种盒还能再接几盒 → {产品代号: 盒数};这一天没有批管、或者管它的最后一批还没定盒数(不设限)→ null。pre = 算过的 {N, base} 可以传进来省得重算
   const N=(pre&&pre.N)||bakeNeeds(),base=(pre&&pre.base)||bakeRows(table,today,N),cover=base.rows.filter(r=>r.from<=date&&date<=r.to);
   if(!cover.length||!cover[cover.length-1].planSet)return null;
-  const tot=(B,k)=>B.rows.reduce((n,r)=>n+(r.short[k]||0),0),out={};
+  const tot=(B,k)=>B.rows.reduce((n,r)=>n+(r.over[k]||0),0),out={};
   PRODUCTS.forEach(p=>{const k=p.k,was=tot(base,k);
     const fits=n=>{const M={...N};M[date]={ord:{...((N[date]||{}).ord||{})},walk:(N[date]||{}).walk||{}};M[date].ord[k]=(M[date].ord[k]||0)+n;return tot(bakeRows(table,today,M),k)<=was;};   // 这一天多 n 盒,哪一批都不比现在超得多 = 接得下
     let lo=0,hi=base.rows.reduce((n,r)=>n+(r.planSet?(r.plan[k]||0):0),0);
@@ -1016,10 +1035,14 @@ function bakeLow(table,today,line){ // 快接满 / 已经超了的批(只看还�
   const T=today||todayStr(),L=line==null?5:line,N=bakeNeeds(),base=bakeRows(table,T,N);
   return base.rows.filter(r=>r.planSet&&r.to>=T).map(r=>{const items=[];
     PRODUCTS.forEach(p=>{const k=p.k;if(!(r.plan[k]||r.need[k]))return;   // 这种盒这一批本来就不做、也没人要:不提
-      if(r.short[k]){items.push({k,left:-r.short[k]});return;}
+      if(r.over[k]){items.push({k,left:-r.over[k]});return;}
       let m=Infinity;for(let d=r.from>T?r.from:T,i=0;d<=r.to&&i<400;d=dayShift(d,1),i++){const x=bakeRoom(table,d,T,{N,base});if(x)m=Math.min(m,x[k]);}   // 它管的日子里(今天起)最紧的那一天
       if(m<L)items.push({k,left:m});});
     return {id:r.id,out:r.out,from:r.from,to:r.to,items};}).filter(r=>r.items.length);}
+function bakeSqueeze(table,today){ // 订单挤到现货了(xc26-024;只提醒 Owner,不挡):这批「订单的盒 + 排的全部现货(含明天以后的)」比打算做的多、可是照上面的算法还没超 → [{id, out, items [{k, left 留给现货的只剩几盒 = 打算做 − 订单的盒, less 比排的少几盒 = 排的全部现货 − left}]}]。只看定了盒数、还管着今天或以后的批
+  const T=today||todayStr();
+  return bakeRows(table,T).rows.filter(r=>r.planSet&&r.to>=T).map(r=>({id:r.id,out:r.out,items:PRODUCTS.filter(p=>(r.short[p.k]||0)>0&&!r.over[p.k]).map(p=>{
+    const left=Math.max(0,(r.plan[p.k]||0)-(r.ord[p.k]||0));return {k:p.k,left,less:(r.walk[p.k]||0)-left};}).filter(x=>x.less>0)})).filter(r=>r.items.length);}
 const bakePieces=plan=>SEASON.recipe.map(r=>({n:r.n,pcs:PRODUCTS.reduce((s,p)=>s+(+r[p.size]||0)*(+(plan||{})[p.k]||0),0)}));   // 这一批每款要做几件 = 配方表 × 打算做的盒数
 
 /* ---- 五之三、厨房记数(xc26-020;定案表「厨房第 2～5 步的细则」第 2 步;唯一算法,三个页面都读这一份) ----
@@ -1291,7 +1314,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-023";
+const APP_BUILD="xc26-024";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
