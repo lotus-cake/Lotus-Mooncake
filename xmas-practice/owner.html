@@ -504,6 +504,8 @@ function taxOn(k){const m=TAX||DEFAULT_TAX;return !!m[k];}
 const anyTax=()=>PRODUCTS.some(p=>taxOn(p.k));   // 有没有哪个产品设成收税;一个都没有时「本单加 GST」那个勾藏起来(逻辑不删)
 // 取货日期:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
 const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01"}; // 只有取货期的头一天、最后一天。「几号起必须先付款」不再有:预订一律先收款(定案 12/7)
+// 取货期里提早关门的日子(定案 12/8):这几天三家店最晚可取都到 close,开门钟点不变;按日期认,盖过「门店 × 星期几」那张取货时间表。要加减日子、改钟点只改这一处
+const EARLY_CLOSE={days:["2026-12-24","2026-12-25"],close:"18:00"};
 const isYMD=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 function readDates(v){ // 库里那一格 → DATES = {min, max}。整格没有 = 全用默认;填错的那一项用默认。库里旧的 prepayFrom 读到也不管
   if(!v||typeof v!=="object")return {...DEFAULT_DATES};
@@ -821,7 +823,7 @@ const RAWN=k=>{const m=allRaw().find(x=>x.k===k);return m?m.n:k;};
 const RAWU=k=>{const m=allRaw().find(x=>x.k===k);return m?m.u:"";};
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-015";   // 三个页面用同一个号
+const APP_BUILD="xc26-016";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;

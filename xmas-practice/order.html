@@ -691,6 +691,8 @@ function taxOn(k){const m=TAX||DEFAULT_TAX;return !!m[k];}
 const anyTax=()=>PRODUCTS.some(p=>taxOn(p.k));   // 有没有哪个产品设成收税;一个都没有时「本单加 GST」那个勾藏起来(逻辑不删)
 // 取货日期:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
 const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01"}; // 只有取货期的头一天、最后一天。「几号起必须先付款」不再有:预订一律先收款(定案 12/7)
+// 取货期里提早关门的日子(定案 12/8):这几天三家店最晚可取都到 close,开门钟点不变;按日期认,盖过「门店 × 星期几」那张取货时间表。要加减日子、改钟点只改这一处
+const EARLY_CLOSE={days:["2026-12-24","2026-12-25"],close:"18:00"};
 const isYMD=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 function readDates(v){ // 库里那一格 → DATES = {min, max}。整格没有 = 全用默认;填错的那一项用默认。库里旧的 prepayFrom 读到也不管
   if(!v||typeof v!=="object")return {...DEFAULT_DATES};
@@ -974,8 +976,33 @@ function applyDates(){ // 把设置里的日期填到页面上写着日期的地
   ["pkDate","wDate"].forEach(id=>set(id,e=>{e.min=viewMin();e.max=viewMax();}));
   if(typeof applyLang==="function"&&typeof LANG!=="undefined")applyLang();
 }
-const PICKUP_WIN={CAM:["11:30","19:00"],ALD:["11:30","19:00"],BBY:["13:00","20:00"]};
-function timeOk(st,t){if(!t)return true;const w=PICKUP_WIN[st];if(!w)return true;return t>=w[0]&&t<=w[1];}
+/* 取货时间:门店 × 星期几(定案表第一节末尾,xc26-016)。两头都算在内。
+   只这一份:看「钟点在不在取货时间」的地方都调 timeOk(门店,钟点,取货日期);页面上写出来的字都调 pickWinText。 */
+const PICKUP_WIN={ // 每家店三档:[周一到周四, 周五周六, 周日]
+  CAM:[["11:30","19:00"],["11:30","22:30"],["11:30","21:00"]],
+  ALD:[["11:30","19:00"],["11:30","22:30"],["11:30","22:30"]],
+  BBY:[["13:00","20:00"],["13:00","22:30"],["13:00","22:30"]]};
+const PICK_DOW=["周日","周一","周二","周三","周四","周五","周六"];
+function pickDow(date){ // "2026-12-19" → 星期几(周日 = 0);还没选日期 / 不是日期 → -1。1/1 照那天是星期几算,不做特例
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||""));if(!m)return -1;
+  const d=new Date(+m[1],+m[2]-1,+m[3]);return (d.getMonth()===+m[2]-1&&d.getDate()===+m[3])?d.getDay():-1;
+}
+function pickWin(st,date){ // 这家店这一天的取货时间 [起,止];还没选日期 → 一周里最宽的那一档;表里没有的店 → null
+  const w=PICKUP_WIN[st];if(!w)return null;
+  const g=pickDow(date);
+  if(g<0)return [w.map(x=>x[0]).sort()[0],w.map(x=>x[1]).sort().pop()];
+  const x=w[g===0?2:(g>=5?1:0)];
+  return EARLY_CLOSE.days.includes(date)&&EARLY_CLOSE.close<x[1]?[x[0],EARLY_CLOSE.close]:x; // 提早关门的日子(见本季资料 EARLY_CLOSE):按日期认,盖过星期几
+}
+function timeOk(st,t,date){if(!t)return true;const w=pickWin(st,date);if(!w)return true;return t>=w[0]&&t<=w[1];}
+function pickWinText(st,date){ // 钟点格下面那行小字,也是存不进时的提示(字照定案表)
+  const w=PICKUP_WIN[st],nm=STORE_NAME[st]||st,r=x=>x[0]+"–"+x[1];
+  if(!w)return "取货时间按门店和星期几，选了门店会显示";
+  const g=pickDow(date);
+  if(g>=0)return `${nm} ${PICK_DOW[g]}取货时间 ${r(pickWin(st,date))}`;
+  return `${nm} 取货时间：周一到周四 ${r(w[0])} · `+(r(w[1])===r(w[2])?`周五到周日 ${r(w[1])}`:`周五周六 ${r(w[1])} · 周日 ${r(w[2])}`)
+    +(EARLY_CLOSE.days.length?` · ${EARLY_CLOSE.days.map(mdOf).join("、")} 到 ${EARLY_CLOSE.close}`:"");
+}
 /* ================================================================ */
 
 function promoText(d,brief){ // 这张单用上的促销写成一句。brief = 确认弹窗括号里的短写法
@@ -1049,7 +1076,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-015";
+const APP_BUILD="xc26-016";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -2370,7 +2397,19 @@ const ZHEN_SQ={ // Square 进单这一块:整句对整句(一个格子里的字�
 "这张单在 Square 上已取消,App 里保留有效?":"This order was cancelled on Square. Keep it active in the app?"       // 表里没有这一句(Square 上没退款时),照 90 那句去掉括号
 };
 const ZHEN_SQB={"大盒":["Large box","large box","large boxes"],"小盒":["Small box","small box","small boxes"]};
+const ZHEN_DOW={"周日":"Sun","周一":"Mon","周二":"Tue","周三":"Wed","周四":"Thu","周五":"Fri","周六":"Sat"};
+const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 18:00"(同一个月、连着的几天写成一段;不然一天一天列)
+  const m=/^ · (.+) 到 (\d\d:\d\d)$/.exec(x||"");if(!m)return x||"";
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],ds=m[1].split("、").map(v=>v.split("/").map(Number));
+  const run=ds.length>1&&ds.every((v,i)=>v[0]===ds[0][0]&&v[1]===ds[0][1]+i);
+  return " · "+(run?MON[ds[0][0]-1]+" "+ds[0][1]+"–"+ds[ds.length-1][1]:ds.map(v=>MON[v[0]-1]+" "+v[1]).join(", "))+" until "+m[2];
+};
 const ZHEN_S=[
+/* 取货时间(门店 × 星期几,xc26-016):钟点格下面的小字和存不进时的提示是同一句 */
+[/^(\s*)取货时间按门店和星期几[,，]选了门店会显示(\s*)$/,"$1Pickup hours vary by store and day. Select a store to see them.$2"],
+[/^(\s*)(\S+) (周[日一二三四五六])取货时间 (\d\d:\d\d–\d\d:\d\d)(\s*)$/,(m,a,nm,d,r,b)=>a+nm+" pickup hours ("+ZHEN_DOW[d]+"): "+r+b],
+[/^(\s*)(\S+) 取货时间[:：]周一到周四 (\S+) · 周五到周日 (\S+?)( · [\d\/、]+ 到 \d\d:\d\d)?(\s*)$/,(m,a,nm,p,q,e,b)=>a+nm+" pickup hours: Mon–Thu "+p+" · Fri–Sun "+q+_enEarly(e)+b],
+[/^(\s*)(\S+) 取货时间[:：]周一到周四 (\S+) · 周五周六 (\S+) · 周日 (\S+?)( · [\d\/、]+ 到 \d\d:\d\d)?(\s*)$/,(m,a,nm,p,q,u,e,b)=>a+nm+" pickup hours: Mon–Thu "+p+" · Fri–Sat "+q+" · Sun "+u+_enEarly(e)+b],
 [/^(\s*)([\s\S]*?)(\s*)$/,(m,a,t,b)=>ZHEN_SQ[t]!==undefined?a+ZHEN_SQ[t]+b:m],
 [/^Square Online 新单 (\d+)$/,"New Square Online Orders ($1)"],
 [/^Square Online 单 · 已处理 (\d+)$/,"Square Online Orders · Handled ($1)"],
@@ -2454,7 +2493,7 @@ const ZHEN_S=[
 [/(\S+) 当日车已装、现货不足\(缺 (.+?)\),无法改店;可用「跨店代取」/g,"$1: that day's delivery is already loaded and there isn't enough stock (short by $2), so the store can't be changed. Use \"Cross-store Pickup\""],
 [/从 (\S+) 今日现货直接给货:会铸一张/g,"Handed over directly from $1 walk-in stock today: this creates a "],
 [/确认取消子单 (\d+)盒\?/g,(m,n)=>"Cancel this sub-order of "+_bx(n)+"?"],
-[/确认取消 (\d+)盒\?订单保留为「已取消」,库存额度自动释放。/g,(m,n)=>"Cancel these "+_bx(n)+"? The order is kept as \"Cancelled\" and the boxes are released back to the sales limit."],
+[/确认取消 (\d+)盒\?订单保留为「已取消」,库存额度自动释放。/g,(m,n)=>(+n===1?"Cancel this ":"Cancel these ")+_bx(n)+"? The order is kept as \"Cancelled\" and the boxes are released back to the sales limit."],
 [/这单有 (\d+) 盒是从现货拿的\((.+?)\),货就在店里:取消后退回该店现货。/g,"$1 box(es) on this order were taken from walk-in stock ($2), so the boxes are at the store: after cancelling, they return to this store's walk-in stock."],
 [/只收 (\$[\d.,]+),还欠 (\$[\d.,]+),记为「部分付」\?/g,"Only $1 collected, $2 still owing — record as \"Partially Paid\"?"],
 [/该订单付款状态为「(.+?)」,规则是付款后才能拆分。/g,"This order's payment status is \"$1\"; orders can be split only after payment."],
@@ -2679,6 +2718,7 @@ function applyRole(){
   if(isStore){
     const st=ROLE.store;
     fStoreVal=st; // #2: 三店可选,默认登录店
+    setTimeout(updPickWin,0); // 门店登录默认选好本店:钟点格下面那行小字跟上
     document.querySelectorAll("#fStore button").forEach(b=>{
       b.classList.toggle("on",b.dataset.v===st);
       if(b.dataset.v!=="MULTI")b.style.display="";});
@@ -2705,6 +2745,7 @@ document.getElementById("swBatch").addEventListener("click",function(){
   mBtn.style.display=fBatch?"":"none";
   if(fBatch){fStoreVal="MULTI";document.querySelectorAll("#fStore button").forEach(b=>b.classList.toggle("on",b.dataset.v==="MULTI"));}
   else if(fStoreVal==="MULTI"){fStoreVal=ROLE&&ROLE.type==="store"?ROLE.store:"";document.querySelectorAll("#fStore button").forEach(b=>b.classList.toggle("on",b.dataset.v===fStoreVal));}
+  updPickWin();
   document.getElementById("qtyHint").style.display=fBatch?"block":"none";
 });
 function typeQty(k,val){
@@ -2719,10 +2760,10 @@ function typeEQty2(k,val,min){
 }
 function updPickWin(){
   const el=document.getElementById("fTime"),h=document.getElementById("fTimeWin");if(!el)return;
-  const st=(typeof fStoreVal!=="undefined"&&fStoreVal)||"";
-  const w=PICKUP_WIN[st];
-  if(w){el.min=w[0];el.max=w[1];if(h)h.textContent=`${STORE_NAME[st]||st} 取货窗口 ${w[0]}–${w[1]}`;}
-  else{el.removeAttribute("min");el.removeAttribute("max");if(h)h.textContent="CAM/ALD 11:30–19:00 · BBY 13:00–20:00";}
+  const st=(typeof fStoreVal!=="undefined"&&fStoreVal)||"",dt=(document.getElementById("fDate")||{}).value||"";
+  const w=pickWin(st,dt);
+  if(w){el.min=w[0];el.max=w[1];}else{el.removeAttribute("min");el.removeAttribute("max");}
+  if(h)h.textContent=pickWinText(st,dt);
 }
 setTimeout(updPickWin,0);
 function renderQtyTable(){
@@ -2807,6 +2848,7 @@ document.getElementById("fStore").addEventListener("click",e=>{
   document.querySelectorAll("#fStore button").forEach(x=>x.classList.toggle("on",x===b));
   updPickWin();
 });
+["change","input"].forEach(ev=>document.getElementById("fDate").addEventListener(ev,updPickWin)); // 换了日期,那行小字跟着换成那一天的
 const REF_HINT={"Square Online":["Square Receipt(必填)","SQ-xxxx"],"EMT":["Square Receipt(建议填)","EMT Ref"],"Credit Card":["Square Receipt(必填)","收据上的编号"],"Gift Card":["Gift Card 号后4位(建议填)","GC-1234"],"AlphaPay(微信&支付宝)":["Square Receipt(建议填)","AP-xxxx"],"其它":["凭证号(选填)","可留空"]};
 const NO_REF=m=>m==="SL"||m==="现金"||m==="微信";
 let fChStoreVal="";
@@ -2949,7 +2991,10 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
       if(!confirm(`取货日期 ${fmtMD(date)} 早于今天,确定是补录旧单?`))return;
     }
     {const tv=(document.getElementById("fTime")||{}).value||"";
-     if(tv&&fStoreVal&&PICKUP_WIN[fStoreVal]&&!timeOk(fStoreVal,tv))return toast(`${STORE_NAME[fStoreVal]}取货时间窗 ${PICKUP_WIN[fStoreVal][0]}–${PICKUP_WIN[fStoreVal][1]}`);}
+     if(tv&&!timeOk(fStoreVal,tv,date))return toast(pickWinText(fStoreVal,date));}
+  }else{ // 分批大单:日期后定,钟点先按这家店一周里最宽的那一档收
+    const tv=(document.getElementById("fTime")||{}).value||"";
+    if(tv&&!timeOk(fStoreVal,tv,""))return toast(pickWinText(fStoreVal,""));
   }
   if(total===0)return toast("请选择至少一件产品");
   if(payM==="其它"&&!payOther)return toast("选「其它」付款方式需填写说明");
@@ -3422,7 +3467,7 @@ function openEdit(no){
        <div id="eGoodsWrap" style="display:none;margin-top:8px"><label class="f">这单的货怎么处理? *</label>
          <div class="seg" id="eGoods" style="flex-direction:column"><button data-v="keep">保留在店 · 改天直接取(不再装车)</button><button data-v="release">放出当现货卖 · 新日期重新送</button></div>
          <div class="note" id="eGoodsHint" style="margin-top:4px"></div></div>
-       <div class="note">CAM/ALD 11:30–19:00 · BBY 13:00–20:00</div>`}
+       <div class="note" id="eTimeWin"></div>`}
     <label class="f">产品数量</label>
     <table class="qtbl" id="eQtyTable"></table>
     <div class="tot-line"><span>盒数合计</span><b id="eTotal"></b></div>
@@ -3461,6 +3506,9 @@ function openEdit(no){
   eAmtTouched=!!o.manualPrice; eAmtHand=false; eChanCtx=o.channel||""; // eAmtHand:这一次打开以后,有没有人手改过总额框(或点了「按价目自动算」)
   document.getElementById("eAmt").addEventListener("input",()=>{eAmtTouched=true;eAmtHand=true;});
   {const _et=document.getElementById("eTime");if(_et){ePickTimeV=_et.value||"";_et.oninput=()=>{ePickTimeV=_et.value||"";};}}
+  const updEWin=()=>{const h=document.getElementById("eTimeWin"),dEl=document.getElementById("eDate");if(h)h.textContent=pickWinText(eStore||o.store,dEl?dEl.value:"");}; // 钟点格下面那行小字
+  updEWin();
+  {const dEl=document.getElementById("eDate");if(dEl)["change","input"].forEach(ev=>dEl.addEventListener(ev,updEWin));}
   window._eGoodsV="";
   const updGoods=()=>{const wrap=document.getElementById("eGoodsWrap");if(!wrap)return;const dEl=document.getElementById("eDate");
     const show=!o.batch&&!o.pickedUp&&!!dEl&&dEl.value!==o.pickupDate&&o.pickupDate<=todayStr()&&eStore===o.store;
@@ -3475,6 +3523,7 @@ function openEdit(no){
     const b=e.target.closest("button"); if(!b)return;
     eStore=b.dataset.v;
     document.querySelectorAll("#eStoreSeg button").forEach(x=>x.classList.toggle("on",x===b));
+    updEWin();
   });
   document.getElementById("ePayM").addEventListener("change",function(){
     document.getElementById("ePayOtherWrap").style.display=this.value==="其它"?"block":"none";
@@ -3614,7 +3663,8 @@ function saveEdit(o){
     });
     if((o.boxes||0)!==nb.total)diffs.push(`合计 ${o.boxes}盒→${nb.total}盒`);
   }
-  if(ePickTimeV!==null){if(ePickTimeV&&PICKUP_WIN[newStoreV]&&!timeOk(newStoreV,ePickTimeV))return toast(`${STORE_NAME[newStoreV]}取货时间窗 ${PICKUP_WIN[newStoreV][0]}–${PICKUP_WIN[newStoreV][1]}`);if((o.pickupTime||"")!==ePickTimeV){diffs.push("取货时间 "+(o.pickupTime||"—")+"→"+(ePickTimeV||"—"));patch.pickupTime=ePickTimeV||null;}}
+  // 门店、日期、钟点三样里改了任何一样:改完的组合要在取货时间表里;三样都没动的老单不回头查
+  if(ePickTimeV!==null){if(ePickTimeV&&(newStoreV!==o.store||patch.pickupDate!==o.pickupDate||ePickTimeV!==(o.pickupTime||""))&&!timeOk(newStoreV,ePickTimeV,patch.pickupDate))return toast(pickWinText(newStoreV,patch.pickupDate));if((o.pickupTime||"")!==ePickTimeV){diffs.push("取货时间 "+(o.pickupTime||"—")+"→"+(ePickTimeV||"—"));patch.pickupTime=ePickTimeV||null;}}
   if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
   if(patch.pay==="未付"&&o.pay!=="未付"){patch.unpaidPlan=CREDIT_PLAN;diffs.push("未付安排 → "+CREDIT_PLAN);} // 改成「未付」只有一种:Owner 挂账(只有 Owner 的下拉框里有这一项,闸里还会再按身份拦一次)
   if((patch.amount==null?null:patch.amount)!==(o.amount==null?null:o.amount))
@@ -4370,8 +4420,9 @@ function openSplit(no){
     const origAuto=calcAmount(remain,o.channel,(o.gstOn?0:1));
     const spN=(document.getElementById("spName")||{}).value||o.name;
     const spP=(document.getElementById("spPhone")||{}).value||o.phone;
+    const spT=(o.pickupTime&&timeOk(ss,o.pickupTime,nd))?o.pickupTime:null; // 日期定下来的这一步,按那一天的算:不在表里的钟点不带过来
     const child={...o,no:newNo,name:(spN||"").trim()||o.name,phone:(spP||"").trim(),pickupDate:nd,store:ss,qty:{...sQty},
-      boxM:mb.bM,boxS:mb.bS,boxes:mb.total,gstOn:o.gstOn||null,pickupTime:o.pickupTime||null,status:"有效",pickedUp:false,
+      boxM:mb.bM,boxS:mb.bS,boxes:mb.total,gstOn:o.gstOn||null,pickupTime:spT,status:"有效",pickedUp:false,
       amount:0,autoAmount:0,manualPrice:false,paid:0,
       parentNo:base,payNote:"付款随原单 "+base,splitAt:Date.now(),
       notes:cleanNotes(o.notes),createdAt:Date.now(),createdBy:staff};
@@ -4386,7 +4437,7 @@ function openSplit(no){
       },
       ()=>{
         logOp(no,staff,"拆分订单",`拆出 ${itemsText(sQty)}(${mb.total}盒)→ ${newNo}(${fmtMD(nd)} ${ss}),原单剩 ${rb.total}盒;母单持钱,家族总额不变 ${money(o.amount)}${wasManual?"(手动价)":""}`);
-        logOp(newNo,staff,"拆分生成",`自 ${no} 拆出 · 取货人 ${(spN||"").trim()||o.name} · 付款随原单`);
+        logOp(newNo,staff,"拆分生成",`自 ${no} 拆出 · 取货人 ${(spN||"").trim()||o.name} · 付款随原单${o.pickupTime&&!spT?` · 原单钟点 ${o.pickupTime} 不在「${pickWinText(ss,nd)}」里,这一张没带钟点`:""}`);
         toast(`已拆分:${newNo}(${fmtMD(nd)} ${ss} ${mb.total}盒,付款随母单),原单剩 ${rb.total}盒;家族总额不变 ${money(o.amount)}`);
       }));
   };
@@ -5622,6 +5673,7 @@ function applyOCR(r){
     document.querySelectorAll("#fStore button").forEach(x=>x.classList.toggle("on",x.dataset.v===r.store));}
   if(r.pickupDate&&/^\d{4}-\d{2}-\d{2}$/.test(r.pickupDate)){
     document.getElementById("fDate").value=r.pickupDate;hl(document.getElementById("fDate"));}
+  updPickWin();
   Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
   if(r.qty)PRODUCTS.forEach(p=>{const v=parseInt(r.qty[p.k]);if(v>0)fQty[p.k]=v;});
   if(r.pay)document.getElementById("fPay").value=r.pay;
@@ -5698,7 +5750,7 @@ function sqPlan(sq){ // 这一条该怎么录:加送、该录的数量、页面�
   if(!/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")||!dateOk(sq.pickupDate))warn.push("日期不在取货期");
   if(sq.type==="DELIVERY")warn.push("送货单");
   else if(!hasStore)warn.push("没有门店");
-  if(hasStore&&sq.pickupTime&&!timeOk(sq.store,sq.pickupTime))warn.push("钟点不在取货时间");
+  if(hasStore&&sq.pickupTime&&!timeOk(sq.store,sq.pickupTime,sq.pickupDate))warn.push("钟点不在取货时间");
   if(sqOthers(sq).length)warn.push("同单还有别的商品:"+sqOthers(sq).join("、")+"(提醒门店一起交)");
   if(diff)warn.push(`按价目应收 ${money(due)||"$0"},Square 实收 ${money(got)||"$0"}(以 Square 实收为准)`);
   if((+sq.refunded||0)>0)warn.push(`Square 已退款 ${money(+sq.refunded)}`);
@@ -5740,7 +5792,7 @@ function sqMoveWhy(o,m){ // 这张单不能「照 Square 改」的原因(只留�
   if(sqKids(o))return "拆过子单,不知道该改哪一张,要改请用「修改订单」";
   if(m.to.date!==o.pickupDate&&o.pickupDate<=todayStr())return "原定今天取货,货怎么处理要人定,请用「修改订单」改"; // 「修改订单」这时会问货保留在店还是放出当现货
   if(!sqYMD(m.to.date)||!dateOk(m.to.date))return "新日期不在取货期";
-  if(m.to.time&&!timeOk(o.store,m.to.time))return "新钟点不在这家店的取货时间";
+  if(m.to.time&&!timeOk(o.store,m.to.time,m.to.date))return "新钟点不在这家店的取货时间";
   return "";
 }
 function sqCancelWhy(o){ // 这张单不能「照 Square 取消」的原因(只留「不取消」);能 = ""
@@ -6022,6 +6074,7 @@ function sqFormLock(on){ // 正在录 Square 单时:付款状态、付款方式�
 }
 function sqFormClear(){ // 录单页清成空表(和存完一张单以后一样,另加日期)
   ["fName","fPhone","fRef","fNote","fPayOther","fPaid","fChStaff","fDate","fTime"].forEach(i=>{const el=document.getElementById(i);if(el)el.value="";});
+  updPickWin();
   Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const t=document.getElementById("fTax");if(t)t.checked=false;}
   fAmtManual=null;
   document.getElementById("fPay").value=payChoices()[0];document.getElementById("fPayM").value="";
@@ -6041,6 +6094,7 @@ function sqEnter(id){
   document.querySelectorAll("#fStore button").forEach(x=>x.classList.toggle("on",x.dataset.v===fStoreVal));updPickWin();
   document.getElementById("fDate").value=/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")?sq.pickupDate:"";
   document.getElementById("fTime").value=/^\d{2}:\d{2}$/.test(sq.pickupTime||"")?sq.pickupTime:"";
+  updPickWin();
   Object.entries(pl.g.qty).forEach(([k,v])=>{if(v>0)fQty[k]=v;}); // 付的 + 送的
   fTaxOff=!pl.taxed;{const t=document.getElementById("fTax");if(t)t.checked=pl.taxed;}
   document.getElementById("fPay").value="已付";
