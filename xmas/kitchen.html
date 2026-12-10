@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>L'otus 圣诞曲奇礼盒 · 厨房</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* 配色、字体、页头:和前台、Owner 中控同一套(雪松林)。变量名三个页面一样 */
+:root{
+  --olive:#1F3D2E; --olive-dark:#183024; --champagne:#C9A24B; --bronze:#8A6A24;
+  --cream:#FAF7F0; --ink:#22302A; --muted:#6B6457; --line:#E2DCCB;
+  --cam-bg:#E5F0DA; --cam-tx:#3E6B1F;
+  --bby-bg:#FBE7D8; --bby-tx:#B05A1E;
+  --ald-bg:#DCEAF7; --ald-tx:#2E5E8C;
+  --danger:#B23A3A; --ok:#3E7C4F;
+  --beige:#F6F2E8; --card-line:#E7E1D2; --label:#5E574B; --sel-bg:#EEF4F0; --switch-off:#DCD3BE;
+  --head-soft:#C8D4CC; --head-num:#F2D98A; --head-low:#F2A39E; --pine-back:#2E5A44; --pine-front:#3F7559;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
+  font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:15px}
+body{padding-bottom:84px}   /* 底下有页签栏(批次 / 记录 / 包材) */
+button{font-family:inherit}
+input{font-family:inherit;font-size:16px}
+
+/* 页头:小字(L'OTUS · 版本号)、大标题、右上角的灯和退出;雪松那一条在它后面,跟着内容滚走 */
+header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;
+  padding:20px 20px 10px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.brand{flex:1;min-width:0;display:flex;flex-direction:column}
+.brand .t1{font-family:'Noto Serif SC','Songti SC','STSong',serif;font-weight:700;font-size:24px;line-height:1.3;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t2{order:-1;font-size:11px;line-height:1.5;color:var(--champagne);letter-spacing:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t2 .t2-mid{display:none}   /* 手机上放不下「圣诞曲奇礼盒」,缩成 L'OTUS · 版本号;宽一点就带上 */
+@media(min-width:480px){.brand .t2 .t2-mid{display:inline}}
+#appBuildTag{letter-spacing:.5px}
+#btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
+.pine-strip{background:var(--olive);height:70px;overflow:hidden;pointer-events:none;line-height:0}
+.pine-strip svg{display:block;width:100%;height:70px}
+.conn{position:absolute;left:0;right:0;top:100%;background:var(--danger);color:#fff;
+  font-size:12px;text-align:center;padding:3px;display:none}
+.demo-band{background:var(--bronze);color:#fff;font-size:12px;text-align:center;padding:4px 10px}
+
+
+.page{display:none;padding:14px;max-width:760px;margin:0 auto}
+.page.on{display:block}
+h2{font-family:'Noto Serif SC','Songti SC','STSong',serif;font-size:18px;font-weight:700;margin:0;color:var(--olive-dark)}
+.card{background:#fff;border:1px solid var(--card-line);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:var(--olive);
+  color:#fff;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:2px}
+.badge{font-size:10px;border-radius:6px;padding:2px 6px;font-weight:700}
+.badge.CAM{background:var(--cam-bg);color:var(--cam-tx)}
+.badge.BBY{background:var(--bby-bg);color:var(--bby-tx)}
+.badge.ALD{background:var(--ald-bg);color:var(--ald-tx)}
+.note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+.z{color:#C9C6B4}
+#toast{position:fixed;top:92px;left:50%;transform:translateX(-50%) translateY(-16px);background:#22302A;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.pin-box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;position:relative;z-index:1}
+.pin-box input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:center;letter-spacing:4px;font-size:20px;margin:12px 0}
+.pin-box input:focus{outline:2px solid var(--champagne);border-color:var(--champagne)}
+.pin-box input::placeholder{letter-spacing:0;font-size:15px}
+
+/* 「批次」页:正在做的一批一张大卡,后面几批小卡,出过的批一行一批。都跟着屏幕宽度走,手机上不用左右滑 */
+.kb{padding:14px 14px 12px}
+.kb-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kb-tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:#E7F0E4;color:var(--ok)}
+.kb-when{margin-left:auto;font-size:12px;color:var(--label)}
+.kb.cur h2{font-size:22px;margin:6px 0 2px;color:var(--olive-dark)}
+.kb-days{font-size:13px;color:var(--label);line-height:1.5}
+.kb-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 8px}
+.kb-big>div{background:var(--beige);border-radius:14px;padding:10px 6px;text-align:center;min-width:0}
+.kb-big .kl{font-size:13px;color:var(--label)}
+.kb-big .kn{font-size:38px;font-weight:700;line-height:1.15;color:var(--olive-dark);font-variant-numeric:tabular-nums}
+.kb-big .kn small{font-size:14px;font-weight:400;color:var(--label)}
+.kb-big .kn.unset{color:#B9B4A2}
+.kb-need{font-size:14px;line-height:1.5}
+.kb-need>div{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;border-bottom:1px dashed var(--line)}
+.kb-need>div span{color:var(--label)}
+.kb-need>div b{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.kb-flag{font-size:14px;line-height:1.5;border-radius:10px;padding:7px 10px;margin-top:10px;font-weight:700}
+.kb-flag.ok{background:#E7F0E4;color:var(--ok)}
+.kb-flag.warn{background:#FBEFC9;color:#7A5A00}
+.kb-flag.unset{background:#F3EFE3;color:var(--label);font-weight:400}
+.kb-sect{font-size:13px;font-weight:700;color:var(--bronze);margin:16px 0 4px;display:flex;align-items:center;gap:8px}
+.kb-sect::after{content:'';flex:1;height:1px;background:var(--line)}
+table.kp{width:100%;border-collapse:collapse;font-size:16px}
+table.kp td{padding:7px 2px;border-bottom:1px solid var(--line);line-height:1.35}
+table.kp td.p{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;width:5.5em}
+table.kp td.p small{font-size:12px;font-weight:400;color:var(--label)}
+table.kp tr.tot td{border-bottom:none;color:var(--label);font-size:13px}
+table.kp tr.zero td{color:#B9B4A2}
+.kb-list-h{font-size:13px;font-weight:700;color:var(--label);margin:16px 4px 8px}
+.kb.next{padding:12px 14px}
+.kb.next .kb-h>b{font-size:16px;color:var(--olive-dark)}
+.kb-plan{font-size:15px;margin-top:6px}
+.kb-plan b{font-variant-numeric:tabular-nums}
+.kb-sub{font-size:12.5px;color:var(--label);line-height:1.6;margin-top:2px}
+.kb-sub span{white-space:nowrap}
+.kb.next .kb-flag{font-size:13px;margin-top:8px}
+.kb-past{font-size:13px;color:var(--muted);line-height:1.6;padding:7px 4px;border-bottom:1px dashed var(--line)}
+.kb-none{text-align:center;padding:26px 14px;color:var(--label);font-size:15px;line-height:1.8}
+/* 记数(xc26-020):已装盒那一行、每款做到哪一步、散件、记一笔的窗口 */
+.kbtn{flex:none;border:1px solid var(--olive);background:var(--olive);color:#fff;border-radius:10px;height:40px;padding:0 16px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+.kbtn.ghost{background:#fff;color:var(--olive)}
+.kb-boxed{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 12px;background:var(--sel-bg);border-radius:12px}
+.kb-boxed .t{flex:1;min-width:0;font-size:13px;color:var(--label);line-height:1.5}
+.kb-boxed .t b{display:block;font-size:16px;color:var(--olive-dark)}
+.kb-sect small{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+.ki-list{margin-top:6px}
+.ki{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--card-line);border-radius:12px;padding:10px 10px 9px;margin-bottom:8px;cursor:pointer;color:var(--ink)}
+.ki:active{background:var(--beige)}
+.ki.zero{opacity:.62}
+.ki-h{display:flex;align-items:baseline;gap:8px}
+.ki-h b{flex:1;min-width:0;font-size:15px;line-height:1.4}
+.ki-todo{flex:none;font-size:13px;font-weight:700;color:var(--bronze);white-space:nowrap}
+.ki-todo.done{color:var(--ok)}
+.ki-todo.na{color:var(--muted);font-weight:400}
+.ki-n{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:7px}
+.ki-n span{display:block;min-width:0;text-align:center;background:var(--beige);border-radius:8px;padding:4px 0 5px}
+.ki-n i{display:block;font-style:normal;font-size:11px;color:var(--label);line-height:1.4;white-space:nowrap}
+.ki-n b{display:block;font-size:16px;line-height:1.3;font-weight:700}
+.ki-n b.zz{color:#C9C6B4;font-weight:400}
+.ki-n b.neg{color:var(--danger)}
+.ki-bad{font-size:12px;color:var(--danger);margin-top:5px}
+.kl h3{margin:0;font-size:16px;color:var(--olive-dark);flex:1;min-width:0}
+.kl-h{display:flex;align-items:center;gap:10px}
+.kl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:15px}
+.kl-row>span{flex:1;min-width:0}
+.kl-row .kbtn{height:36px;padding:0 10px;font-size:13.5px}
+.kl-row:last-child{border-bottom:none}
+.kl-row b.neg{color:var(--danger)}
+.mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.mbox{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:92vh;overflow-y:auto;padding:18px 16px 26px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.mhead b{font-size:17px;color:var(--olive-dark);min-width:0}
+.mclose{flex:none;border:none;background:#F0EDE2;border-radius:99px;width:36px;height:36px;font-size:16px;cursor:pointer;color:var(--muted)}
+.kf-l{font-size:13px;color:var(--label);margin:14px 0 6px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-width:0;height:46px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:15px;color:var(--ink);cursor:pointer;padding:0 4px}
+.seg button.on{background:var(--olive);border-color:var(--olive);color:#fff;font-weight:700}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick.one{grid-template-columns:1fr}
+.pick button{min-width:0;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:15px;color:var(--ink);cursor:pointer;padding:7px 6px;line-height:1.25;font-family:inherit}
+.pick button small{display:block;font-size:12px;color:var(--muted);margin-top:3px;font-weight:400}
+.pick button.on{background:var(--olive);border-color:var(--olive);color:#fff;font-weight:700}
+.pick button.on small{color:#fff;opacity:.85}
+.kf-row{display:flex;gap:10px}
+.kf-row label{flex:1;min-width:0;font-size:13px;color:var(--label);display:block;margin-top:14px}
+.kf-in{display:block;width:100%;height:48px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:18px;background:#fff;color:var(--ink)}
+.kf-now{font-size:12.5px;color:var(--muted);line-height:1.7;margin:12px 0 0}
+.kf-err{display:none;background:#FCEBEB;color:#791F1F;border:1px solid #F1C4C4;border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.65;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
+.mbox .btn{margin-top:16px}
+.mbox .btn[disabled]{opacity:.55}
+/* xc26-021:底栏(批次 / 记录 / 包材)、记录页、包材页 */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;padding:8px 0 6px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+nav button.on{color:var(--olive);font-weight:700}
+nav svg{width:22px;height:22px}
+nav .dot{position:absolute;top:6px;right:calc(50% - 16px);width:8px;height:8px;border-radius:99px;background:var(--danger);display:none}
+.kr-filters{display:block;margin-bottom:10px}
+.kr-frow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.kr-frow>span{flex:none;width:40px;font-size:12px;color:var(--label)}
+.kr-chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kr-chips::-webkit-scrollbar{display:none}
+.kr-chips button{flex:none;height:40px;padding:0 13px;border:1px solid var(--line);background:#fff;border-radius:99px;font-size:14.5px;color:var(--ink);cursor:pointer;font-family:inherit;white-space:nowrap}
+.kr-chips button.on{background:var(--olive);border-color:var(--olive);color:#fff;font-weight:700}
+.kr-count{font-size:12.5px;color:var(--muted);margin:2px 4px 8px}
+.kr{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--card-line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.kr .m{flex:1;min-width:0}
+.kr .w{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.kr .s{font-size:12px;color:var(--muted);line-height:1.6;margin-top:2px;overflow-wrap:anywhere}
+.kr.void{background:var(--beige)}
+.kr.void .w{text-decoration:line-through;color:var(--muted)}
+.kr .vd{color:var(--danger)}
+.kr-void{flex:none;border:1px solid #E3B7B7;background:#fff;color:var(--danger);border-radius:10px;height:38px;padding:0 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+.kr-lock{flex:none;font-size:11.5px;color:var(--muted);text-align:right;line-height:1.4;max-width:76px}
+.km{display:block}
+.km-h{display:flex;align-items:baseline;gap:10px}
+.km-h b{flex:1;min-width:0;font-size:16px;color:var(--olive-dark)}
+.km-left{flex:none;font-size:14px;color:var(--label);white-space:nowrap}
+.km-left b{font-size:26px;color:var(--ink);font-weight:700;margin:0 3px}
+.km-left b.neg{color:var(--danger)}
+.km-sub{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:4px}
+.km-need{font-size:13.5px;line-height:1.6;margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--sel-bg);color:var(--olive-dark)}
+.km-need.short{background:#FCEBEB;color:#791F1F;font-weight:700}
+.km-act{display:flex;gap:8px;margin-top:10px}
+.km-act .kbtn{flex:1}
+.kf-warn{display:none;background:#FFF4D6;color:#5A4410;border:1px solid #F0E2B6;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.6;margin-top:8px}
+.btn.warn{background:var(--danger)}
+/* xc26-022:还在厨房的盒(哪批、第几天)、成品报损 */
+.ka{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+.ka .t{flex:1;min-width:0;font-size:13.5px;line-height:1.65;color:var(--ink)}
+.ka .t small{color:var(--muted);font-size:11.5px;margin-left:4px;white-space:nowrap}
+.ka-tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 8px;margin:4px 6px 0 0;background:#E7F0E4;color:var(--ok)}
+.ka-tag.yellow{background:#FBEFC9;color:#7A5A00}
+.ka-tag.red{background:#FCEBEB;color:#791F1F}
+.kbtn.sm{height:36px;padding:0 10px;font-size:13.5px}
+.kb-past .ka{margin:6px 0 2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="t1">厨房</div>
+    <div class="t2">L'OTUS<span class="t2-mid"> · 圣诞曲奇礼盒</span></div>
+  </div>
+  <span id="connBadge" style="white-space:nowrap;flex:none;font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;margin-right:6px">连接中…</span>
+  <button id="btnLogout" title="退出登录"><span id="roleTag">—</span> 退出</button>
+  <div class="conn" id="connBar">网络已断开,下面的数可能不是最新的</div>
+</header>
+<!-- 雪松 + 雪地:稿子(手机 390)那一段原样的形状,颜色用变量;一组宽 390,横着一组接一组铺满;雪地那条线单独按它自己的一个起伏(260)接,接口不断 -->
+<div class="pine-strip" aria-hidden="true"><svg width="100%" height="70" focusable="false"><defs><g id="pineTrees"><path style="fill:var(--pine-back)" d="M20 70l18-46 18 46zM70 70l22-58 22 58zM150 70l16-38 16 38zM210 70l24-64 24 64zM290 70l18-44 18 44zM340 70l20-52 20 52z"/><path style="fill:var(--pine-front)" d="M45 70l14-32 14 32zM120 70l14-30 14 30zM180 70l12-24 12 24zM265 70l14-34 14 34zM318 70l12-26 12 26z"/><circle cx="234" cy="10" r="3" style="fill:var(--champagne)"/></g><path id="pineSnow" style="fill:var(--cream)" d="M0 62q60-10 130 0t130 0h1v8H0z"/></defs><use href="#pineTrees" xlink:href="#pineTrees"/><use href="#pineTrees" xlink:href="#pineTrees" x="390"/><use href="#pineTrees" xlink:href="#pineTrees" x="780"/><use href="#pineTrees" xlink:href="#pineTrees" x="1170"/><use href="#pineTrees" xlink:href="#pineTrees" x="1560"/><use href="#pineTrees" xlink:href="#pineTrees" x="1950"/><use href="#pineTrees" xlink:href="#pineTrees" x="2340"/><use href="#pineTrees" xlink:href="#pineTrees" x="2730"/><use href="#pineTrees" xlink:href="#pineTrees" x="3120"/><use href="#pineTrees" xlink:href="#pineTrees" x="3510"/><use href="#pineTrees" xlink:href="#pineTrees" x="3900"/><use href="#pineTrees" xlink:href="#pineTrees" x="4290"/><use href="#pineTrees" xlink:href="#pineTrees" x="4680"/><use href="#pineTrees" xlink:href="#pineTrees" x="5070"/><use href="#pineSnow" xlink:href="#pineSnow"/><use href="#pineSnow" xlink:href="#pineSnow" x="260"/><use href="#pineSnow" xlink:href="#pineSnow" x="520"/><use href="#pineSnow" xlink:href="#pineSnow" x="780"/><use href="#pineSnow" xlink:href="#pineSnow" x="1040"/><use href="#pineSnow" xlink:href="#pineSnow" x="1300"/><use href="#pineSnow" xlink:href="#pineSnow" x="1560"/><use href="#pineSnow" xlink:href="#pineSnow" x="1820"/><use href="#pineSnow" xlink:href="#pineSnow" x="2080"/><use href="#pineSnow" xlink:href="#pineSnow" x="2340"/><use href="#pineSnow" xlink:href="#pineSnow" x="2600"/><use href="#pineSnow" xlink:href="#pineSnow" x="2860"/><use href="#pineSnow" xlink:href="#pineSnow" x="3120"/><use href="#pineSnow" xlink:href="#pineSnow" x="3380"/><use href="#pineSnow" xlink:href="#pineSnow" x="3640"/><use href="#pineSnow" xlink:href="#pineSnow" x="3900"/><use href="#pineSnow" xlink:href="#pineSnow" x="4160"/><use href="#pineSnow" xlink:href="#pineSnow" x="4420"/><use href="#pineSnow" xlink:href="#pineSnow" x="4680"/><use href="#pineSnow" xlink:href="#pineSnow" x="4940"/><use href="#pineSnow" xlink:href="#pineSnow" x="5200"/></svg></div>
+<div class="demo-band" id="envBand" style="display:none;background:#FFF4D6;color:#5A4410;border-bottom:1px solid #F0E2B6">⚠ 练习账本 — 这里看到的是练习用的单,不是正式的</div>
+<div class="demo-band" id="demoBand" style="display:none">演示模式:未连接 Firebase,没有数据</div>
+
+<!-- ============ 批次(xc26-020 起在这一页记数) ============ -->
+<div class="page on" id="pg-bake">
+  <div id="kCur"></div>
+  <div id="kLoose"></div>
+  <div id="kNext"></div>
+  <div id="kPast"></div>
+  <p class="note" id="kNote" style="margin:12px 4px 0">哪天出、管哪几天、做几盒,是 Owner 排的。「订单现在要」「留给现货」= 这一批管的那几天取货的单、留给现货的安排,三家店加起来(含已经送到店、已经取走的),订单一变这里跟着变。<br><b>记数:</b>点一款记一笔(备货 / 烘烤 / 包装贴标);装好了点「装盒」,页面照配方从包好的散件里扣。「手上散件」= 包好了还没装盒的,不分批。记错了到「记录」页作废。<br><b>还在厨房的盒:</b>装好还没交出去的,写它是哪一批的、最早装的是第几天(装盒当天算第 1 天)。第 3 天起标「优先发」;过了这一批管的最后一天还有剩的,标「等 Owner 检查」。哪几盒算哪一批,是按先装先出推算的。</p>
+</div>
+
+<!-- ============ 记录(xc26-021):厨房记过的每一笔;作废 ============ -->
+<div class="page" id="pg-rec">
+  <div class="kr-filters" id="kRecFilters"></div>
+  <div class="kr-count" id="kRecCount"></div>
+  <div id="kRecList"></div>
+  <p class="note" style="margin:12px 4px 0">这里是厨房页记的每一笔:备货、烘烤、包装贴标、装盒、成品报损、散件用掉、包材进货和盘点。记错了点「作废」:这一笔不算数,数跟着重算,记录留着划一条线。<b>厨房只能作废今天记的;往日的请 Owner 用她的访问码进这一页作废。</b></p>
+</div>
+
+<!-- ============ 包材(xc26-021):四样各剩多少;进货、盘点 ============ -->
+<div class="page" id="pg-mat">
+  <div id="kMats"></div>
+  <p class="note" style="margin:12px 4px 0">只算这四样。剩多少 = 进货 − 用掉 ± 盘点改的。<b>用掉的不用记</b>:空盒在记「装盒」时一盒扣一个;礼品袋在客服记出货交接时一盒扣一个。进了货点「进货」;数对不上点「盘点」,填实际有几个。</p>
+</div>
+
+<nav>
+  <button class="on" data-p="bake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg>批次</button>
+  <button data-p="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>记录</button>
+  <button data-p="mat"><span class="dot" id="matDot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>包材</button>
+</nav>
+
+<div id="loginMask" style="position:fixed;inset:0;z-index:60;background:var(--olive);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div class="pine-strip" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0"><svg width="100%" height="70" focusable="false"><use href="#pineTrees" xlink:href="#pineTrees"/><use href="#pineTrees" xlink:href="#pineTrees" x="390"/><use href="#pineTrees" xlink:href="#pineTrees" x="780"/><use href="#pineTrees" xlink:href="#pineTrees" x="1170"/><use href="#pineTrees" xlink:href="#pineTrees" x="1560"/><use href="#pineTrees" xlink:href="#pineTrees" x="1950"/><use href="#pineTrees" xlink:href="#pineTrees" x="2340"/><use href="#pineTrees" xlink:href="#pineTrees" x="2730"/><use href="#pineTrees" xlink:href="#pineTrees" x="3120"/><use href="#pineTrees" xlink:href="#pineTrees" x="3510"/><use href="#pineTrees" xlink:href="#pineTrees" x="3900"/><use href="#pineTrees" xlink:href="#pineTrees" x="4290"/><use href="#pineTrees" xlink:href="#pineTrees" x="4680"/><use href="#pineTrees" xlink:href="#pineTrees" x="5070"/><use href="#pineSnow" xlink:href="#pineSnow"/><use href="#pineSnow" xlink:href="#pineSnow" x="260"/><use href="#pineSnow" xlink:href="#pineSnow" x="520"/><use href="#pineSnow" xlink:href="#pineSnow" x="780"/><use href="#pineSnow" xlink:href="#pineSnow" x="1040"/><use href="#pineSnow" xlink:href="#pineSnow" x="1300"/><use href="#pineSnow" xlink:href="#pineSnow" x="1560"/><use href="#pineSnow" xlink:href="#pineSnow" x="1820"/><use href="#pineSnow" xlink:href="#pineSnow" x="2080"/><use href="#pineSnow" xlink:href="#pineSnow" x="2340"/><use href="#pineSnow" xlink:href="#pineSnow" x="2600"/><use href="#pineSnow" xlink:href="#pineSnow" x="2860"/><use href="#pineSnow" xlink:href="#pineSnow" x="3120"/><use href="#pineSnow" xlink:href="#pineSnow" x="3380"/><use href="#pineSnow" xlink:href="#pineSnow" x="3640"/><use href="#pineSnow" xlink:href="#pineSnow" x="3900"/><use href="#pineSnow" xlink:href="#pineSnow" x="4160"/><use href="#pineSnow" xlink:href="#pineSnow" x="4420"/><use href="#pineSnow" xlink:href="#pineSnow" x="4680"/><use href="#pineSnow" xlink:href="#pineSnow" x="4940"/><use href="#pineSnow" xlink:href="#pineSnow" x="5200"/></svg></div>
+  <div class="pin-box" style="max-width:340px;width:100%">
+    <div style="font-size:12px;letter-spacing:3px;color:var(--bronze)">L'OTUS · 厨房</div>
+    <div style="font-family:'Noto Serif SC','Songti SC','STSong',serif;font-weight:700;font-size:18px;margin:6px 0 4px;color:var(--olive)">圣诞曲奇礼盒 · 厨房</div>
+    <div class="note" style="margin:0">输入访问码登录(厨房 / Owner)</div>
+    <input type="password" id="loginCode" inputmode="numeric" maxlength="8" placeholder="访问码">
+    <button class="btn" style="width:100%" onclick="tryLogin()">登录</button>
+    <div class="note" id="loginHint" style="margin-top:10px"></div>
+  </div>
+</div>
+<div class="mask" id="mMask"><div class="mbox" id="mBox"></div></div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+/* ================================================================
+   曲奇厨房页(xc26-018 起;xc26-020 起能记数;xc26-021 起三页:批次 / 记录 / 包材)。
+   打开、登录、放着,不往账本里写;只有点「保存」记一笔时往 prod/records 新建;「作废」只给那一笔做记号(voided),不删、不改别的。页面自己出错时往出错日志那一格记一笔,和前台一样。
+   ▼▼▼ 和前台、Owner 中控完全相同的 Firebase 配置(共用一个数据库) ▼▼▼
+================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyA0QCS2lXF24GxcQWSi2D0t7CfrDzE8Bh0",
+  authDomain: "lotus-mooncake.firebaseapp.com",
+  databaseURL: "https://lotus-mooncake-default-rtdb.firebaseio.com",
+  projectId: "lotus-mooncake",
+  storageBucket: "lotus-mooncake.firebasestorage.app",
+  messagingSenderId: "1061048356919",
+  appId: "1:1061048356919:web:d91f819b897ff1710fefb2"
+};
+const DB_ROOT = "xmas26";  // ★ 这一份页面连哪个账本。正式 = xmas26;练习账本那一份把这里改成 xmas26_test(要和前台那一份一样)
+const ACCESS_CODES = {   // ★ 部署前修改
+  KITCHEN: "7777",       // 厨房通用
+  OWNER:   "0000"        // 和订单App的 Owner 码保持一致
+};
+
+/* ====== 共用段 开始（只在 order.html 里改；另两个页面用 tools/sync_shared.py 抄，不许手改）====== */
+/* 这一段是三个页面(前台、Owner 中控、厨房端)算钱、算货、算额度的唯一一份。
+   改法:只在 app/order.html 里改 → python3 tools/sync_shared.py 抄到另两个页面 → python3 tools/sync_shared.py --check 核三份逐字相同。
+   这一段只「算」和「读」:不写库、不弹窗、不看登录身份、不碰页面上的元素。
+   放的位置:必须在 const DB_ROOT 之后;下面这些全局变量由各页面自己声明(名字要一样),这一段只读它们、不改它们:
+     DB_ROOT   这一份页面连的账本名
+     ORDERS    订单,{单号: 订单}                      ← 库里 orders
+     WALKIN    现货,{店: {receipts:{…}, sales:{…}}}   ← 库里 walkin
+     WPLAN     现货安排,{日期: {店: {产品: 盒数}}}     ← 库里 prod/walkplan
+     PRODRECS  厨房的记录(装盒、出货交接…)            ← 库里 prod/records
+     RECV      门店点收的记录                          ← 库里 prod/recv
+     LEDGER    钱的台账,{编号: 一笔钱}                 ← 库里 ledger
+     CAPS      额度上限,用 readCaps(库里 meta/caps) 得到
+     PRICES    价格和促销,用 readPrices(库里 meta/prices) 得到
+     TAX       税开关,库里 meta/tax 原样(没有这一格 = null)
+     DATES     取货日期设置,用 readDates(库里 meta/dates) 得到
+   「今天」用这一段自己的 todayStr()。详细说明见 docs/共用段说明.md。 */
+
+/* ---- 一、本季资料(换季只改这里) ---- */
+/* ===== 本季资料:产品、叫法、配方、账本名、单号前缀都只写在这一处,别处一律从这里读 ===== */
+const SEASON={
+  id:"xmas2026",
+  root:DB_ROOT,                 // 这一份页面连的账本(见上面 DB_ROOT)
+  liveRoot:"xmas26",            // 正式账本
+  testRoot:"xmas26_test",       // 练习账本(培训工具只在这里出现)
+  buildPrefix:"xc26-",          // 版本号前缀:xc26-001、xc26-002 …
+  orderPrefix:"XC-",            // 订单号前缀(暂定)。拼单号、认单号的地方都从这里读,要换只改这一处
+  products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
+    {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
+    {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
+    {n:"巧克力维也纳",S:2,M:2},
+    {n:"原味维也纳",S:2,M:2},
+    {n:"摩卡云顶曲奇",S:3,M:3},
+    {n:"Uji 抹茶蒂格雷",S:1,M:1},
+    {n:"肉桂碧根果酥",S:1,M:1},
+    {n:"柠檬玛德琳",S:1,M:1},
+    {n:"Uji 抹茶三角酥",S:0,M:2},
+    {n:"莓果三角酥",S:0,M:2},
+    {n:"蕾丝曲奇",S:0,M:1},
+    {n:"脆皮布朗尼",S:0,M:1},
+    {n:"开心果玛德琳",S:0,M:1},
+    {n:"太妃焦糖蒂格雷",S:0,M:1},
+    {n:"巧克力黑加仑棉花糖曲奇",S:0,M:1},
+    {n:"巧克力杏仁脆",S:0,M:1}]
+};
+const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
+const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
+// 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
+const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
+const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
+const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
+
+/* ---- 二、各项设置的默认值,和「库里那一格 → 页面用的样子」的读法 ---- */
+const DEFAULT_PRICES = {S:28, M:52, emp:0.9,
+  promos:[{buy:10,free:1},{buy:20,free:3},{buy:30,free:5}]};
+function readPrices(v){return Object.assign({},DEFAULT_PRICES,v||{});}   // 库里 meta/prices → PRICES;缺的项用默认值
+function readCaps(v){return Object.assign({M:0,S:0},v||{});}              // 库里 meta/caps → CAPS;0 或没有 = 不限
+const DEFAULT_TAX={s10:0,m20:0}; // 默认都不收税;Owner 可以在库里 meta/tax 按产品打开
+function taxOn(k){const m=TAX||DEFAULT_TAX;return !!m[k];}
+const anyTax=()=>PRODUCTS.some(p=>taxOn(p.k));   // 有没有哪个产品设成收税;一个都没有时「本单加 GST」那个勾藏起来(逻辑不删)
+// 取货日期:从库里 meta/dates 读(Owner 设置里改)。代码和提示文字都不写死日期
+const DEFAULT_DATES={min:"2026-12-11",max:"2027-01-01"}; // 只有取货期的头一天、最后一天。「几号起必须先付款」不再有:预订一律先收款(定案 12/7)
+// 取货期里提早关门的日子(定案 12/8):这几天三家店最晚可取都到 close,开门钟点不变;按日期认,盖过「门店 × 星期几」那张取货时间表。要加减日子、改钟点只改这一处
+const EARLY_CLOSE={days:["2026-12-24","2026-12-25"],close:"18:00"};
+const isYMD=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+function readDates(v){ // 库里那一格 → DATES = {min, max}。整格没有 = 全用默认;填错的那一项用默认。库里旧的 prepayFrom 读到也不管
+  if(!v||typeof v!=="object")return {...DEFAULT_DATES};
+  const d={min:isYMD(v.min)?v.min:DEFAULT_DATES.min,max:isYMD(v.max)?v.max:DEFAULT_DATES.max};
+  if(d.min>d.max){d.min=DEFAULT_DATES.min;d.max=DEFAULT_DATES.max;}
+  return d;}
+const dayShift=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const mdOf=s=>{const[,m,d]=String(s).split("-");return (+m)+"/"+(+d);};
+const dateRangeText=()=>mdOf(DATES.min)+" – "+mdOf(DATES.max);   // 提示里的「几号 – 几号」
+const dateOk=d=>!!d&&d>=DATES.min&&d<=DATES.max;                 // 在取货期里
+const viewMin=()=>dayShift(DATES.min,-33), viewMax=()=>dayShift(DATES.max,13); // 取货页 / 现货页能翻看的范围:取货期前一个月到后两周
+const seasonDay=n=>dayShift(DATES.min,n);   // 演示 / 练习数据用:取货期第一天往后数 n 天
+
+/* ---- 三、小工具 ---- */
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const tomorrowStr=()=>{const d=new Date();d.setDate(d.getDate()+1);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());};
+const fmtMD=s=>{if(!s)return"";const[,m,d]=s.split("-");const dt=new Date(s+"T12:00:00");return `${+m}/${+d} 周${"日一二三四五六"[dt.getDay()]}`;};
+const money = v => (v==null||isNaN(v)) ? "" : "$"+(+v).toFixed(2).replace(/\.00$/,"");
+const nickel=v=>Math.round(v*20)/20; // 现金没有 1 分硬币:收现金时就近取整到 5 分(和价格无关)
+const EPS=0.021;
+const sumQ=q=>Object.values(q||{}).reduce((s,v)=>s+(+v||0),0);
+function sumQ2(q){return Object.values(q||{}).reduce((a,b)=>a+(+b||0),0);}
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); // 往页面里放字之前先转一下,免得名字里的 < > & 引号被当成页面的一部分
+
+/* ---- 四、算钱 ---- */
+function calcDetail(qty,channel,noTax){ // 各种付款方式同价,算价不看付款方式
+  const lines=[],units={M:[],S:[]};
+  PRODUCTS.forEach(p=>{
+    const q=(qty&&qty[p.k])||0; if(!q)return;
+    const unit = PRICES[p.size];
+    for(let i=0;i<q;i++){const L={v:unit,tx:!noTax&&taxOn(p.k),freed:false};lines.push(L);if(units[p.size])units[p.size].push(L);}
+  });
+  const TM=units.M.length,TS=units.S.length;
+  let gross=lines.reduce((s,l)=>s+l.v,0);
+  // 促销(定案 12/7):两种算法都算一遍,客人付得少的用哪种,一样多用甲。档位是同一套(买10送1/20送3/30送5),只取够得着的最高一档
+  //   甲 = 各算各的:大盒按大盒数够档免大盒,小盒按小盒数够档免小盒
+  //   乙 = 合起来算:小盒 + 大盒的总盒数够档;整张单只有一种盒就免这一种;两种都有就只免小盒(最多免到单上有的小盒数),不免大盒
+  //   免的是那条线最便宜的盒(连同其税);员工 9 折在促销之后打
+  const pickTier=(n)=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy+t.free){if(!tt||t.buy+t.free>tt.buy+tt.free)tt=t;}});return tt;};
+  units.M.sort((a,b)=>a.v-b.v);units.S.sort((a,b)=>a.v-b.v);
+  const f=(channel==="员工")?(PRICES.emp||0.9):1;
+  const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+  const settle=(nM,nS)=>{ // 免 nM 盒大盒、nS 盒小盒 → 这样算下来的免掉的钱、税前、税、应收
+    lines.forEach(l=>{l.freed=false;});let disc=0;
+    units.M.slice(0,nM).forEach(l=>{l.freed=true;disc+=l.v;});
+    units.S.slice(0,nS).forEach(l=>{l.freed=true;disc+=l.v;});
+    const sub=r2((gross-disc)*f);
+    const taxBase=lines.reduce((s,l)=>s+((l.tx&&!l.freed)?l.v:0),0)*f;
+    const gst=r2(taxBase*0.05);
+    return {nM,nS,disc,sub,gst,amt:r2(sub+gst)};
+  };
+  const tM0=pickTier(TM),tS0=pickTier(TS),tA0=pickTier(TM+TS);
+  const A=settle(tM0?tM0.free:0,tS0?tS0.free:0);                                                                  // 甲
+  const B=!tA0?settle(0,0):(!TS?settle(tA0.free,0):(!TM?settle(0,tA0.free):settle(0,Math.min(tA0.free,TS))));   // 乙
+  const useB=B.amt<A.amt-1e-9, R=useB?B:A;
+  // 返回:freeM / freeS / freeCount = 真的免了几盒;tierM / tierS = 用甲时各自够上的那一档(用乙时都是 null,够上的那一档在 tierAll);
+  //       promoWay = 用的哪种("甲" / "乙";一盒都没免 = "");moreFreeS = 用的是乙、单上小盒比档位送的少时,还可以再送几盒小盒
+  return {freeCount:R.nM+R.nS,freeM:R.nM,freeS:R.nS,amt:R.amt,sub:R.sub,gst:R.gst,gross:Math.round(gross*100)/100,
+          promoDisc:Math.round(R.disc*100)/100, tierM:useB?null:tM0, tierS:useB?null:tS0, tierAll:useB?tA0:null,
+          promoWay:(R.nM+R.nS)>0?(useB?"乙":"甲"):"", moreFreeS:(useB&&TM>0&&TS>0&&TS<tA0.free)?tA0.free-TS:0,
+          tM:TM, tS:TS, boxM:TM, boxS:TS};
+}
+function calcAmount(qty,channel,noTax){ return calcDetail(qty,channel,noTax).amt; }
+function giftForPaid(paid){ // 客人付的是全价、送的还没加进数量的单(Square Online 进单,定案 12/8):按付了钱的盒数,该加送什么
+  //   甲 = 各算各的:大盒付够档送大盒,小盒付够档送小盒
+  //   乙 = 合起来算:大盒 + 小盒付的总盒数够档;只有一种盒就送这一种;两种都有送小盒
+  //   两种都算,送出去的值钱的用哪种,一样用甲。档位读 PRICES.promos;够不够档看的是付了钱的盒数(不含送的),只取够得着的最高一档
+  //   和上面 calcDetail 的甲 / 乙是一家:把这里的 qty 交给 calcDetail,算出来的应收正好是付了钱的那些盒的价钱
+  //   返回:qty = 该录的数量(付的 + 送的);freeM / freeS = 送几盒大盒 / 小盒;way = 用的哪种("甲" / "乙";没够档 = "");
+  //         tierM / tierS = 用甲时各自够上的那一档;tierAll = 用乙时够上的那一档;paidM / paidS = 付了钱的大盒 / 小盒数
+  const q={},first={},got={};let pM=0,pS=0;
+  PRODUCTS.forEach(p=>{
+    if(!first[p.size])first[p.size]=p.k;
+    const v=Math.max(0,Math.floor(+((paid||{})[p.k])||0)); if(!v)return;
+    q[p.k]=v; if(!got[p.size])got[p.size]=p.k;
+    if(p.size==="M")pM+=v; else if(p.size==="S")pS+=v;
+  });
+  const tier=n=>{let tt=null;(PRICES.promos||[]).forEach(t=>{if(t&&t.buy>0&&t.free>0&&n>=t.buy){if(!tt||t.buy>tt.buy)tt=t;}});return tt;};
+  const tM=tier(pM),tS=tier(pS),tA=tier(pM+pS);
+  const aM=tM?tM.free:0,aS=tS?tS.free:0;                 // 甲
+  const bM=(tA&&!pS)?tA.free:0,bS=(tA&&pS)?tA.free:0;    // 乙
+  const val=(m,s)=>m*(PRICES.M||0)+s*(PRICES.S||0);
+  const useB=val(bM,bS)>val(aM,aS)+1e-9;
+  const fM=useB?bM:aM,fS=useB?bS:aS;
+  const add=(z,n)=>{const k=got[z]||first[z];if(n>0&&k)q[k]=(q[k]||0)+n;};
+  add("M",fM);add("S",fS);
+  return {qty:q,freeM:fM,freeS:fS,way:(fM+fS)>0?(useB?"乙":"甲"):"",tierM:useB?null:tM,tierS:useB?null:tS,tierAll:useB?tA:null,paidM:pM,paidS:pS};
+}
+function walkinUnit(pk){
+  const p=PRODUCTS.find(x=>x.k===pk)||{};
+  return PRICES[p.size==="M"?"M":"S"];
+}
+function paidOf(o){ return o.paid!=null?o.paid:(o.pay==="已付"?(o.amount||0):0); }
+function dueAmt(o){ if(o.amount==null)return null; return Math.max(0,Math.round((o.amount-paidOf(o))*100)/100); }
+function famTotalOf(o){
+  const ks=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
+  if(!ks.length)return o.amount;
+  return Math.round(((o.amount||0)+ks.reduce((s,c)=>s+(c.amount||0),0))*100)/100;
+}
+const CREDIT_PLAN="Owner 挂账";
+const isCredit=o=>o&&o.pay==="未付"&&o.unpaidPlan===CREDIT_PLAN;
+function boxCounts(qty){
+  let bM=0,bS=0;
+  PRODUCTS.forEach(p=>{const v=(qty&&qty[p.k])||0; if(p.size==="M")bM+=v; else if(p.size==="S")bS+=v;});
+  return {bM,bS,total:bM+bS,all:bM+bS};
+}
+function cntText(c){return c.total+" 盒";}
+function itemsText(qty){ return PRODUCTS.filter(p=>qty&&qty[p.k]>0).map(p=>`${p.n}×${qty[p.k]}`).join(" · ")||"—"; }
+function refundAmtOf(o){ return o.refundAmt!=null?o.refundAmt:(paidOf(o)||o.amount); } // 这张单应退多少:单上记了应退金额就用它;没记就是已收的钱;连已收都没有就用订单金额
+/* 详情里「付款」那一行怎么写(只读台账,不写) */
+function ledgerRowsOf(no){ // 这张单在台账上的每一笔,按时间先后
+  return Object.values(LEDGER||{}).filter(r=>r&&r.orderNo===no).sort((a,b)=>(a.ts||0)-(b.ts||0));
+}
+function payLineOf(o){ // → {text 整行的字, stat 付没付那半句, lbl 用什么方式付的那半句, rows 台账上这张单的每一笔, gap 台账里没有流水的已收款(台账上线前收的)}。一张单用了几种方式付时,lbl 靠台账拼成「多方式:A + B(见付款记录)」
+  let lbl=(o.payMethod?(o.payMethod==="其它"?"其它:"+esc(o.payOther||""):esc(pmDisp(o.payMethod))):"—");
+  const rows=ledgerRowsOf(o.no);
+  const pms=[...new Set(rows.filter(r=>(+r.amt||0)>0).map(r=>String(r.pm||"").startsWith("其它")?"其它":(pmDisp(r.pm)||"")))].filter(x=>x&&x!=="—");
+  if(pms.length>1)lbl="多方式:"+pms.join(" + ")+"(见付款记录)";
+  const inSum=rows.reduce((s,r)=>s+Math.max(0,+r.amt||0),0);
+  const gap=Math.max(0,Math.round((paidOf(o)-inSum)*100)/100);
+  if(gap>0&&rows.length)lbl=(pms.length?(pms.length>1?"多方式:":"")+pms.join(" + "):lbl)+"(另含台账前收款,见付款记录)";
+  const stat=o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay;
+  return {text:stat+" · "+lbl,stat,lbl,rows,gap};
+}
+/* 付款提醒的判法(只判,不提醒;提醒怎么摆各页面自己定) */
+function payDue(o){ // 等待付款超时:这张单「等待付款中」,而且已经过了取货前一天 17:00
+  if(o.pay!=="等待付款中"||!o.pickupDate||o.status!=="有效")return false;
+  const d=new Date(o.pickupDate+"T17:00:00"); d.setDate(d.getDate()-1);
+  return Date.now()>=d.getTime();
+}
+function familyEarliestPickup(o){ // 这张单(连同它的有效子单、分批大单里已安排的取货)最早哪天取;都没有 = null
+  let d=o.batch?null:(o.pickupDate||null);
+  Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效"&&c.pickupDate&&(!d||c.pickupDate<d))d=c.pickupDate;});
+  if(o.batch)Object.values(o.reserves||{}).forEach(r=>{if(r.status==="open"&&r.date&&(!d||r.date<d))d=r.date;});
+  return d;
+}
+function urgentPay(o){ // 临近取货还没付清:3 天内要取、还没付清、又没说好「当天付 / 取货时付 / 挂账」的母单 → {d 最早取货日, days 还有几天};不算 = null
+  if(o.status!=="有效"||o.pay==="已付"||o.parentNo)return null;
+  if(o.pay==="未付"&&String(o.unpaidPlan||"").startsWith("当天"))return null;
+  if(isCredit(o))return null;
+  if(o.pay==="部分付"&&o.duePlan==="取货时付")return null;
+  const d=familyEarliestPickup(o);if(!d)return null;
+  const days=Math.round((new Date(d+"T12:00")-new Date(todayStr()+"T12:00"))/86400000);
+  return (days<=3&&days>=0)?{d,days}:null;
+}
+
+/* ---- 五、算货 ---- */
+function liveOrders(){ return Object.values(ORDERS).filter(o=>o.status==="有效"); }
+function datedLive(){ return liveOrders().filter(o=>!o.batch); }
+function batchOrders(){ return liveOrders().filter(o=>o.batch); }
+function batchPickedQty(o){
+  const t={}; Object.values(o.pickups||{}).forEach(r=>{if(r.voided)return;PRODUCTS.forEach(p=>{t[p.k]=(t[p.k]||0)+((r.qty&&r.qty[p.k])||0);});});
+  return t;
+}
+function batchRemainQty(o){
+  const pk=batchPickedQty(o), r={};
+  PRODUCTS.forEach(p=>{const v=((o.qty&&o.qty[p.k])||0)-(pk[p.k]||0); if(v>0)r[p.k]=v;});
+  return r;
+}
+function walkinCalc(store,date){
+  const w=WALKIN[store]||{}; const res={};
+  PRODUCTS.forEach(p=>res[p.k]={recv:0,sold:0,trecv:0,tsold:0});
+  Object.values(w.receipts||{}).forEach(r=>{if(!r||r.pending)return;PRODUCTS.forEach(p=>{
+    const v=(r.qty&&r.qty[p.k])||0; res[p.k].recv+=v; if(r.date===date)res[p.k].trecv+=v; });});
+  Object.values(w.sales||{}).forEach(s=>{ const q=+s.qty||1;const pk=s.product||s.pk,sd=s.date||s.d; if(res[pk]){res[pk].sold+=q; if(sd===date)res[pk].tsold+=q;} });
+  PRODUCTS.forEach(p=>res[p.k].remain=res[p.k].recv-res[p.k].sold);
+  return res;
+}
+function todayRecvRec(st,d){
+  return Object.entries(RECV||{}).map(([k,r])=>({k,...r})).find(r=>r.store===st&&r.date===d&&r.kind==="arrive");
+}
+function recvFor(d,st){ // 这一天这家店点收了多少。tot = 点收了几盒(唯一算法,各处都读它):有到店点收记录(门店在前台点的,按产品记)就用它各产品相加;没有才用旧记法的两格 ob 订单盒 + wb 现货盒。rec = 那条到店点收记录(没有 = null),who = 谁点的
+  let ob=0,wb=0,who="";
+  Object.values(RECV||{}).forEach(r=>{
+    if(r.date===d&&r.store===st){ob+=+r.orderBoxes||0;wb+=+r.walkBoxes||0;who=r.staff||who;}});
+  const rec=todayRecvRec(st,d)||null;
+  return {ob,wb,who,tot:rec?sumQ(rec.qty):(ob+wb),rec};
+}
+function hasShipFor(d,st){return Object.values(PRODRECS||{}).some(r=>r&&!r.voided&&r.stage==="ship"&&r.date===d&&r.store===st);}
+function shipBatches(d,st){ // 当日按车拆分:[{n,ts}]
+  return Object.values(PRODRECS||{}).filter(r=>r&&!r.voided&&r.stage==="ship"&&r.date===d&&r.store===st)
+    .sort((a,b)=>(a.ts||0)-(b.ts||0)).reduce((acc,r)=>{const t=+r.ts||0;const last=acc[acc.length-1];
+      if(last&&t-last.t<60000){last.n+=(+r.good||0);last.t=t;}else acc.push({t,n:+r.good||0});return acc;},[]);}
+function shippedFor(d,st){ // 已交接:按用途分
+  const out={"订单":{},"现货":{}};
+  Object.values(PRODRECS||{}).forEach(r=>{
+    if(r.voided||r.stage!=="ship"||r.date!==d||r.store!==st)return;
+    const u=r.use==="现货"?"现货":"订单";
+    out[u][r.product]=(out[u][r.product]||0)+(+r.good||0);
+  });
+  return out;
+}
+function transferredIn(st,d){ // 待签收的调入(不分日期)+ 当天的调入
+  const out={};Object.values(((WALKIN[st]||{}).receipts)||{}).forEach(r=>{if(r&&r.auto==="transfer"&&(r.pending||r.date===d))Object.entries(r.qty||{}).forEach(([k,v])=>out[k]=(out[k]||0)+(+v||0));});return out;}
+function releasedQty(st,d){ // 当日"取消转现货/改期放出"直接入库量(点收自动入库要扣掉,避免重复)
+  const out={};Object.values(((WALKIN[st]||{}).receipts)||{}).forEach(r=>{if(r&&r.date===d&&(r.auto==="cancelrelease"||r.auto==="resched"))Object.entries(r.qty||{}).forEach(([k,v])=>out[k]=(out[k]||0)+(+v||0));});return out;}
+function drawnRowsOf(no){ // 这张单从现货拿的流水(从现货出给订单、改店占用现货)——单还没取走时,这几盒就在店里
+  const out=[];Object.entries(WALKIN||{}).forEach(([st,w])=>Object.entries((w&&w.sales)||{}).forEach(([id,x])=>{
+    if(x&&x.orderNo===no&&(x.src==="orderpick"||x.src==="storechange"))out.push({st,id,k:x.product||x.pk,n:+x.qty||1});}));
+  return out;}
+function planForStore(d,st){ // 当日该店应送:订单每产品 + 现货安排(货已在店的不再计)
+  const ord={};
+  liveOrders().forEach(o=>{
+    if(!o.batch&&o.pickupDate===d&&o.store===st&&!o.atStore){const fq=(o.fromWalkin&&o.fromWalkin.qty)||{};
+      Object.entries(o.qty||{}).forEach(([k,v])=>{const n=Math.max(0,v-(fq[k]||0));if(n)ord[k]=(ord[k]||0)+n;});}
+    if(o.batch)Object.values(o.pickups||{}).forEach(r=>{
+      if(r.date===d&&(r.store||o.store)===st&&r.src!=="现货"&&!r.voided)Object.entries(r.qty||{}).forEach(([k,v])=>ord[k]=(ord[k]||0)+v);});
+    if(o.batch)Object.values(o.reserves||{}).forEach(r=>{
+      if(r.status==="open"&&r.date===d&&r.store===st)Object.entries(r.qty||{}).forEach(([k,v])=>ord[k]=(ord[k]||0)+v);});
+  });
+  const walk={...(((WPLAN||{})[d]||{})[st]||{})};
+  return {ord,walk};
+}
+function kitchenGiftStock(){ // 厨房成品在库(只作核对,不参与算额度):礼盒 = 装盒 + 盘点调整 − 出货 − 厨房成品报损
+  const gift={};
+  Object.values(PRODRECS||{}).filter(r=>r&&!r.voided).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{const g=+r.good||0;
+    if(r.stage==="boxup"&&r.product)gift[r.product]=(gift[r.product]||0)+g;
+    else if((r.stage==="ship"||r.stage==="boxloss")&&r.product)gift[r.product]=(gift[r.product]||0)-g;   // 交出去的、厨房成品报损的(xc26-022)
+    else if(r.stage==="adjust"&&r.key&&r.node==="gift")gift[r.key]=(gift[r.key]||0)+(+r.delta||0);});
+  const out={};PRODUCTS.forEach(p=>{out[p.k]=gift[p.k]||0;});
+  return out;}
+
+/* ---- 五之二、厨房的批(定案 12/8「厨房按批次做」;唯一算法,三个页面都读这一份) ----
+   批的表在库里 prod/batches/{批号}:out 出的那天 / until 管到哪天(不填 = 没有这一项)/ plan {产品代号: 盒数}(还没定做几盒 = 没有这一项)/ walkMin {产品代号: 盒数} 至少留给现货几盒(底数,xc26-024;不填 = 没有这一项 = 0)。谁什么时候加、改、删,另记在 prod/batchlog。
+   「批」在这里叫 bake,免得和分批大单(订单上的 batch)混。 */
+const BAKE_PRESET=["2026-12-11","2026-12-16","2026-12-19","2026-12-23"];   // Stacy 12/8 说的四批:周五、周三、周六、再周三
+const qAdd=(t,q)=>{Object.entries(q||{}).forEach(([k,v])=>{if(+v)t[k]=(t[k]||0)+(+v);});return t;};   // 把一张数量表加进另一张
+function dayTaken(d){ // 这一天三家店一共「占着」的盒(毛数,批的算法只用这一个;planForStore 是「还要送的」,不一样)→ {ord 订单的, walk 留给现货的}
+  /* 订单的:有效订单的盒,已经送到店、已经取走的照算;取消的不算;从店里现货出的那几盒不算(它们在「留给现货」里)。
+     一张单算在哪天:货已在店的(改期、货保留在店)算它到店那天(atStore 记的日子),别的算取货日。分批大单:取了的(不是从现货出的)、排了日子还没取的,各算在它那一天。
+     留给现货的:这一天现货安排的全部盒数(门店点收了也照算)。 */
+  const ord={},walk={},real=st=>st!=="MULTI"&&st in STORE_NAME;
+  liveOrders().forEach(o=>{
+    if(!o.batch){if((isYMD(o.atStore)?o.atStore:o.pickupDate)!==d||!real(o.store))return;const fq=(o.fromWalkin&&o.fromWalkin.qty)||{};
+      Object.entries(o.qty||{}).forEach(([k,v])=>{const n=Math.max(0,(+v||0)-(+fq[k]||0));if(n)ord[k]=(ord[k]||0)+n;});return;}
+    Object.values(o.pickups||{}).forEach(r=>{if(r&&r.date===d&&real(r.store||o.store)&&r.src!=="现货"&&!r.voided)qAdd(ord,r.qty);});
+    Object.values(o.reserves||{}).forEach(r=>{if(r&&r.status==="open"&&r.date===d&&real(r.store))qAdd(ord,r.qty);});});
+  Object.entries((WPLAN||{})[d]||{}).forEach(([st,q])=>{if(real(st))qAdd(walk,q);});
+  return {ord,walk};}
+function bakeDays(){ // 要看的日子:取货期里的每一天,加上取货期外头有单、有现货安排的日子
+  const s=new Set();
+  for(let d=DATES.min,i=0;d<=DATES.max&&i<400;d=dayShift(d,1),i++)s.add(d);
+  liveOrders().forEach(o=>{
+    if(!o.batch){const on=isYMD(o.atStore)?o.atStore:o.pickupDate;if(isYMD(on))s.add(on);return;}
+    Object.values(o.pickups||{}).forEach(r=>{if(r&&isYMD(r.date))s.add(r.date);});
+    Object.values(o.reserves||{}).forEach(r=>{if(r&&isYMD(r.date))s.add(r.date);});});
+  Object.keys(WPLAN||{}).forEach(d=>{if(isYMD(d))s.add(d);});
+  return [...s].sort();}
+function bulkLoose(){ // 分批大单里还没排日子的盒(单上的数 − 已取的 − 已经排了日子还没取的):不算进任何一批
+  const t={};
+  batchOrders().forEach(o=>{const r=batchRemainQty(o);
+    Object.values(o.reserves||{}).forEach(x=>{if(x&&x.status==="open")Object.entries(x.qty||{}).forEach(([k,v])=>{r[k]=(r[k]||0)-(+v||0);});});
+    Object.entries(r).forEach(([k,v])=>{if(v>0)t[k]=(t[k]||0)+v;});});
+  return t;}
+const bakeCanGive=r=>r.planSet?{...r.plan}:{};   // 这一批「能给」多少盒。现在没有装盒记录,拿计划数当能给的;以后有了装盒的数,只改这一处
+function bakeNeeds(){ // 每一天三家店一共占着的(毛数):{日期: {ord, walk}}(只列要看的日子)
+  const n={};bakeDays().forEach(d=>{n[d]=dayTaken(d);});return n;}
+function bakeRows(table,today,needs){ // needs 不给 = 现在账本上的(bakeNeeds());「这一天假如多 n 盒」的试算会传进来。批的表 + 订单 + 现货安排 → {rows 每批一行, gaps 有东西要送、可是没有批管的日子(一天一项), loose 分批大单没排日子的, cur 正在做的那一批的批号}
+  /* 每行:id 批号 / no 按出的那天排第几(页面上不写序号,一批按出的那天叫「12/19 周六那批」)/ out 出的那天 / until 填的「管到哪天」/ from – to 管哪几天 / nDays 几天
+          planSet 定了做几盒没有 / plan 打算做 / ord 这几天订单占着的(毛数,见 dayTaken)/ walk 留给现货的 / need 两样合计
+          short 订单比计划多几盒 / spare 计划比要的多几盒 / sug 建议数 / past 出的那天已经过了
+          (上面这些拿「订单 + 排的全部现货」去比打算做的:排批的建议数、厨房页批次卡和 Owner「按取货日看够不够」照旧读它们,xc26-024 没动)
+          xc26-024 另加「还能接」那一遍的数(挡订单、录单页「这批还能接」、Owner 红条只读这几项):
+          floor 批上填的底数「至少留给现货」(账本里那一项叫 walkMin)/ gord 订单的盒 / sent 已经送出去的现货 / hold 现货占的 / room 还能接几盒(负数 = 超了;没定盒数的批没有)/ over 超几盒
+     管到哪天不填 = 下一批出的前一天;最后一批 = 最晚取货日。
+     同一天有两批管着:先给早出的那批,它的计划给完了,剩下的才算到后一批头上(日子从早到晚一天一天给)。
+     建议数 = 这批管的那几天要的 − 更早出的批在这几天给掉的。 */
+  const T=today||todayStr();
+  const list=Object.entries(table||{}).filter(([id,b])=>b&&isYMD(b.out))
+    .map(([id,b])=>({id,out:b.out,until:isYMD(b.until)&&b.until>=b.out?b.until:"",plan:(b.plan&&typeof b.plan==="object")?b.plan:null,floor:(b.walkMin&&typeof b.walkMin==="object")?b.walkMin:null}))
+    .sort((a,b)=>a.out<b.out?-1:a.out>b.out?1:(a.id<b.id?-1:1));
+  const rows=list.map((b,i)=>{const nx=list[i+1];
+    let to=b.until||(nx?dayShift(nx.out,-1):DATES.max);if(to<b.out)to=b.out;
+    const plan={},floor={};PRODUCTS.forEach(p=>{plan[p.k]=b.plan?Math.max(0,+b.plan[p.k]||0):0;const f=b.floor?Math.max(0,+b.floor[p.k]||0):0;if(f)floor[p.k]=f;});
+    return {id:b.id,no:i+1,out:b.out,until:b.until,from:b.out,to,nDays:Math.round((new Date(to+"T12:00:00")-new Date(b.out+"T12:00:00"))/864e5)+1,
+      planSet:!!b.plan,plan,ord:{},walk:{},need:{},short:{},spare:{},sug:{},past:b.out<T,floor,gord:{},sent:{},hold:{},room:{},over:{}};});
+  const left={};rows.forEach(r=>{left[r.id]=bakeCanGive(r);});
+  const gaps=[],days=[];   // days:按天摊开的同一份(xc26-022「够不够」表用):每天 {d, ord, walk, give [{id, out, q}] 哪一批给了几盒, lack 缺几盒, gap 没有批管, open 管它的最后一批没定盒数}
+  const N=needs||bakeNeeds();
+  Object.keys(N).sort().forEach(d=>{const n=N[d],cover=rows.filter(r=>r.from<=d&&d<=r.to),any=sumQ(n.ord)+sumQ(n.walk)>0;
+    const day={d,ord:n.ord,walk:n.walk,give:[],lack:{},gap:!cover.length,open:false};if(any||cover.length)days.push(day);
+    if(!cover.length){if(any)gaps.push({d,ord:n.ord,walk:n.walk});return;}
+    [...new Set([...Object.keys(n.ord),...Object.keys(n.walk)])].forEach(k=>{let ro=+n.ord[k]||0,rw=+n.walk[k]||0;   // 这一天这种盒还没着落的:订单的、现货的
+      cover.forEach((r,i)=>{if(ro+rw>0)r.sug[k]=(r.sug[k]||0)+ro+rw;
+        const cap=i===cover.length-1?Infinity:Math.max(0,left[r.id][k]||0);   // 管这一天的最后一批全收下;前面的批只给到计划为止
+        const go=Math.min(ro,cap),gw=Math.min(rw,cap-go);
+        if(go+gw){let g=day.give.find(x=>x.id===r.id);if(!g)day.give.push(g={id:r.id,out:r.out,q:{}});g.q[k]=(g.q[k]||0)+go+gw;
+          if(i===cover.length-1){const have=Math.max(0,left[r.id][k]||0);if(!r.planSet)day.open=true;else if(go+gw>have)day.lack[k]=(day.lack[k]||0)+go+gw-have;}}
+        if(go)r.ord[k]=(r.ord[k]||0)+go;if(gw)r.walk[k]=(r.walk[k]||0)+gw;
+        left[r.id][k]=(left[r.id][k]||0)-go-gw;ro-=go;rw-=gw;});});});
+  rows.forEach(r=>{qAdd(qAdd(r.need,r.ord),r.walk);
+    PRODUCTS.forEach(p=>{const n=r.need[p.k]||0,pl=r.plan[p.k]||0;if(!r.planSet)return;if(n>pl)r.short[p.k]=n-pl;else if(pl>n)r.spare[p.k]=pl-n;});
+    Object.keys(r.need).forEach(k=>{if(r.planSet&&!(k in r.plan))r.short[k]=r.need[k];});});
+  /* 「还能接」那一遍(xc26-024「现货不再把订单挡在外面」;上面那一遍的数一个没动):
+     现货占的 = 已经送出去的现货(这批管的日子里、日期在今天和今天以前的现货安排,三家店合计)和底数(批上填的 walkMin)里大的那个;明天以后排的现货不占。
+     还能接 = 打算做 − 订单的盒 − 现货占的。订单的盒还是 dayTaken 的 ord(毛数),没有变。
+     同一天两批管着:早出那批先把底数那几盒留着——订单只收到「打算做 − 现货占的」为止,已送出去的现货先用底数那几盒、用完了才另占;收不下的轮到后一批,管这一天的最后一批全收下。 */
+  const pl=(r,k)=>r.planSet?(r.plan[k]||0):0,fl=(r,k)=>r.planSet?(r.floor[k]||0):0;   // 没定盒数的批:底数填了也不起作用
+  Object.keys(N).sort().forEach(d=>{const n=N[d],cover=rows.filter(r=>r.from<=d&&d<=r.to);if(!cover.length)return;
+    const w=d<=T?n.walk:{};
+    [...new Set([...Object.keys(n.ord),...Object.keys(w)])].forEach(k=>{let ro=+n.ord[k]||0,rw=+w[k]||0;
+      cover.forEach((r,i)=>{const last=i===cover.length-1,hold=()=>Math.max(r.sent[k]||0,fl(r,k));
+        const go=Math.min(ro,last?Infinity:Math.max(0,pl(r,k)-(r.gord[k]||0)-hold()));   // 订单:早出的批只收到「打算做 − 现货占的」为止(底数那几盒先留着)
+        if(go){r.gord[k]=(r.gord[k]||0)+go;ro-=go;}
+        const gw=Math.min(rw,last?Infinity:Math.max(0,fl(r,k)-(r.sent[k]||0))+Math.max(0,pl(r,k)-(r.gord[k]||0)-hold()));   // 已送出去的现货:先用底数那几盒(不另占),用完了才占别的
+        if(gw){r.sent[k]=(r.sent[k]||0)+gw;rw-=gw;}});});});
+  rows.forEach(r=>{[...new Set([...PRODUCTS.map(p=>p.k),...Object.keys(r.gord),...Object.keys(r.sent)])].forEach(k=>{
+    const h=Math.max(r.sent[k]||0,fl(r,k));if(h)r.hold[k]=h;
+    if(!r.planSet)return;const v=(r.plan[k]||0)-(r.gord[k]||0)-h;r.room[k]=v;if(v<0)r.over[k]=-v;});});
+  const cur=rows.find(r=>!r.past);
+  return {rows,gaps,days,loose:bulkLoose(),cur:cur?cur.id:null};
+}
+/* 一批的量卖满了就挡住(定案 12/8 深夜,xc26-019;xc26-024 改了现货那一半)。
+   这批这种盒还能接几盒 = 打算做的 − 订单的盒 − 现货占的(= bakeRows 每行的 room;超几盒 = over)。现货占的 = 已经送出去的现货和底数里大的那个,明天以后排的现货不占。
+   同一天两批管着,先用早出那批的余量,再用后一批的,两批都满了才算超。盒数没定的批、没有批管的日子、分批大单没排日子的,不设限。 */
+function bakeGate(table,nextOrders,today){ // 假如订单表变成 nextOrders(整张表,只改了要试的那一张 / 那几张):哪种盒会让哪一批比现在超得更多 → [{k 产品代号, rows [{id, out}] 超的那几批, more 这次多超几盒, over 存了以后这几批一共超几盒}];不会 = []
+  const before=bakeRows(table,today),keep=ORDERS;let after;
+  try{ORDERS=nextOrders;after=bakeRows(table,today);}finally{ORDERS=keep;}
+  const was=id=>((before.rows.find(x=>x.id===id)||{}).over)||{};
+  return PRODUCTS.map(p=>{const k=p.k,rs=after.rows.filter(r=>r.planSet&&(r.over[k]||0)>(was(r.id)[k]||0));
+    return rs.length?{k,rows:rs.map(r=>({id:r.id,out:r.out})),more:rs.reduce((n,r)=>n+r.over[k]-(was(r.id)[k]||0),0),over:rs.reduce((n,r)=>n+r.over[k],0)}:null;}).filter(Boolean);}
+function bakeRoom(table,date,today,pre){ // 这一天取货的单,每种盒还能再接几盒 → {产品代号: 盒数};这一天没有批管、或者管它的最后一批还没定盒数(不设限)→ null。pre = 算过的 {N, base} 可以传进来省得重算
+  const N=(pre&&pre.N)||bakeNeeds(),base=(pre&&pre.base)||bakeRows(table,today,N),cover=base.rows.filter(r=>r.from<=date&&date<=r.to);
+  if(!cover.length||!cover[cover.length-1].planSet)return null;
+  const tot=(B,k)=>B.rows.reduce((n,r)=>n+(r.over[k]||0),0),out={};
+  PRODUCTS.forEach(p=>{const k=p.k,was=tot(base,k);
+    const fits=n=>{const M={...N};M[date]={ord:{...((N[date]||{}).ord||{})},walk:(N[date]||{}).walk||{}};M[date].ord[k]=(M[date].ord[k]||0)+n;return tot(bakeRows(table,today,M),k)<=was;};   // 这一天多 n 盒,哪一批都不比现在超得多 = 接得下
+    let lo=0,hi=base.rows.reduce((n,r)=>n+(r.planSet?(r.plan[k]||0):0),0);
+    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fits(mid))lo=mid;else hi=mid-1;}
+    out[k]=lo;});
+  return out;}
+function bakeLow(table,today,line){ // 快接满 / 已经超了的批(只看还管着今天或以后的、定了盒数的批)→ [{id, out, from, to, items [{k, left}]}];left = 还能接几盒,不到 line 盒才列(不给 = 5),负数 = 已经超了几盒
+  const T=today||todayStr(),L=line==null?5:line,N=bakeNeeds(),base=bakeRows(table,T,N);
+  return base.rows.filter(r=>r.planSet&&r.to>=T).map(r=>{const items=[];
+    PRODUCTS.forEach(p=>{const k=p.k;if(!(r.plan[k]||r.need[k]))return;   // 这种盒这一批本来就不做、也没人要:不提
+      if(r.over[k]){items.push({k,left:-r.over[k]});return;}
+      let m=Infinity;for(let d=r.from>T?r.from:T,i=0;d<=r.to&&i<400;d=dayShift(d,1),i++){const x=bakeRoom(table,d,T,{N,base});if(x)m=Math.min(m,x[k]);}   // 它管的日子里(今天起)最紧的那一天
+      if(m<L)items.push({k,left:m});});
+    return {id:r.id,out:r.out,from:r.from,to:r.to,items};}).filter(r=>r.items.length);}
+function bakeSqueeze(table,today){ // 订单挤到现货了(xc26-024;只提醒 Owner,不挡):这批「订单的盒 + 排的全部现货(含明天以后的)」比打算做的多、可是照上面的算法还没超 → [{id, out, items [{k, left 留给现货的只剩几盒 = 打算做 − 订单的盒, less 比排的少几盒 = 排的全部现货 − left}]}]。只看定了盒数、还管着今天或以后的批
+  const T=today||todayStr();
+  return bakeRows(table,T).rows.filter(r=>r.planSet&&r.to>=T).map(r=>({id:r.id,out:r.out,items:PRODUCTS.filter(p=>(r.short[p.k]||0)>0&&!r.over[p.k]).map(p=>{
+    const left=Math.max(0,(r.plan[p.k]||0)-(r.ord[p.k]||0));return {k:p.k,left,less:(r.walk[p.k]||0)-left};}).filter(x=>x.less>0)})).filter(r=>r.items.length);}
+const bakePieces=plan=>SEASON.recipe.map(r=>({n:r.n,pcs:PRODUCTS.reduce((s,p)=>s+(+r[p.size]||0)*(+(plan||{})[p.k]||0),0)}));   // 这一批每款要做几件 = 配方表 × 打算做的盒数
+
+/* ---- 五之三、厨房记数(xc26-020;定案表「厨房第 2～5 步的细则」第 2 步;唯一算法,三个页面都读这一份) ----
+   厨房记的每一笔在库里 prod/records/{自动号}(只新建,不改别人的):
+     stage = prep 备货 / bake 烘烤 / wrap 包装贴标 → item 款名、good 好的几件(备货 = 够做几件)、bad 坏的几件(备货没有这一项)
+     stage = boxup 装盒 → product 产品代号、good 几盒
+     stage = loose 散件用掉 → item 款名、qty 几件、kind 试吃 / 测试 / 报损
+   都带 batch 记在哪一批、date、time、staff 谁记的、ts。作废的(voided)不算。 */
+const K_STEPS=[{k:"prep",n:"备货",good:"够做几件"},{k:"bake",n:"烘烤",good:"好的几件",bad:1},{k:"wrap",n:"包装贴标",good:"好的几件",bad:1}];
+const LOOSE_KINDS=["试吃","测试","报损"];
+const kRecs=()=>Object.values(PRODRECS||{}).filter(r=>r&&!r.voided);
+function bakeBoxed(id){ // 这一批已经装了几盒 → {产品代号: 盒数}
+  const q={};PRODUCTS.forEach(p=>{q[p.k]=0;});
+  kRecs().forEach(r=>{if(r.stage==="boxup"&&r.batch===id&&r.product in q)q[r.product]+=(+r.good||0);});return q;}
+function looseStock(){ // 每款手上的散件(包好还没装盒的;不跟批走)= 包好的 − 装盒照配方用掉的 − 试吃、测试、报损用掉的 → {款名: 件数}。记漏了会是负数,原样给
+  const s={},size={};SEASON.recipe.forEach(x=>{s[x.n]=0;});PRODUCTS.forEach(p=>{size[p.k]=p.size;});
+  kRecs().forEach(r=>{
+    if(r.stage==="wrap"&&r.item in s)s[r.item]+=(+r.good||0);
+    else if(r.stage==="loose"&&r.item in s)s[r.item]-=(+r.qty||0);
+    else if(r.stage==="boxup"&&size[r.product])SEASON.recipe.forEach(x=>{s[x.n]-=(+x[size[r.product]]||0)*(+r.good||0);});});
+  return s;}
+function boxupFit(want,loose){ // 这次想装的盒,手上的散件够不够 → {ok, lack [{n 款名, pcs 缺几件}], max {产品代号: 只装这一种最多几盒}}
+  const L=loose||looseStock(),lack=[],max={},have=n=>Math.max(0,+L[n]||0);
+  SEASON.recipe.forEach(x=>{const need=PRODUCTS.reduce((n,p)=>n+(+x[p.size]||0)*(+(want||{})[p.k]||0),0);if(need>have(x.n))lack.push({n:x.n,pcs:need-have(x.n)});});
+  PRODUCTS.forEach(p=>{const m=SEASON.recipe.reduce((m,x)=>(+x[p.size]||0)>0?Math.min(m,Math.floor(have(x.n)/x[p.size])):m,Infinity);max[p.k]=isFinite(m)?m:0;});
+  return {ok:!lack.length,lack,max};}
+function bakeProgress(row){ // 一批做到哪 → {boxed 已装几盒, left 还没装的盒, items [{n 款名, need 要做, prep 备了, bake 烤好, wrap 包好, bad 坏的, loose 手上散件, todo 还要包好几件}]}
+  const boxed=bakeBoxed(row.id),L=looseStock(),left={},done={};
+  PRODUCTS.forEach(p=>{left[p.k]=Math.max(0,(row.planSet?(+row.plan[p.k]||0):0)-boxed[p.k]);});
+  kRecs().forEach(r=>{if(r.batch!==row.id||!r.item||!K_STEPS.some(s=>s.k===r.stage))return;
+    const t=done[r.item]||(done[r.item]={prep:0,bake:0,wrap:0,bad:0});t[r.stage]+=(+r.good||0);t.bad+=(+r.bad||0);});
+  const items=SEASON.recipe.map(x=>{const t=done[x.n]||{},per=q=>PRODUCTS.reduce((n,p)=>n+(+x[p.size]||0)*(+(q||{})[p.k]||0),0),lo=+L[x.n]||0;
+    return {n:x.n,need:row.planSet?per(row.plan):0,prep:t.prep||0,bake:t.bake||0,wrap:t.wrap||0,bad:t.bad||0,loose:lo,todo:Math.max(0,per(left)-Math.max(0,lo))};});
+  return {boxed,left,items};}
+function bakeUnboxed(table,today){ // 出的那天到了、装的盒比打算做的少的批(只看定了盒数、还管着今天或以后的)→ [{id, out, items [{k, plan, boxed}]}]
+  const D=today||todayStr();
+  return bakeRows(table,D).rows.filter(r=>r.planSet&&r.out<=D&&r.to>=D).map(r=>{const b=bakeBoxed(r.id);
+    return {id:r.id,out:r.out,items:PRODUCTS.filter(p=>(+r.plan[p.k]||0)>b[p.k]).map(p=>({k:p.k,plan:+r.plan[p.k]||0,boxed:b[p.k]}))};}).filter(x=>x.items.length);}
+/* ---- 五之四、包材四样(xc26-021;定案表「厨房第 2～5 步的细则」第 3 步;唯一算法) ----
+   只算四样:每种盒的空盒、每种盒的礼品袋。剩多少 = 进货 − 用掉 ± 盘点改的。
+   用掉的不另记,从已有的记录算:空盒在装盒时一盒扣一个(boxup),礼品袋在客服记出货交接时一盒扣一个(ship)。
+   进货:prod/records 一笔 stage = matin、mat 哪一样、good 几个;盘点:stage = adjust、node = "mat"、key 哪一样、delta 差几个(实际 − 账上)、actual 盘出来的实际数。包材不分批,这两种记录没有 batch。 */
+const MATS=[...PRODUCTS.map(p=>({k:"box_"+p.k,n:p.n+"空盒",kind:"box",product:p.k})),...PRODUCTS.map(p=>({k:"bag_"+p.k,n:p.n+"礼品袋",kind:"bag",product:p.k}))];
+function matStock(){ // → {哪一样: {in 进货, used 用掉, adj 盘点改的, left 剩}}
+  const s={};MATS.forEach(m=>{s[m.k]={in:0,used:0,adj:0,left:0};});
+  kRecs().forEach(r=>{const g=+r.good||0;
+    if(r.stage==="matin"&&s[r.mat])s[r.mat].in+=g;
+    else if(r.stage==="adjust"&&r.node==="mat"&&s[r.key])s[r.key].adj+=(+r.delta||0);
+    else if(r.stage==="boxup"&&s["box_"+r.product])s["box_"+r.product].used+=g;
+    else if(r.stage==="ship"&&s["bag_"+r.product])s["bag_"+r.product].used+=g;});
+  MATS.forEach(m=>{const x=s[m.k];x.left=x.in-x.used+x.adj;});return s;}
+function matShort(table,today){ // 正在做的那一批还要用几个、够不够 → {哪一样: {need 还要用, left 剩, short 差几个}}。空盒 = 这批还没装的盒;礼品袋 = 这批还没装的盒 + 厨房里装好还没交出去的盒。没有正在做的批、盒数没定 → 空盒 need 0
+  const B=bakeRows(table,today),cur=B.rows.find(r=>r.id===B.cur),st=matStock(),gift=kitchenGiftStock(),boxed=cur?bakeBoxed(cur.id):{},out={};
+  MATS.forEach(m=>{const todo=cur&&cur.planSet?Math.max(0,(+cur.plan[m.product]||0)-(boxed[m.product]||0)):0,need=m.kind==="box"?todo:todo+Math.max(0,gift[m.product]||0);
+    out[m.k]={need,left:st[m.k].left,short:Math.max(0,need-st[m.k].left)};});
+  return out;}
+/* ---- 五之五、每盒算哪批、第几天(xc26-022;定案表「厨房第 2～5 步的细则」第 4 步;唯一算法;都是按先装先出推算的) ----
+   一笔装盒记录 = 一小堆盒(哪一批、哪天装的)。厨房交出去(客服记出货交接)、厨房成品报损、门店卖掉、订单取走、门店报损、调拨,都从最早的那一堆里扣;
+   厨房里的和每家店里的各推各的:店里的 = 交到这家店的那几堆,按到店先后。账上没有的盒(装盒没记、门店手工录的到货)算「不知道哪一批」(batch 空着)。
+   厨房成品报损:prod/records 一笔 stage = boxloss、product、good 几盒、batch 哪一批的(先扣这一批的,不够再扣最早的)。
+   Owner 对一批剩下的盒的决定记在批上:prod/batches/{批号}/check = {act:"keep", until 继续卖到哪天} 或 {act:"pull"}(下架),都带 by、at。 */
+function boxPiles(){ // → {kitchen {产品代号: [{batch, date 装盒那天, n}]}, stores {店: {产品代号: [...]}}}:现在还在的每一堆,早的在前
+  const real=st=>st!=="MULTI"&&st in STORE_NAME,K={},ST={},debt={},ev=[];
+  const q=(loc,k)=>{const o=loc==="K"?K:(ST[loc]||(ST[loc]={}));return o[k]||(o[k]=[]);};
+  const push=(loc,k,pcs)=>pcs.forEach(x=>{let n=x.n;const dk=loc+"|"+k;if(debt[dk]>0){const pay=Math.min(debt[dk],n);debt[dk]-=pay;n-=pay;}   // 先出后进的(记晚了):进来的先抵掉
+    if(n>0){const a=q(loc,k),last=a[a.length-1];if(last&&last.batch===x.batch&&last.date===x.date)last.n+=n;else a.push({batch:x.batch,date:x.date,n});}});
+  const pop=(loc,k,n,batch)=>{const a=q(loc,k),out=[],take=x=>{const t=Math.min(n,x.n);x.n-=t;n-=t;out.push({batch:x.batch,date:x.date,n:t});};
+    if(batch)a.forEach(x=>{if(n>0&&x.n>0&&x.batch===batch)take(x);});
+    a.forEach(x=>{if(n>0&&x.n>0)take(x);});
+    for(let i=a.length-1;i>=0;i--)if(!a[i].n)a.splice(i,1);
+    if(n>0){debt[loc+"|"+k]=(debt[loc+"|"+k]||0)+n;out.push({batch:"",date:"",n});}   // 账上没有的盒
+    return out;};
+  const dayT=(d,end)=>isYMD(d)?new Date(d+(end?"T23:59:00":"T00:00:01")).getTime():0,isP=k=>PRODUCTS.some(p=>p.k===k);
+  kRecs().forEach(r=>{const n=+r.good||0,t=+r.ts||dayT(r.date);if(!n||!isP(r.product))return;
+    if(r.stage==="boxup")ev.push({t,o:0,f:()=>push("K",r.product,[{batch:r.batch||"",date:r.date||"",n}])});
+    else if(r.stage==="boxloss")ev.push({t,o:1,f:()=>pop("K",r.product,n,r.batch||"")});
+    else if(r.stage==="ship"&&real(r.store))ev.push({t,o:1,f:()=>push(r.store,r.product,pop("K",r.product,n))});});
+  const drawn={};   // 订单从现货拿走的盒:那一笔现货流水已经扣过了,订单取走时不再扣
+  Object.entries(WALKIN||{}).forEach(([st,w])=>{if(!real(st))return;
+    Object.values((w&&w.receipts)||{}).forEach(r=>{if(!r||r.auto)return;   // 只有门店手工录的到货算新进来的;到货确认、调入、取消放回这几种都是已经在账上的盒
+      Object.entries(r.qty||{}).forEach(([k,v])=>{if(+v>0&&isP(k))ev.push({t:+r.ts||dayT(r.date),o:0,f:()=>push(st,k,[{batch:"",date:"",n:+v}])});});});
+    Object.values((w&&w.sales)||{}).forEach(s=>{if(!s)return;const k=s.product||s.pk,n=+s.qty||1;if(!isP(k))return;
+      if(s.orderNo&&ORDER_DRAWS.includes(s.src))drawn[s.orderNo+"|"+k]=(drawn[s.orderNo+"|"+k]||0)+n;
+      ev.push({t:+s.ts||dayT(s.date||s.d,true),o:2,f:()=>{const pcs=pop(st,k,n);if(s.src==="transfer"&&real(s.toStore))push(s.toStore,k,pcs);}});});});
+  liveOrders().forEach(o=>{
+    if(!o.batch){if(!o.pickedUp||!real(o.store))return;const t=dayT(o.pickedAt||o.pickupDate,true);
+      Object.entries(o.qty||{}).forEach(([k,v])=>{const n=Math.max(0,(+v||0)-(drawn[o.no+"|"+k]||0));if(n&&isP(k))ev.push({t,o:2,f:()=>pop(o.store,k,n)});});return;}
+    Object.values(o.pickups||{}).forEach(r=>{const st=r&&(r.store||o.store);if(!r||r.voided||r.src==="现货"||!real(st))return;
+      Object.entries(r.qty||{}).forEach(([k,v])=>{if(+v>0&&isP(k))ev.push({t:+r.ts||dayT(r.date,true),o:2,f:()=>pop(st,k,+v)});});});});
+  ev.sort((a,b)=>a.t-b.t||a.o-b.o).forEach(e=>e.f());
+  return {kitchen:K,stores:ST};}
+function boxStatus(table,today){ // → {kitchen [一批一项], stores {店: [一批一项]}, check [过了管的最后一天还有剩的批]}
+  /* 一批一项:id 批号("" = 不知道哪一批)/ out / to / q {产品代号: 盒数} / first 最早装盒的那天 / day 最早的是第几天(装盒当天第 1 天;不知道 = 0)/ prio 第 3 天起
+            state: "" / "check" 等 Owner 检查(今天过了这批管的最后一天)/ "keep" Owner 定了继续卖到 until / "pull" Owner 定了下架
+     check 每项:id / out / to / state / until / kitchen {产品代号: 盒数} / stores {店: {…}} / total 一共几盒 */
+  const D=today||todayStr(),P=boxPiles(),rows={};bakeRows(table,D).rows.forEach(r=>{rows[r.id]=r;});
+  const dayN=d=>isYMD(d)?Math.round((new Date(D+"T12:00:00")-new Date(d+"T12:00:00"))/864e5)+1:0;
+  const stateOf=id=>{const r=rows[id];if(!r||D<=r.to)return {s:"",u:""};const c=((table||{})[id]||{}).check||{};
+    return c.act==="pull"?{s:"pull",u:""}:(c.act==="keep"&&isYMD(c.until)&&c.until>=D)?{s:"keep",u:c.until}:{s:"check",u:""};};
+  const group=byK=>{const m={};Object.entries(byK||{}).forEach(([k,a])=>a.forEach(x=>{if(!x.n)return;const g=m[x.batch]||(m[x.batch]={id:x.batch,q:{},first:""});
+      g.q[k]=(g.q[k]||0)+x.n;if(isYMD(x.date)&&(!g.first||x.date<g.first))g.first=x.date;}));
+    return Object.values(m).map(g=>{const r=rows[g.id],s=stateOf(g.id),day=dayN(g.first);return Object.assign(g,{out:r?r.out:"",to:r?r.to:"",day,prio:day>=3,state:s.s,until:s.u});})
+      .sort((a,b)=>{const x=a.out||"9",y=b.out||"9";return x<y?-1:x>y?1:0;});};
+  const kitchen=group(P.kitchen),stores={};Object.keys(STORE_NAME).filter(s=>s!=="MULTI").forEach(st=>{stores[st]=group(P.stores[st]);});
+  const check=[];Object.values(rows).sort((a,b)=>a.out<b.out?-1:1).forEach(r=>{if(D<=r.to)return;
+    const k=(kitchen.find(g=>g.id===r.id)||{}).q||{},s={};let tot=sumQ(k);
+    Object.keys(stores).forEach(st=>{const q=(stores[st].find(g=>g.id===r.id)||{}).q;if(q&&sumQ(q)){s[st]=q;tot+=sumQ(q);}});
+    if(tot){const x=stateOf(r.id);check.push({id:r.id,out:r.out,to:r.to,state:x.s,until:x.u,kitchen:k,stores:s,total:tot});}});
+  return {kitchen,stores,check};}
+/* ---- 六、算额度(整季一道闸,唯一算法) ---- */
+/* ---------------- 额度:整季一道闸(唯一算法) ----------------
+   已用 = 订单名下 + 现货名下;每一盒只记在一个名下、只算一次。
+   订单名下 = 所有有效订单单上的盒数(含母单、子单、分批大单;从现货拿的那几盒也算在订单名下)。
+   现货名下 = 在店 + 在途 + 已卖掉 + 已报损 + 已安排还没到;被订单拿走的盒不在里面。
+   capRows() 把每一笔列出来,capState() 只对这些笔做加总。顶部环、录单表、那道闸、额度明细都读 capState()。
+   厨房的数字不参与算。 */
+const ORDER_DRAWS=["orderpick","familywalk","batch","crosspick","storechange"]; // 现货流水里「被订单拿走」的几种
+function capSizeOf(k){const p=PRODUCTS.find(x=>x.k===k);return p&&CAP_SIZES.includes(p.size)?p.size:"";}
+function capRows(){ // 每一笔:{z 盒型, part 记在哪一栏, n 盒数, …}。part: ord 订单名下 / store 在店 / way 在途 / gone 已卖掉 / loss 已报损 / plan 已安排还没到 / drawn 订单从现货拿的(只作说明,不进合计)
+  const D=todayStr(),rows=[];
+  const put=(z,part,n,x)=>{if(z&&n)rows.push(Object.assign({z,part,n},x));};
+  const bySize=q=>{const t={};Object.entries(q||{}).forEach(([k,v])=>{const z=capSizeOf(k);if(z&&(+v||0))t[z]=(t[z]||0)+(+v||0);});return t;};
+  liveOrders().forEach(o=>{const t=bySize(o.qty);CAP_SIZES.forEach(z=>put(z,"ord",t[z]||0,{no:o.no,name:o.name||"",batch:!!o.batch,date:o.batch?null:(o.pickupDate||null),store:o.store}));});
+  Object.entries(WALKIN||{}).forEach(([st,w])=>{
+    Object.values((w&&w.receipts)||{}).forEach(r=>{if(!r)return;const t=bySize(r.qty);
+      CAP_SIZES.forEach(z=>put(z,r.pending?"way":"store",t[z]||0,{store:st,date:r.date,kind:"in",auto:r.auto||"",note:r.note||"",staff:r.staff||""}));});
+    Object.values((w&&w.sales)||{}).forEach(s=>{if(!s)return;const z=capSizeOf(s.product||s.pk),n=+s.qty||1;
+      const x={store:st,date:s.date||s.d,src:s.src||"",no:s.orderNo||null};
+      put(z,"store",-n,Object.assign({kind:"out"},x));        // 这盒离开了这家店的现货
+      if(s.src==="transfer")return;                           // 调拨:另一家店有一笔调入,不重复记
+      if(ORDER_DRAWS.includes(s.src))put(z,"drawn",n,x);      // 被订单拿走:这盒已经算在订单名下
+      else put(z,s.src==="自损"?"loss":"gone",n,x);});});     // 卖掉 / 报损:还在现货名下
+  Object.entries(WPLAN||{}).forEach(([d,byStore])=>{if(d<D)return;Object.entries(byStore||{}).forEach(([st,q])=>{
+    if(todayRecvRec(st,d))return;const t=bySize(q);CAP_SIZES.forEach(z=>put(z,"plan",t[z]||0,{store:st,date:d}));});});
+  return rows;
+}
+function capState(){ // 每种盒:cap 上限(0=不限) / ord 订单名下 / walk 现货名下 / used 合计(sold 同) / left 剩 / over 超 / out 用满没有;现货名下再拆 store way gone loss plan;drawn = 订单名下里从现货拿的
+  const rows=capRows(),c={};
+  CAP_SIZES.forEach(z=>{const t={ord:0,drawn:0,store:0,way:0,gone:0,loss:0,plan:0};
+    rows.forEach(r=>{if(r.z===z)t[r.part]+=r.n;});
+    const cap=+CAPS[z]||0,walk=t.store+t.way+t.gone+t.loss+t.plan,used=t.ord+walk;
+    Object.assign(c,{["cap"+z]:cap,["ord"+z]:t.ord,["drawn"+z]:t.drawn,["walk"+z]:walk,
+      ["store"+z]:t.store,["way"+z]:t.way,["gone"+z]:t.gone,["loss"+z]:t.loss,["plan"+z]:t.plan,
+      ["used"+z]:used,["sold"+z]:used,
+      ["left"+z]:cap>0?Math.max(0,cap-used):null,["over"+z]:cap>0?Math.max(0,used-cap):0,["out"+z]:cap>0&&used>=cap});});
+  return c;
+}
+function capText(c,z,ring){ // 各处统一的写法:「剩 N」/「超 N」。顶部环(ring)地方小:不限写「N 售」、刚好用满写「售罄」;其它地方写「剩 不限」「剩 0」
+  if(!(c["cap"+z]>0))return ring?c["used"+z]+" 售":"剩 不限";
+  if(c["over"+z]>0)return "超 "+c["over"+z];
+  return (ring&&!c["left"+z])?"售罄":"剩 "+c["left"+z];
+}
+/* ---- 七、名单(三个页面用同一份) ---- */
+const STORE_NAME = {CAM:"Cambie", BBY:"Burnaby", ALD:"Alderbridge", MULTI:"多店取货"}; // 门店代号 → 名字。真的门店是前三个;MULTI 只是分批大单「多店取货」的写法,不是一家店
+const PAY_METHODS = ["Square Online","Credit Card","Gift Card","现金","EMT","SL","AlphaPay(微信&支付宝)","其它"]; // 订单的付款方式
+const WALK_PAY = ["Credit Card","Gift Card","现金","AlphaPay(微信&支付宝)","SL","EMT"]; // 现货卖货的付款方式(不提供「其它」)
+const pmDisp=m=>m==="微信"?"SL":m;                      // 付款方式显示成什么字(旧写法「微信」显示成 SL)
+const LEGACY_PM = m=>m&&!PAY_METHODS.includes(m); // 这个付款方式是不是名单以外的旧值
+/* ====== 共用段 结束 ====== */
+
+/* ---------------- 数据(只读) ---------------- */
+let DB=null;
+/* 共用段要读的全局变量(名字不能改)。厨房页这一步只用「该送多少、已交多少」,所以只听订单、现货安排、厨房记录三格;
+   别的几个留着默认值(共用段说明:用不到的可以不听)。 */
+let ORDERS={}, WALKIN={}, WPLAN={}, PRODRECS={}, RECV={}, LEDGER={};
+let BAKES={};   // 批的表(prod/batches),Owner 在中控排;这里只读
+let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
+const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
+
+const APP_BUILD="xc26-025";   // 三个页面用同一个号
+/* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
+(function(){try{
+  var fired=false;
+  function check(){fetch("version.txt?ts="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){t=(t||"").trim();
+    if(!(t&&t.startsWith(SEASON.buildPrefix)&&/^\d+$/.test(t.slice(SEASON.buildPrefix.length))&&t!==APP_BUILD))return;
+    var mask=document.getElementById("mMask"),busy=mask&&mask.style.display==="flex";
+    if(!busy){if(fired)return;fired=true;var b=document.createElement("div");b.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b.textContent="发现新版本 "+t+",3 秒后自动更新…";document.body.appendChild(b);
+      setTimeout(function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());},3000);}
+    else if(!document.getElementById("updBar")){var b2=document.createElement("div");b2.id="updBar";b2.style.cssText="position:fixed;top:8px;left:12px;right:12px;z-index:99999;background:#F2D98A;color:#22302A;padding:12px 14px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";b2.textContent="有新版本 "+t+"(当前 "+APP_BUILD+")· 关掉弹窗后自动更新,或点这里立即更新";b2.onclick=function(){location.replace(location.pathname+"?v="+t+"&r="+Date.now());};document.body.appendChild(b2);}
+  }).catch(function(){});}
+  check();setInterval(check,5*60*1000);
+}catch(e){}})();
+
+let AUTHED=false;
+if(typeof DB_ROOT!=="undefined"&&DB_ROOT!==SEASON.liveRoot){
+  document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("envBand");if(b)b.style.display="block";});
+}
+function setConn(ok,msg){
+  const b=document.getElementById("connBadge");if(!b)return;
+  if(ok){
+    b.textContent="";b.title="云端已连接";
+    b.style.cssText="flex:none;width:10px;height:10px;border-radius:99px;background:#9CCB6B;box-shadow:0 0 0 3px rgba(156,203,107,.25);padding:0;margin-right:2px";
+  }else{
+    b.textContent="✗ "+msg;b.title="";
+    b.style.cssText="white-space:nowrap;flex:none;font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(220,80,80,.6);color:#fff;margin-right:4px";
+  }
+}
+function initData(){
+  if(isConfigured){
+    firebase.initializeApp(firebaseConfig);
+    firebase.auth().onAuthStateChanged(u=>{AUTHED=!!u;setConn(!!u,"未登录");});
+    firebase.auth().signInAnonymously().catch(e=>{AUTHED=false;setConn(false,"连接失败:"+e.message);toast("云端连接失败:"+e.message);});
+    DB=firebase.database();
+    DB.ref(DB_ROOT+"/orders").on("value",s=>{ORDERS=s.val()||{};renderAll();});
+    DB.ref(DB_ROOT+"/prod/walkplan").on("value",s=>{WPLAN=s.val()||{};renderAll();});
+    DB.ref(DB_ROOT+"/prod/batches").on("value",s=>{BAKES=s.val()||{};renderAll();});
+    DB.ref(DB_ROOT+"/prod/records").on("value",s=>{PRODRECS=s.val()||{};renderAll();});
+    DB.ref(DB_ROOT+"/meta/dates").on("value",s=>{DATES=readDates(s.val());renderAll();});
+    DB.ref(".info/connected").on("value",s=>{document.getElementById("connBar").style.display=s.val()===false?"block":"none";});
+  }else{
+    document.getElementById("demoBand").style.display="block";
+    setTimeout(renderAll,0);
+  }
+}
+
+/* ---------------- 登录(厨房 / Owner,和原来一样两种身份;这一步两种身份看到的一样) ---------------- */
+let ROLE=null;
+const ROLE_KEY="xc_kitchen_role";   // 记住登录:厨房页自己一个名字,不和前台、中控共用
+function tryLogin(){
+  const c=document.getElementById("loginCode").value.trim();
+  let r=null;
+  if(c===ACCESS_CODES.OWNER)r={type:"owner"};
+  else if(c===ACCESS_CODES.KITCHEN)r={type:"kitchen"};
+  if(!r){toast("访问码不正确");return;}
+  ROLE=r;try{localStorage.setItem(ROLE_KEY,JSON.stringify(r));}catch(e){}
+  document.getElementById("loginMask").style.display="none";
+  applyRole();renderAll();
+}
+document.getElementById("loginCode").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin();});
+document.getElementById("btnLogout").addEventListener("click",()=>{
+  ROLE=null;try{localStorage.removeItem(ROLE_KEY);}catch(e){} location.reload();});
+function applyRole(){
+  if(!ROLE)return;
+  document.getElementById("roleTag").textContent=ROLE.type==="owner"?"Owner":"厨房";
+}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
+
+/* ---------------- 「批次」页 ----------------
+   数只有一个来处:共用段。每批管哪几天、订单要的、留给现货的、够不够 = bakeRows(批的表);每款要做几件、做到哪一步、手上散件 = bakeProgress(那一批)。这里只管画,不另算。
+   xc26-020 起这一页能记数:每记一笔只往 prod/records 新建,不改别人的;打开、登录、放着不往账本里写。 */
+const kQ=q=>PRODUCTS.map(p=>`${p.n} ${+((q||{})[p.k])||0}`).join(" · ");
+const kOver=q=>PRODUCTS.filter(p=>+((q||{})[p.k])>0).map(p=>`${p.n}多 ${q[p.k]} 盒`).join("、");
+const kSpan=(a,b)=>`<span data-f="from" data-v="${a}">${fmtMD(a)}</span>${a===b?`<span data-f="to" data-v="${b}"></span>`:` – <span data-f="to" data-v="${b}">${fmtMD(b)}</span>`}`;
+const kF=(q,pre)=>PRODUCTS.map(p=>{const n=+((q||{})[p.k])||0;return `${p.n} <span data-f="${pre}${p.size}" data-v="${n}">${n}</span>`;}).join(" · ");   // 每个数外面包一层记号(核对时好读)
+const kOverF=r=>`<span hidden>${PRODUCTS.map(p=>`<i data-f="over${p.size}" data-v="${r.planSet?(r.short[p.k]||0):0}"></i>`).join("")}</span>`;
+const kitchenBakes=()=>bakeRows(BAKES);   // 页面上写的、核对时读的都是它
+function kFlag(r){
+  return !r.planSet?'<div class="kb-flag unset">Owner 还没定这一批做几盒</div>'
+    :sumQ(r.short)?`<div class="kb-flag warn">订单比计划多:${kOver(r.short)}</div>`
+    :'<div class="kb-flag ok">计划够</div>';}
+/* ---------------- 还在厨房的盒:哪批几盒、最早的是第几天(xc26-022;数 = 共用段 boxStatus,按先装先出推算);成品报损 ---------------- */
+let K_BX={kitchen:[],stores:{},check:[]};   // renderBakes 一开头算一次
+function kAgeHtml(id){
+  const g=K_BX.kitchen.find(x=>x.id===id);if(!g||!sumQ(g.q))return "";
+  const tags=(g.state==="pull"?'<span class="ka-tag red">Owner 定了下架:请把这几盒报损</span>':g.state==="check"?'<span class="ka-tag red">过了这批管的最后一天:等 Owner 检查</span>'
+    :g.state==="keep"?`<span class="ka-tag">Owner 定了继续卖到 ${fmtMD(g.until)}</span>`:"")+(g.prio&&g.state!=="pull"&&g.state!=="check"?'<span class="ka-tag yellow">优先发</span>':"");
+  return `<div class="ka" data-age="${esc(id)}" data-state="${g.state}" data-prio="${g.prio?1:0}"><div class="t">还在厨房:<b>${kF(g.q,"left")}</b>${g.day?` · 最早装的是第 <span data-f="day" data-v="${g.day}">${g.day}</span> 天`:""}<small>按先装先出推算</small>${tags?"<br>"+tags:""}</div>
+    <button type="button" class="kbtn ghost sm" data-act="boxloss" data-batch="${esc(id)}" onclick="openBoxLoss(this.dataset.batch)">成品报损</button></div>`;}
+function kAgeUnknown(){ // 不知道哪一批的(装盒时没带批的旧记录)
+  const g=K_BX.kitchen.find(x=>x.id===""||!kitchenBakes().rows.some(r=>r.id===x.id));if(!g||!sumQ(g.q))return "";
+  return `<div class="card" data-age-unknown><div class="ka" style="margin:0;border:none;padding:0" data-age="${esc(g.id)}"><div class="t">还在厨房、不知道哪一批的:<b>${kF(g.q,"left")}</b></div>
+    <button type="button" class="kbtn ghost sm" data-act="boxloss" data-batch="${esc(g.id)}" onclick="openBoxLoss(this.dataset.batch)">成品报损</button></div></div>`;}
+let K_LOSS="";
+function openBoxLoss(batch){
+  const rows=kitchenBakes().rows,list=boxStatus(BAKES).kitchen.filter(g=>sumQ(g.q));
+  if(!list.length)return toast("厨房里现在没有装好的盒。");
+  K_REC=null;
+  const hit=list.some(g=>g.id===batch),picked=hit||list.length===1,on=hit?batch:picked?list[0].id:"";   // 带着的那一批还有盒就选好它;没有了:只剩一批选好它,有几批都不选
+  const btn=g=>{const r=rows.find(x=>x.id===g.id);return [g.id,r?esc(fmtMD(r.out))+" 那批":"不知道哪一批的","厨房还有 "+PRODUCTS.filter(p=>g.q[p.k]).map(p=>`${p.n} ${g.q[p.k]}`).join(" · ")];};
+  openModal(`<div class="mhead"><b>成品报损</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <p class="kf-now" style="margin-top:0">装好的盒坏了、不能给客人了,在这里记。记了以后「厨房在库」跟着少。</p>
+    <div class="kf-l">哪一批的</div>${kPickHtml("kfBatch",list.map(btn),on,picked,"kErr('')",false)}
+    <div class="kf-row">${PRODUCTS.map(p=>`<label><span>${p.n}几盒</span><input class="kf-in" id="kfBox_${p.k}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kErr('')"></label>`).join("")}</div>
+    ${kStaffIn()}
+    <button type="button" class="btn warn" id="kfSave" onclick="saveBoxLoss()">保存</button>`);}
+function saveBoxLoss(){
+  if(!kPicked("kfBatch"))return kErr("请选记在哪一批。");
+  const batch=document.getElementById("kfBatch").value,g=boxStatus(BAKES).kitchen.find(x=>x.id===batch),r=kitchenBakes().rows.find(x=>x.id===batch);
+  if(!g)return kErr("这一批在厨房已经没有盒了。");
+  const want={};let bad=false;PRODUCTS.forEach(p=>{const n=kInt("kfBox_"+p.k);if(isNaN(n))bad=true;else if(n)want[p.k]=n;});
+  if(bad)return kErr("盒数请填整数(0 到 99999)。");
+  if(!sumQ(want))return kErr("请填报损几盒。");
+  const over=PRODUCTS.filter(p=>(want[p.k]||0)>(g.q[p.k]||0));
+  if(over.length)return kErr(over.map(p=>`${r?fmtMD(r.out)+"那批":"这一批"}在厨房的${p.n}只有 ${g.q[p.k]||0} 盒,报不了 ${want[p.k]} 盒。`).join("\n"));
+  const staff=kStaffGet();if(!staff)return;
+  kWrite(PRODUCTS.filter(p=>want[p.k]).map(p=>({stage:"boxloss",product:p.k,good:want[p.k],batch,staff})),`记好了:成品报损 ${PRODUCTS.filter(p=>want[p.k]).map(p=>`${p.n} ${want[p.k]} 盒`).join("、")}`);}
+
+function kItemHtml(x,r){
+  const c=(f,lab,v,dash)=>`<span><i>${lab}</i><b data-f="${f}" data-v="${v}" class="${dash||!v?"zz":v<0?"neg":""}">${dash?"—":v}</b></span>`;
+  const todo=!r.planSet?"":!x.need?'<span class="ki-todo na">这一批不用做</span>'
+    :x.todo?`<span class="ki-todo" data-f="todo" data-v="${x.todo}">还要包好 ${x.todo} 件</span>`:'<span class="ki-todo done" data-f="todo" data-v="0">包好的够装了</span>';
+  return `<button type="button" class="ki${r.planSet&&!x.need?" zero":""}" data-recipe="${esc(x.n)}" data-v="${x.need}" data-batch="${esc(r.id)}" onclick="openRec(this.dataset.recipe,this.dataset.batch)">
+    <div class="ki-h"><b>${esc(x.n)}</b>${todo}</div>
+    <div class="ki-n">${c("need","要做",x.need,!r.planSet)}${c("prep","备了",x.prep)}${c("bake","烤好",x.bake)}${c("wrap","包好",x.wrap)}${c("loose","手上散件",x.loose)}</div>
+    ${x.bad?`<div class="ki-bad" data-f="bad" data-v="${x.bad}">这一批坏的 ${x.bad} 件</div>`:""}</button>`;}
+function kCurHtml(r,D){
+  const gap=Math.round((new Date(r.out+"T12:00:00")-new Date(D+"T12:00:00"))/864e5);
+  const P=bakeProgress(r),tot=P.items.reduce((s,x)=>s+x.need,0);
+  return `<div class="card kb cur" data-batch-id="${esc(r.id)}" data-current data-id="${esc(r.id)}" data-no="${r.no}" data-out="${r.out}" data-from="${r.from}" data-to="${r.to}">
+    <div class="kb-h"><span class="kb-tag">正在做的一批</span><span class="kb-when">${gap===0?"今天出":gap===1?"明天出":`还有 ${gap} 天出`}</span></div>
+    <h2 data-f="out" data-v="${r.out}">${fmtMD(r.out)}出</h2>
+    <div class="kb-days">管 ${kSpan(r.from,r.to)} 取货的单(${r.nDays} 天)</div>
+    <div class="kb-big">${PRODUCTS.map(p=>`<div data-k="${p.k}"><div class="kl">要做${p.n}</div><div class="kn${r.planSet?"":" unset"}"${r.planSet?` data-f="plan${p.size}" data-v="${r.plan[p.k]}"`:""}>${r.planSet?r.plan[p.k]:"—"}<small> 盒</small></div></div>`).join("")}</div>
+    <div class="kb-boxed" data-boxed><div class="t">已装盒<b>${PRODUCTS.map(p=>`${p.n} <span data-f="boxed${p.size}" data-v="${P.boxed[p.k]}">${P.boxed[p.k]}</span>${r.planSet?` / ${r.plan[p.k]}`:""}`).join(" · ")}</b></div>
+      <button type="button" class="kbtn" data-act="boxup" data-batch="${esc(r.id)}" onclick="openBoxup(this.dataset.batch)">装盒</button></div>
+    ${kAgeHtml(r.id)}
+    <div class="kb-need"><div data-c="ord"><span>这几天订单现在要</span><b>${kF(r.ord,"ord")}</b></div><div data-c="walk"><span>留给现货</span><b>${kF(r.walk,"walk")}</b></div></div>
+    ${kFlag(r)}${kOverF(r)}
+    <div class="kb-sect">每款做到哪一步<small>点一款记一笔</small></div>
+    <div class="ki-list">${P.items.map(x=>kItemHtml(x,r)).join("")}</div>
+    ${r.planSet?`<p class="note" style="margin:2px 2px 0">${P.items.length} 款一共要做 <b data-f="needAll" data-v="${tot}">${tot}</b> 件。</p>`:'<p class="note" style="margin:2px 2px 0">Owner 定了这一批做几盒以后,这里写每款要做几件。</p>'}
+  </div>`;}
+function kNextHtml(r){
+  const b=bakeBoxed(r.id);
+  return `<div class="card kb next" data-batch-id="${esc(r.id)}" data-id="${esc(r.id)}" data-no="${r.no}" data-out="${r.out}" data-from="${r.from}" data-to="${r.to}">
+    <div class="kb-h"><b data-f="out" data-v="${r.out}">${fmtMD(r.out)}出</b></div>
+    <div class="kb-days">管 ${kSpan(r.from,r.to)} 取货的单(${r.nDays} 天)</div>
+    <div class="kb-plan">${r.planSet?`打算做 <b>${kF(r.plan,"plan")}</b>`:"还没定做几盒"}${sumQ(b)?` · 已装 <b>${kF(b,"boxed")}</b>`:""}</div>
+    ${kAgeHtml(r.id)}
+    <div class="kb-sub">这几天订单现在要 <span>${kF(r.ord,"ord")}</span><br>留给现货 <span>${kF(r.walk,"walk")}</span></div>
+    ${r.planSet&&sumQ(r.short)?`<div class="kb-flag warn">订单比计划多:${kOver(r.short)}</div>`:""}${kOverF(r)}
+  </div>`;}
+function kLooseHtml(){
+  const L=looseStock(),rows=SEASON.recipe.filter(x=>L[x.n]);
+  return `<div class="card kl" id="kLooseCard" data-loose>
+    <div class="kl-h"><h3>手上的散件</h3></div>
+    <p class="note" style="margin:6px 0 4px">包好了还没装盒的。这一批用不完,留着下一批接着装。试吃、测试、报损用掉的,点那一款右边的「用掉」。</p>
+    ${rows.length?rows.map(x=>`<div class="kl-row" data-loose-item="${esc(x.n)}" data-v="${L[x.n]}"><span>${esc(x.n)}</span><b class="${L[x.n]<0?"neg":""}">${L[x.n]<0?`少 ${-L[x.n]} 件(有包好的没记?)`:`${L[x.n]} 件`}</b>${L[x.n]>0?`<button type="button" class="kbtn ghost" data-act="loose" data-item="${esc(x.n)}" onclick="openLoose(this.dataset.item)">用掉</button>`:""}</div>`).join(""):'<div class="kl-row" data-loose-none><span style="color:var(--muted)">现在没有散件。</span></div>'}
+  </div>`;}
+let K_SHOWN="";   // 页面上现在画的是哪一天的(过了半夜要重画:正在做的那一批可能换了)
+function renderBakes(){
+  const D=todayStr();K_SHOWN=D;K_BX=boxStatus(BAKES);
+  const B=kitchenBakes(),cur=B.rows.find(r=>r.id===B.cur),next=B.rows.filter(r=>!r.past&&r.id!==B.cur),past=B.rows.filter(r=>r.past);
+  const a=document.getElementById("kCur"),b=document.getElementById("kNext"),c=document.getElementById("kPast"),l=document.getElementById("kLoose");if(!a||!b||!c)return;
+  a.innerHTML=cur?kCurHtml(cur,D)
+    :`<div class="card kb-none" id="kNone"${B.rows.length?"":" data-batch-empty"}>${B.rows.length?"排好的批都已经出了,后面没有要做的批。":"Owner 还没排批。"}</div>`;
+  if(l)l.innerHTML=kAgeUnknown()+kLooseHtml();
+  b.innerHTML=next.length?`<div class="kb-list-h">后面的批</div>`+next.map(kNextHtml).join(""):"";
+  c.innerHTML=past.length?`<div class="kb-list-h">出过的批</div>`+past.map(r=>{const bx=bakeBoxed(r.id);
+    return `<div class="kb-past" data-batch-id="${esc(r.id)}" data-id="${esc(r.id)}" data-no="${r.no}" data-out="${r.out}"><span data-f="out" data-v="${r.out}">${fmtMD(r.out)}出</span> · 管 ${kSpan(r.from,r.to)} · ${r.planSet?"打算做 "+kF(r.plan,"plan"):"没定盒数"} · 已装 ${kF(bx,"boxed")}${r.to>=D?` <button type="button" class="kbtn ghost" style="height:32px;padding:0 10px;font-size:13px;margin-left:4px" data-act="boxup" data-batch="${esc(r.id)}" onclick="openBoxup(this.dataset.batch)">装盒</button>`:""}${kAgeHtml(r.id)}</div>`;}).join(""):"";
+}
+function renderAll(){
+  if(!ROLE)return;   // 没登录:什么都不画
+  renderBakes();renderRecs();renderMats();
+}
+setInterval(()=>{if(ROLE&&todayStr()!==K_SHOWN)renderAll();},30000);   // 页面开着过了半夜:跟着换天(只重画,不写库)
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll();});
+
+/* ---------------- 记数:记一笔(备货 / 烘烤 / 包装贴标)、装盒、散件用掉 ---------------- */
+const STAFF_KEY="xc_kitchen_staff";   // 这台手机上次填的名字
+const kStaff=()=>{try{return localStorage.getItem(STAFF_KEY)||"";}catch(e){return "";}};
+const kHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
+function openModal(html){document.getElementById("mBox").innerHTML=html;document.getElementById("mMask").style.display="flex";}
+function closeModal(){document.getElementById("mMask").style.display="none";document.getElementById("mBox").innerHTML="";}
+const kOpen=()=>{const D=todayStr();return kitchenBakes().rows.filter(r=>r.to>=D);};   // 可以记的批:还管着今天或以后的
+/* 点一下就选(xc26-025:厨房页不用下拉框)。一排按钮 [data-pick],旁边一个藏起来的格子(id 照旧 kfBatch;值 = 选中的那个,没选 = 空)。
+   「不知道哪一批的」那一组批号本来就是空的,和没选分不开,所以格子上、那排按钮的容器上都另记 data-picked = "1"(选了;没选 = "")。只管怎么选;存哪一格、存成什么样没变。 */
+function kPickHtml(id,list,on,picked,fn,one){ // list [[值, 按钮上的字(已经转好的), 下面的小字]]
+  return `<input type="hidden" id="${id}" value="${picked?esc(on):""}" data-picked="${picked?1:""}"><div class="pick${one?" one":""}" data-pick="batch" data-for="${id}" data-picked="${picked?1:""}">${list.map(([v,t,s])=>`<button type="button" data-v="${esc(v)}" class="${picked&&v===on?"on":""}" onclick="kPick(this);${fn}">${t}<small>${esc(s)}</small></button>`).join("")}</div>`;}
+function kPick(b){const box=b.parentNode,h=document.getElementById(box.dataset.for);h.value=b.dataset.v;h.dataset.picked=box.dataset.picked="1";box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));}
+const kPicked=id=>{const h=document.getElementById(id);return !!h&&h.dataset.picked==="1";};
+function kTail(sel){
+  const B=kitchenBakes(),rows=kOpen(),on=rows.some(r=>r.id===sel)?sel:rows.length===1?rows[0].id:"";   // 带着哪一批就选好哪一批;没带、只有一批就选好它;没带、有几批都不选(要点一下才能存)
+  return `<div class="kf-l">记在哪一批</div>${kPickHtml("kfBatch",rows.map(r=>[r.id,esc(fmtMD(r.out))+" 出",r.id===B.cur?"正在做":r.past?"已经出了":"还没开始"]),on,!!on,"kfBatchChanged()",rows.length===1)}
+    <div class="kf-l">谁记的</div><input class="kf-in" id="kfStaff" type="text" maxlength="12" autocomplete="off" placeholder="名字" value="${esc(kStaff())}">
+    <div class="kf-err" id="kfErr" data-kf-err></div>`;}
+function kErr(m){const e=document.getElementById("kfErr");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none";if(m&&e.scrollIntoView)e.scrollIntoView({block:"nearest"});}
+function kInt(id){ // 格子里的数:空着 = 0;不是 0～99999 的整数 → NaN
+  const v=String((document.getElementById(id)||{}).value||"").trim();if(v==="")return 0;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=99999?n:NaN;}
+function kWho(){ // 批、名字;不对就提示,给 null
+  const batch=document.getElementById("kfBatch").value,staff=document.getElementById("kfStaff").value.trim();
+  if(!batch||!kOpen().some(r=>r.id===batch)){kErr("请选记在哪一批。");return null;}
+  if(!staff){kErr("请填谁记的。");return null;}
+  try{localStorage.setItem(STAFF_KEY,staff);}catch(e){}
+  return {batch,staff};}
+let K_SAVING=false;
+function kWrite(recs,msg){ // 每一笔新建一条(几笔一起存:要么都存上,要么都没存上)
+  if(K_SAVING)return;const now=Date.now(),date=todayStr(),time=kHM();
+  recs.forEach((r,i)=>Object.assign(r,{date,time,ts:now+i}));
+  if(!DB){recs.forEach((r,i)=>{PRODRECS["k"+now+i]=r;});closeModal();renderAll();toast(msg);return;}
+  const ref=DB.ref(DB_ROOT+"/prod/records"),up={};recs.forEach(r=>{up[ref.push().key]=r;});
+  K_SAVING=true;const btn=document.getElementById("kfSave");if(btn)btn.disabled=true;
+  ref.update(up).then(()=>{K_SAVING=false;closeModal();toast(msg);})
+    .catch(e=>{K_SAVING=false;if(btn)btn.disabled=false;kErr("没存上,请再点一次「保存」。("+((e&&e.message)||e)+")");});}
+const kNoBatch=()=>toast("现在没有可以记的批(Owner 还没排,或者都过了)。");
+
+let K_REC=null;   // 正在记的那一笔:{item 款名, step 哪一步}
+function openRec(item,batch){
+  if(!kOpen().length)return kNoBatch();
+  K_REC={item,step:""};
+  openModal(`<div class="mhead"><b>记一笔 · ${esc(item)}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <div class="kf-l">哪一步</div><div class="seg" id="kfStep">${K_STEPS.map(s=>`<button type="button" data-k="${s.k}" onclick="kfStep(this.dataset.k)">${s.n}</button>`).join("")}</div>
+    <div class="kf-row"><label><span id="kfGoodL">好的几件</span><input class="kf-in" id="kfGood" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label>
+      <label id="kfBadBox"><span>坏的几件</span><input class="kf-in" id="kfBad" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label></div>
+    ${kTail(batch)}
+    <button type="button" class="btn" id="kfSave" onclick="saveRec()">保存</button>
+    <p class="kf-now" id="kfNow"></p>`);
+  kfNow();}
+function kfStep(k){
+  if(!K_REC)return;K_REC.step=k;const s=K_STEPS.find(x=>x.k===k);
+  document.querySelectorAll("#kfStep button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+  document.getElementById("kfGoodL").textContent=s.good;
+  document.getElementById("kfBadBox").style.visibility=s.bad?"visible":"hidden";if(!s.bad)document.getElementById("kfBad").value="";
+  kErr("");}
+function kfNow(){ // 窗口最下面一行小字:选的那一批,这一款现在记到多少
+  const el=document.getElementById("kfNow");if(!el||!K_REC)return;
+  const r=kitchenBakes().rows.find(x=>x.id===document.getElementById("kfBatch").value);if(!r){el.textContent="";return;}
+  const x=bakeProgress(r).items.find(i=>i.n===K_REC.item);if(!x){el.textContent="";return;}
+  el.textContent=`${fmtMD(r.out)}那批这一款现在:${r.planSet?`要做 ${x.need} · `:""}备了 ${x.prep} · 烤好 ${x.bake} · 包好 ${x.wrap}${x.bad?` · 坏的 ${x.bad}`:""}`;}
+function saveRec(){
+  if(!K_REC)return;const s=K_STEPS.find(x=>x.k===K_REC.step);
+  if(!s)return kErr("请先点是哪一步:备货、烘烤,还是包装贴标。");
+  const good=kInt("kfGood"),bad=s.bad?kInt("kfBad"):0;
+  if(isNaN(good)||isNaN(bad))return kErr("件数请填整数(0 到 99999)。");
+  if(!good&&!bad)return kErr("请填几件。");
+  const w=kWho();if(!w)return;
+  const rec={stage:s.k,item:K_REC.item,good,batch:w.batch,staff:w.staff};if(s.bad)rec.bad=bad;
+  kWrite([rec],`记好了:${K_REC.item} · ${s.n} ${s.bad?`好的 ${good} 件${bad?`、坏的 ${bad} 件`:""}`:`够做 ${good} 件`}`);}
+
+function openBoxup(batch){
+  if(!kOpen().length)return kNoBatch();
+  openModal(`<div class="mhead"><b>装盒</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <div class="kf-row">${PRODUCTS.map(p=>`<label><span>${p.n}几盒</span><input class="kf-in" id="kfBox_${p.k}" data-box="${p.k}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kBoxHint()"></label>`).join("")}</div>
+    <p class="kf-now" id="kfMax" data-boxup-max style="margin-top:8px"></p>
+    <div class="kf-warn" id="kfBoxWarn" data-box-warn></div>
+    ${kTail(batch)}
+    <button type="button" class="btn" id="kfSave" onclick="saveBoxup()">保存</button>
+    <p class="kf-now" id="kfNow"></p>`);
+  const m=boxupFit({}).max;
+  document.getElementById("kfMax").innerHTML="照手上包好的散件:"+PRODUCTS.map(p=>`只装${p.n}最多 <b data-f="max${p.size}" data-v="${m[p.k]}">${m[p.k]}</b> 盒`).join(",")+"。";
+  K_REC=null;kfBoxNow();}
+function kfBoxNow(){
+  const el=document.getElementById("kfNow");if(!el)return;
+  const r=kitchenBakes().rows.find(x=>x.id===document.getElementById("kfBatch").value);if(!r){el.textContent="";return;}
+  const b=bakeBoxed(r.id);el.textContent=`${fmtMD(r.out)}那批现在已装:`+PRODUCTS.map(p=>`${p.n} ${b[p.k]}${r.planSet?` / ${r.plan[p.k]}`:""}`).join(" · ");}
+function kfBatchChanged(){kErr("");if(K_REC)kfNow();else kfBoxNow();}
+function saveBoxup(){
+  const want={};let bad=false;PRODUCTS.forEach(p=>{const n=kInt("kfBox_"+p.k);if(isNaN(n))bad=true;else if(n)want[p.k]=n;});
+  if(bad)return kErr("盒数请填整数(0 到 99999)。");
+  if(!sumQ(want))return kErr("请填装了几盒。");
+  const fit=boxupFit(want);
+  if(!fit.ok)return kErr("包好的散件不够,存不了。\n照手上的散件:"+PRODUCTS.map(p=>`只装${p.n}最多 ${fit.max[p.k]} 盒`).join(",")+"。\n这次缺:"+fit.lack.map(x=>`${x.n} ${x.pcs} 件`).join("、")+"。\n包好的先记上(点那一款 → 包装贴标),再来装盒。");
+  const w=kWho();if(!w)return;
+  kWrite(PRODUCTS.filter(p=>want[p.k]).map(p=>({stage:"boxup",product:p.k,good:want[p.k],batch:w.batch,staff:w.staff})),`记好了:装盒 ${PRODUCTS.filter(p=>want[p.k]).map(p=>`${p.n} ${want[p.k]} 盒`).join("、")}`);}
+
+let K_KIND="";
+function openLoose(item){ // 点「手上的散件」里那一款右边的「用掉」进来(xc26-025:不在窗口里选款)
+  if(!SEASON.recipe.some(x=>x.n===item))return;
+  const have=Math.max(0,looseStock()[item]||0);K_REC=null;K_KIND="";
+  openModal(`<div class="mhead"><b>散件用掉 · ${esc(item)}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <input type="hidden" id="kfItem" value="${esc(item)}"><p class="kf-now" data-loose-now style="margin-top:0">手上现在 <span data-f="have" data-v="${have}">${have}</span> 件。</p>
+    <div class="kf-l">几件</div><input class="kf-in" id="kfQty" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kErr('')">
+    <div class="kf-l">用在哪</div><div class="seg" id="kfKind">${LOOSE_KINDS.map(k=>`<button type="button" data-k="${k}" onclick="kfKind(this.dataset.k)">${k}</button>`).join("")}</div>
+    <div class="kf-l">谁记的</div><input class="kf-in" id="kfStaff" type="text" maxlength="12" autocomplete="off" placeholder="名字" value="${esc(kStaff())}">
+    <div class="kf-err" id="kfErr" data-kf-err></div>
+    <button type="button" class="btn" id="kfSave" onclick="saveLoose()">保存</button>`);}
+function kfKind(k){K_KIND=k;document.querySelectorAll("#kfKind button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));kErr("");}
+function saveLoose(){
+  const item=document.getElementById("kfItem").value,qty=kInt("kfQty"),staff=document.getElementById("kfStaff").value.trim();
+  if(!item)return kErr("请选哪一款。");
+  if(isNaN(qty))return kErr("件数请填整数(0 到 99999)。");
+  if(!qty)return kErr("请填几件。");
+  if(!LOOSE_KINDS.includes(K_KIND))return kErr("请点用在哪:"+LOOSE_KINDS.join("、")+"。");
+  const have=Math.max(0,looseStock()[item]||0);
+  if(qty>have)return kErr(`手上的 ${item} 只有 ${have} 件,记不了 ${qty} 件。\n包好的先记上(点那一款 → 包装贴标),再来记用掉的。`);
+  if(!staff)return kErr("请填谁记的。");
+  try{localStorage.setItem(STAFF_KEY,staff);}catch(e){}
+  kWrite([{stage:"loose",item,qty,kind:K_KIND,batch:kitchenBakes().cur||"",staff}],`记好了:${item} ${K_KIND} ${qty} 件`);}
+
+/* ---------------- 「包材」页(xc26-021):四样各剩多少、进货、盘点。数 = 共用段 matStock / matShort ---------------- */
+function renderMats(){
+  const el=document.getElementById("kMats");if(!el)return;
+  const st=matStock(),sh=matShort(BAKES),B=kitchenBakes(),cur=B.rows.find(r=>r.id===B.cur);
+  el.innerHTML=MATS.map(m=>{const x=st[m.k],n=sh[m.k];
+    const need=!cur?"":!cur.planSet?"":n.need?(n.short?`<div class="km-need short" data-f="short" data-v="${n.short}">不够:${m.kind==="box"?"正在做的这批还要装":"这批还没装的、加上装好还没交出去的,一共"} <span data-f="need" data-v="${n.need}">${n.need}</span> 盒,还差 ${n.short} 个</div>`
+        :`<div class="km-need" data-f="short" data-v="0">${m.kind==="box"?"正在做的这批还要装":"这批还没装的、加上装好还没交出去的,一共"} <span data-f="need" data-v="${n.need}">${n.need}</span> 盒,够</div>`):"";
+    return `<div class="card km" data-mat="${m.k}" data-v="${x.left}">
+      <div class="km-h"><b>${m.n}</b><span class="km-left">剩<b class="${x.left<0?"neg":""}">${x.left}</b>个</span></div>
+      <div class="km-sub">进货 <span data-f="in" data-v="${x.in}">${x.in}</span> · ${m.kind==="box"?"装盒用掉":"出货交接用掉"} <span data-f="used" data-v="${x.used}">${x.used}</span>${x.adj?` · 盘点改 <span data-f="adj" data-v="${x.adj}">${x.adj>0?"+":"−"}${Math.abs(x.adj)}</span>`:`<span data-f="adj" data-v="0"></span>`}</div>
+      ${x.left<0?`<div class="km-need short">账上是负数:有进货没记,或者要盘点一下。</div>`:""}${need}
+      <div class="km-act"><button type="button" class="kbtn" data-act="matin" data-mat-k="${m.k}" onclick="openMatIn(this.dataset.matK)">进货</button><button type="button" class="kbtn ghost" data-act="matcount" data-mat-k="${m.k}" onclick="openMatCount(this.dataset.matK)">盘点</button></div>
+    </div>`;}).join("");
+  const dot=document.getElementById("matDot");if(dot)dot.style.display=MATS.some(m=>sh[m.k].short>0||st[m.k].left<0)?"block":"none";
+}
+const kStaffIn=()=>`<div class="kf-l">谁记的</div><input class="kf-in" id="kfStaff" type="text" maxlength="12" autocomplete="off" placeholder="名字" value="${esc(kStaff())}">
+    <div class="kf-err" id="kfErr" data-kf-err></div>`;
+function kStaffGet(){const s=document.getElementById("kfStaff").value.trim();if(!s){kErr("请填谁记的。");return "";}try{localStorage.setItem(STAFF_KEY,s);}catch(e){}return s;}
+let K_MAT="";
+function openMatIn(k){
+  const m=MATS.find(x=>x.k===k);if(!m)return;K_MAT=k;
+  openModal(`<div class="mhead"><b>进货 · ${m.n}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <div class="kf-l">进了几个</div><input class="kf-in" id="kfQty" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kErr('')">
+    ${kStaffIn()}
+    <button type="button" class="btn" id="kfSave" onclick="saveMatIn()">保存</button>
+    <p class="kf-now">账上现在剩 ${matStock()[k].left} 个。</p>`);}
+function saveMatIn(){
+  const m=MATS.find(x=>x.k===K_MAT),n=kInt("kfQty");if(!m)return;
+  if(isNaN(n))return kErr("个数请填整数(0 到 99999)。");
+  if(!n)return kErr("请填进了几个。");
+  const staff=kStaffGet();if(!staff)return;
+  kWrite([{stage:"matin",mat:m.k,good:n,staff}],`记好了:${m.n} 进货 ${n} 个`);}
+function openMatCount(k){
+  const m=MATS.find(x=>x.k===k);if(!m)return;K_MAT=k;
+  openModal(`<div class="mhead"><b>盘点 · ${m.n}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <p class="kf-now" style="margin-top:0">账上现在剩 <b data-f="book" data-v="${matStock()[k].left}">${matStock()[k].left}</b> 个。数一数手上实际有几个,填在下面;和账上不一样的,页面记下差多少,把数改成实际的。</p>
+    <div class="kf-l">实际有几个</div><input class="kf-in" id="kfQty" type="number" inputmode="numeric" min="0" step="1" placeholder="" oninput="kErr('')">
+    ${kStaffIn()}
+    <button type="button" class="btn" id="kfSave" onclick="saveMatCount()">保存</button>`);}
+function saveMatCount(){
+  const m=MATS.find(x=>x.k===K_MAT);if(!m)return;
+  if(String(document.getElementById("kfQty").value).trim()==="")return kErr("请填实际有几个(没有了就填 0)。");
+  const n=kInt("kfQty");if(isNaN(n))return kErr("个数请填整数(0 到 99999)。");
+  const book=matStock()[m.k].left,delta=n-book;
+  if(!delta)return kErr(`和账上一样(${book} 个),不用改。`);
+  const staff=kStaffGet();if(!staff)return;
+  kWrite([{stage:"adjust",node:"mat",key:m.k,delta,actual:n,staff}],`记好了:${m.n} 盘点,账上 ${book} → ${n} 个`);}
+function kBoxHint(){ // 装盒窗口:空盒账上不够时只提醒,照样能存(怕漏记进货把厨房卡住)
+  kErr("");const el=document.getElementById("kfBoxWarn");if(!el)return;
+  const st=matStock(),w=PRODUCTS.map(p=>{const n=kInt("kfBox_"+p.k),left=st["box_"+p.k].left;return n>0&&n>left?`${p.n}空盒账上只剩 ${Math.max(0,left)} 个`:"";}).filter(Boolean);
+  el.textContent=w.length?`提醒:${w.join(",")}(进货记了吗?)。照样可以存。`:"";el.style.display=w.length?"block":"none";}
+
+/* ---------------- 「记录」页(xc26-021):厨房记过的每一笔,按日期、批、款、步骤筛;作废(厨房只能作废当天的,往日的要 Owner) ---------------- */
+const K_KINDS=[...K_STEPS.map(s=>({k:s.k,n:s.n})),{k:"boxup",n:"装盒"},{k:"boxloss",n:"成品报损"},{k:"loose",n:"散件用掉"},{k:"matin",n:"包材进货"},{k:"matadj",n:"包材盘点"}];
+const kKindOf=r=>r.stage==="adjust"?(r.node==="mat"?"matadj":""):K_KINDS.some(x=>x.k===r.stage)?r.stage:"";   // 厨房页自己记的那几种;别的(客服记的出货交接…)不在这一页
+const kPN=k=>(PRODUCTS.find(p=>p.k===k)||{}).n||k||"";
+const kMN=k=>(MATS.find(m=>m.k===k)||{}).n||k||"";
+function kRecText(r){
+  const kind=kKindOf(r),s=K_STEPS.find(x=>x.k===r.stage);
+  return kind==="boxup"?`装盒 · ${kPN(r.product)} ${+r.good||0} 盒`
+    :kind==="boxloss"?`成品报损 · ${kPN(r.product)} ${+r.good||0} 盒`
+    :kind==="loose"?`${r.item||""} · 散件${r.kind||"用掉"} ${+r.qty||0} 件`
+    :kind==="matin"?`${kMN(r.mat)} · 进货 ${+r.good||0} 个`
+    :kind==="matadj"?`${kMN(r.key)} · 盘点${r.actual!=null?`,实际 ${r.actual} 个`:""}(账上${(+r.delta||0)>=0?"加":"减"} ${Math.abs(+r.delta||0)})`
+    :s?`${r.item||""} · ${s.n} ${s.bad?`好的 ${+r.good||0} 件${+r.bad?`、坏的 ${+r.bad} 件`:""}`:`够做 ${+r.good||0} 件`}`:"";}
+let K_F={date:"today",batch:"",item:"",kind:""};   // 记录页的筛选:date = today / all / 某一天
+const kAllRecs=()=>Object.entries(PRODRECS||{}).filter(([,r])=>r&&kKindOf(r)).map(([rid,r])=>({...r,rid})).sort((a,b)=>(b.ts||0)-(a.ts||0));   // 最新的在最上面。rid = 这一笔在库里的号(盘点那种记录自己有一项叫 key,不能混)
+/* 记录页的筛选(xc26-025:四排小按钮,不用下拉框;一排放不下的左右滑)。每一排只在它的按钮变了(多了一天、Owner 加了批)的时候才重画那一排,
+   平时只换哪个亮;手指正按着、正在滑的那一排先不重画,等停下来再画——不然会被弹回最左边。选的是哪个记在 K_F 里,重画不会丢。 */
+const K_FSIG={};let K_FLATER=0;
+const kChipBusy=box=>!!box._held||Date.now()-(box._moved||0)<400;
+function kChipSee(box){ // 亮着的那个滑到看不见的地方了 → 挪到看得见
+  const b=box.querySelector("button.on");if(!b||!box.clientWidth)return;const a=box.getBoundingClientRect(),c=b.getBoundingClientRect();
+  if(c.left<a.left)box.scrollLeft-=a.left-c.left+6;else if(c.right>a.right)box.scrollLeft+=c.right-a.right+6;}
+function renderRecFilters(force){
+  const el=document.getElementById("kRecFilters");if(!el)return;
+  const all=kAllRecs(),D=todayStr(),dates=[...new Set(all.map(r=>r.date).filter(isYMD))].sort().reverse(),rows=kitchenBakes().rows;
+  const back={};   // 选着的那一天 / 那一批没有了 → 回到「全部」
+  if(K_F.date!=="today"&&K_F.date!=="all"&&!dates.includes(K_F.date)){K_F.date="all";back.date=1;}
+  if(K_F.batch&&K_F.batch!=="-"&&!rows.some(r=>r.id===K_F.batch)){K_F.batch="";back.batch=1;}
+  const want=[["date","日期",[["today","今天"],["all","全部"],...dates.filter(d=>d!==D).map(d=>[d,fmtMD(d)])]],
+    ["batch","哪一批",[["","全部"],...rows.map(r=>[r.id,fmtMD(r.out)+" 出"]),["-","不分批的"]]],
+    ["kind","哪一步",[["","全部"],...K_KINDS.map(x=>[x.k,x.n])]],
+    ["item","哪一款",[["","全部"],...SEASON.recipe.map(x=>[x.n,x.n])]]];
+  if(el.querySelectorAll("[data-filter]").length!==want.length){
+    el.innerHTML=want.map(([f,n])=>`<div class="kr-frow"><span>${n}</span><div class="kr-chips" data-filter="${f}"></div></div>`).join("");want.forEach(([f])=>{K_FSIG[f]="";});}
+  let later=false;
+  want.forEach(([f,,list])=>{const box=el.querySelector(`[data-filter="${f}"]`),sig=JSON.stringify(list);
+    if(K_FSIG[f]!==sig){
+      if(kChipBusy(box))later=true;
+      else{const x=box.scrollLeft;box.innerHTML=list.map(([v,t])=>`<button type="button" data-v="${esc(v)}" onclick="kFilter('${f}',this.dataset.v)">${esc(t)}</button>`).join("");K_FSIG[f]=sig;box.scrollLeft=x;}}   // 重画完滑到哪还在哪
+    box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===K_F[f]));
+    if(force||back[f])kChipSee(box);});
+  if(later&&!K_FLATER)K_FLATER=setTimeout(()=>{K_FLATER=0;renderRecFilters(false);},500);}
+(()=>{const el=document.getElementById("kRecFilters");if(!el)return;   // 哪一排手指正按着、刚滑过
+  ["touchstart","touchend","touchcancel"].forEach(t=>el.addEventListener(t,e=>{const c=e.target.closest&&e.target.closest(".kr-chips");if(c)c._held=e.touches.length>0;},{passive:true}));
+  el.addEventListener("scroll",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("kr-chips"))c._moved=Date.now();},true);})();
+function kFilter(f,v){K_F[f]=v;const box=document.querySelector(`#kRecFilters [data-filter="${f}"]`);
+  if(box){box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));kChipSee(box);}
+  renderRecList();}
+function kRecShown(){
+  const D=todayStr(),ids=new Set(kitchenBakes().rows.map(r=>r.id));
+  return kAllRecs().filter(r=>(K_F.date==="all"||r.date===(K_F.date==="today"?D:K_F.date))
+    &&(!K_F.batch||(K_F.batch==="-"?!ids.has(r.batch):r.batch===K_F.batch))&&(!K_F.item||r.item===K_F.item)&&(!K_F.kind||kKindOf(r)===K_F.kind));}
+function renderRecList(){
+  const el=document.getElementById("kRecList");if(!el)return;
+  const D=todayStr(),list=kRecShown(),outOf={};kitchenBakes().rows.forEach(r=>{outOf[r.id]=r.out;});
+  const owner=ROLE&&ROLE.type==="owner",nv=list.filter(r=>r.voided).length;
+  document.getElementById("kRecCount").innerHTML=`共 <b data-f="count" data-v="${list.length}">${list.length}</b> 笔${nv?`(其中作废 <span data-f="voided" data-v="${nv}">${nv}</span> 笔)`:""}${list.length>300?",只列最近 300 笔":""}`;
+  el.innerHTML=list.length?list.slice(0,300).map(r=>{const can=owner||r.date===D;
+    return `<div class="kr${r.voided?" void":""}" data-rec="${esc(r.rid)}" data-kind="${kKindOf(r)}" data-date="${esc(r.date||"")}"${r.voided?" data-voided":""}>
+      <div class="m"><div class="w">${esc(kRecText(r))}</div>
+        <div class="s">${r.date===D?"今天":fmtMD(r.date||"")} ${esc(r.time||"")} · ${esc(r.staff||"?")}${outOf[r.batch]?` · ${fmtMD(outOf[r.batch])}那批`:""}${r.voided?`<br><span class="vd">已作废 · ${esc(r.voidBy||"?")} ${esc(r.voidAt||"")}</span>`:""}</div></div>
+      ${r.voided?"":can?`<button type="button" class="kr-void" data-act="void" data-key="${esc(r.rid)}" onclick="openVoid(this.dataset.key)">作废</button>`:`<span class="kr-lock" data-void-lock>往日的<br>要 Owner 作废</span>`}
+    </div>`;}).join(""):`<div class="card kb-none" data-rec-none>${K_F.date==="today"&&!K_F.batch&&!K_F.item&&!K_F.kind?"今天还没有记过。":"没有这样的记录。"}</div>`;}
+function renderRecs(){renderRecFilters(false);renderRecList();}
+let K_VOID="";
+function openVoid(key){
+  const r=(PRODRECS||{})[key];if(!r||r.voided||!kKindOf(r))return;
+  if(!(ROLE&&(ROLE.type==="owner"||r.date===todayStr())))return toast("往日的记录只有 Owner 能作废");
+  K_VOID=key;const kind=kKindOf(r);let warn="";
+  if(kind==="wrap"){const left=(looseStock()[r.item]||0)-(+r.good||0);if(left<0)warn=`作废以后,「手上散件」里 ${r.item} 会变成少 ${-left} 件(这些已经装进盒了)。确实记错了再作废。`;}
+  if(kind==="matin"){const left=matStock()[r.mat]?matStock()[r.mat].left-(+r.good||0):0;if(left<0)warn=`作废以后,${kMN(r.mat)} 账上会变成负数(少 ${-left} 个)。`;}
+  if(kind==="boxup"){const left=(kitchenGiftStock()[r.product]||0)-(+r.good||0);if(left<0)warn=`作废以后,厨房在库的${kPN(r.product)}会变成负数(这些盒已经交出去了)。确实记错了再作废。`;}
+  openModal(`<div class="mhead"><b>作废这一笔?</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
+    <p class="kf-now" style="margin-top:0;font-size:14px;color:var(--ink)">${esc(kRecText(r))}<br><span style="color:var(--muted);font-size:12.5px">${r.date===todayStr()?"今天":fmtMD(r.date||"")} ${esc(r.time||"")} · ${esc(r.staff||"?")} 记的</span></p>
+    <p class="kf-now">作废以后这一笔不算数,页面上的数跟着重算;记录留着,划一条线。作废了不能恢复,要的话重新记一笔。</p>
+    ${warn?`<div class="kf-warn" data-void-warn style="display:block">${esc(warn)}</div>`:""}
+    <div class="kf-l">谁作废的</div><input class="kf-in" id="kfStaff" type="text" maxlength="12" autocomplete="off" placeholder="名字" value="${esc(kStaff())}">
+    <div class="kf-err" id="kfErr" data-kf-err></div>
+    <button type="button" class="btn warn" id="kfSave" onclick="saveVoid()">确认作废</button>`);}
+function saveVoid(){
+  const key=K_VOID,r=(PRODRECS||{})[key];if(!r||r.voided){closeModal();return;}
+  if(!(ROLE&&(ROLE.type==="owner"||r.date===todayStr())))return kErr("往日的记录只有 Owner 能作废。");
+  const staff=kStaffGet();if(!staff)return;
+  const patch={voided:true,voidBy:staff,voidAt:todayStr()+" "+kHM()};
+  if(!DB){Object.assign(r,patch);closeModal();renderAll();toast("已作废");return;}
+  if(K_SAVING)return;K_SAVING=true;const btn=document.getElementById("kfSave");if(btn)btn.disabled=true;
+  DB.ref(DB_ROOT+"/prod/records/"+key).update(patch).then(()=>{K_SAVING=false;closeModal();toast("已作废");})
+    .catch(e=>{K_SAVING=false;if(btn)btn.disabled=false;kErr("没存上,请再点一次。("+((e&&e.message)||e)+")");});}
+
+/* 底栏:批次 / 记录 / 包材 */
+document.querySelector("nav").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="pg-"+b.dataset.p));
+  window.scrollTo(0,0);renderRecFilters(true);renderAll();
+});
+
+initData();
+if(!isConfigured)document.getElementById("loginHint").textContent="演示模式:没有连库。";
+try{
+  const saved=localStorage.getItem(ROLE_KEY);
+  if(saved){ROLE=JSON.parse(saved);
+    if(ROLE&&(ROLE.type==="kitchen"||ROLE.type==="owner")){
+      document.getElementById("loginMask").style.display="none";applyRole();renderAll();
+    } else {ROLE=null;try{localStorage.removeItem(ROLE_KEY);}catch(e){}}
+  }
+}catch(e){}
+</script>
+<script>document.addEventListener("DOMContentLoaded",()=>{
+  const t2=document.querySelector(".brand .t2");
+  if(t2)t2.insertAdjacentHTML("beforeend",` <span id="appBuildTag">· ${APP_BUILD}</span>`);
+});</script>
+<script>
+/* 页面自己出错:顶上出一条红字,往出错日志(和前台同一格)记一笔。这是这个页面唯一会写库的地方 */
+(function(){
+  let fired=false;
+  window.addEventListener("error",function(e){
+    if(fired)return;fired=true;
+    try{
+      var bar=document.createElement("div");
+      bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#A63B2E;color:#fff;font-size:13px;font-weight:700;padding:8px 12px;text-align:center";
+      var _m=String((e&&e.message)||"")+((e&&e.lineno)?" @"+e.lineno:"");
+      bar.textContent="⚠ 系统页面异常("+APP_BUILD+")。请截图发工作群。点此关闭 · "+_m.slice(0,160);
+      bar.onclick=function(){bar.remove();fired=false;};
+      document.body.appendChild(bar);
+      if(typeof DB!=="undefined"&&DB)DB.ref(DB_ROOT+"/errlog").push({build:APP_BUILD,msg:_m.slice(0,300),role:(typeof ROLE!=="undefined"&&ROLE)?("kitchen页|"+ROLE.type):"kitchen页",ua:navigator.userAgent.slice(0,80),ts:Date.now()});
+    }catch(_){}
+  });
+})();
+</script>
+</body>
+</html>
