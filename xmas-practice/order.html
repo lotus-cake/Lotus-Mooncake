@@ -607,9 +607,9 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
 <div id="toast"></div>
 <div class="mask" id="mMask"><div class="mbox" id="mBox"></div></div>
 
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 /* ================================================================
@@ -1314,7 +1314,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-026";
+const APP_BUILD="xc26-027";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -2702,6 +2702,13 @@ const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 
   return " · "+(run?MON[ds[0][0]-1]+" "+ds[0][1]+"–"+ds[ds.length-1][1]:ds.map(v=>MON[v[0]-1]+" "+v[1]).join(", "))+" until "+m[2];
 };
 const ZHEN_S=[
+/* 顶上红条:拿不到详情的错(xc26-027) */
+[/网络不稳,连云端时出了错/g,"Connection problem — couldn't reach the server"],
+[/请刷新页面;刷新后还这样,再截图发工作群。点此关闭/g,"Please refresh the page. If it happens again, send a screenshot to the work group. Tap to close"],
+/* 「录入今日到货」只有 Owner 能用(xc26-027) */
+[/「录入今日到货」只有 Owner 能用。/g,"\"Receive Stock\" can only be used by the Owner."],
+[/现货要等客服记交接、门店做「今日到货确认」以后自动入账。/g,"Walk-in stock is added automatically after Customer Service logs the handover and the store completes \"Today's Receiving\"."],
+[/真有没经过厨房的盒,请 Owner 来录。/g,"For boxes that did not come through the kitchen, ask the Owner to enter them."],
 /* 出货交接窗口存不了 / 要 Owner 确认的那几句(xc26-026) */
 [/厨房在库不够,存不了。/g,"Not enough kitchen stock. Not saved."],
 [/(小盒|大盒):厨房在库只有 (\d+) 盒,这次要交 (\d+) 盒。/g,(m,b,n,x)=>`${ZHEN_SQB[b][0]}: only ${n} in kitchen stock; this handover needs ${x}.`],
@@ -5096,8 +5103,9 @@ function renderArrive(){
   if(!prods.length){body.innerHTML=xinHtml;return;}
   const delta={};let deltaTot=0;if(done){PRODUCTS.forEach(p=>{const v=(shipQ[p.k]||0)+(xinQ[p.k]||0)-((done.qty||{})[p.k]||0);if(v>0){delta[p.k]=v;deltaTot+=v;}});}
   if(done&&!window._arrEdit){
-    const sellable=PRODUCTS.filter(p=>((done.qty||{})[p.k]||0)>0||((plan.ord[p.k]||0)>0)).map(p=>{
-      const got=(done.qty||{})[p.k]||0,need=plan.ord[p.k]||0,sell=Math.max(0,got-need);
+    const stayQ=stayQty(st,d);
+    const sellable=PRODUCTS.filter(p=>((done.qty||{})[p.k]||0)>0||((plan.ord[p.k]||0)+(stayQ[p.k]||0)>0)).map(p=>{
+      const got=(done.qty||{})[p.k]||0,need=(plan.ord[p.k]||0)+(stayQ[p.k]||0),sell=Math.max(0,got-need);
       return `<div class="kv"><span>${p.n}</span><b>实收 ${got} − 订单 ${need} = 可售 ${sell}</b></div>`;}).join("");
     body.innerHTML=xinHtml+`<div class="kv"><span>状态</span><b class="${done.status==="已收到,数量正确"?"okrow":"warnrow"}">${esc(done.status)} · ${esc(done.staff||"")}</b></div>
       ${done.note?`<div class="note">${esc(done.note)}</div>`:""}
@@ -5131,7 +5139,7 @@ function renderArrive(){
     Object.entries(((WALKIN[st]||{}).receipts)||{}).forEach(([rid,r])=>{if(r&&r.auto==="transfer"&&r.pending){if(DB)DB.ref(DB_ROOT+"/walkin/"+st+"/receipts/"+rid+"/pending").set(false);else r.pending=false;}});
     if(DB)DB.ref(DB_ROOT+"/prod/recv/"+key).set(rec);else RECV[key]=rec;
     // 自动现货 = 实收 − 当日订单需求(替换当日 auto 收货)
-    const rel=releasedQty(st,d),xinNow=rec.xin||{};const autoQty={};PRODUCTS.forEach(p=>{const v=Math.max(0,(qty[p.k]||0)-(plan.ord[p.k]||0)-(rel[p.k]||0)-(xinNow[p.k]||0));if(v>0)autoQty[p.k]=v;});
+    const autoQty=arriveAutoQty(st,d,qty,rec.xin||{});
     const w=WALKIN[st]||{},rk=Object.keys(w.receipts||{}).find(k=>(w.receipts[k]||{}).auto==="arrive"&&w.receipts[k].date===d);
     const rrec={date:d,qty:autoQty,auto:"arrive",note:"到货确认自动入库",staff};
     if(DB)DB.ref(DB_ROOT+"/walkin/"+st+"/receipts/"+(rk||"a"+Date.now())).set(rrec);
@@ -5272,7 +5280,11 @@ function renderWalkin(){
     }).join("")+`<div class="wlog" style="border-bottom:none"><span><b>今日现货销售额</b></span><b style="color:var(--olive)">${money(dayRev)}</b></div>`
     :`<div class="note">今日暂无现货销售</div>`);
 }
+function recvOwnerOnly(){ // 手工录到货只有 Owner 能用(xc26-027 · Stacy 12/11):手工录的盒只加在这家店的现货上,厨房在库不扣、哪一批不知道。不是 Owner → 提示并返回 true
+  if(ROLE&&ROLE.type==="owner")return false;
+  alert("「录入今日到货」只有 Owner 能用。\n现货要等客服记交接、门店做「今日到货确认」以后自动入账。\n真有没经过厨房的盒,请 Owner 来录。");return true;}
 document.getElementById("btnRecv").addEventListener("click",()=>{
+  if(recvOwnerOnly())return;
   const rq={};
   openModal(mhead(`录入到货:${STORE_NAME[wStoreVal]} ${fmtMD(document.getElementById("wDate").value||todayStr())}`)+`
     <table class="qtbl" id="rvTable"></table>
@@ -5290,6 +5302,7 @@ document.getElementById("btnRecv").addEventListener("click",()=>{
   renderRv();
   document.getElementById("rvGo").onclick=()=>{
     if(!Object.keys(rq).length)return toast("请输入到货数量");
+    if(recvOwnerOnly())return;   // 窗口开着的时候换了身份:也存不了
     addReceipt(wStoreVal,{date:document.getElementById("wDate").value||todayStr(),qty:{...rq},ts:Date.now()});
     closeModal();toast("到货已入库");
   };
@@ -5522,10 +5535,19 @@ function releaseToWalkin(o,kind,staff,only){ // 订单的货直接放入该店�
   if(!Object.keys(qty).length)return false;
   addReceipt(o.store,{date:todayStr(),qty,ts:Date.now(),auto:kind,orderNo:o.no,note:(kind==="cancelrelease"?"取消转现货:":"改期放出:")+o.no,staff:staff||""});
   return true;}
+function stayQty(st,d){ // 改期「货保留在店」的单:到店那天 = d、货在这家店的,每种盒几盒(从现货拿的那部分不算)。planForStore 不算这些单(新日期不再装车),可货是 d 那天随车到的、是订单的盒不是现货
+  const out={};liveOrders().forEach(o=>{
+    if(o.batch||o.store!==st||o.atStore!==d)return;
+    const fq=(o.fromWalkin&&o.fromWalkin.qty)||{};
+    Object.entries(o.qty||{}).forEach(([k,v])=>{const n=Math.max(0,v-(fq[k]||0));if(n)out[k]=(out[k]||0)+n;});});
+  return out;}
+function arriveAutoQty(st,d,qty,xin){ // 到货自动入库(唯一算法,点收和重算都用它)= 实收 − 当天订单要的 − 留在店的单 − 改期放出 / 取消转现货的 − 调入的(xc26-027 修错:原来漏了「留在店的单」)
+  const plan=planForStore(d,st),rel=releasedQty(st,d),stay=stayQty(st,d),out={};
+  PRODUCTS.forEach(p=>{const v=Math.max(0,(qty[p.k]||0)-(plan.ord[p.k]||0)-(stay[p.k]||0)-(rel[p.k]||0)-((xin||{})[p.k]||0));if(v>0)out[p.k]=v;});
+  return out;}
 function recomputeArriveAuto(st,d,staff){ // 重算某日到货自动现货 = 实收 − 当日订单需求(改期释放后调用)
   const done=todayRecvRec(st,d);if(!done)return false;
-  const plan=planForStore(d,st),qty=done.qty||{},autoQty={};
-  const rel=releasedQty(st,d),xinRec=(done.xin)||{};PRODUCTS.forEach(p=>{const v=Math.max(0,(qty[p.k]||0)-(plan.ord[p.k]||0)-(rel[p.k]||0)-(xinRec[p.k]||0));if(v>0)autoQty[p.k]=v;});
+  const autoQty=arriveAutoQty(st,d,done.qty||{},done.xin||{});
   const w=WALKIN[st]||{},rk=Object.keys(w.receipts||{}).find(k=>(w.receipts[k]||{}).auto==="arrive"&&w.receipts[k].date===d);
   const rrec={date:d,qty:autoQty,auto:"arrive",note:"到货确认自动入库(改期释放重算)",staff:staff||""};
   if(DB)DB.ref(DB_ROOT+"/walkin/"+st+"/receipts/"+(rk||"a"+Date.now())).set(rrec);
@@ -6633,7 +6655,8 @@ try{
       var bar=document.createElement("div");
       bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#A63B2E;color:#fff;font-size:13px;font-weight:700;padding:8px 12px;text-align:center";
       var _m=String((e&&e.message)||"")+((e&&e.lineno)?" @"+e.lineno:"");
-      bar.textContent="⚠ 系统页面异常("+APP_BUILD+")。请截图发工作群;若功能受影响可改用备用链接(网址前加 prev/)。点此关闭 · "+_m.slice(0,160);
+      var _blind=/^script error\.?$/i.test(String((e&&e.message)||"").trim())&&!(e&&e.lineno)&&!(e&&e.filename);   // 外面加载的脚本里出的错,浏览器不给原话和行号(xc26-027)
+      bar.textContent=_blind?"⚠ 网络不稳,连云端时出了错("+APP_BUILD+")。请刷新页面;刷新后还这样,再截图发工作群。点此关闭":"⚠ 系统页面异常("+APP_BUILD+")。请截图发工作群;若功能受影响可改用备用链接(网址前加 prev/)。点此关闭 · "+_m.slice(0,160);
       bar.onclick=function(){bar.remove();fired=false;};
       try{if(typeof DB!=="undefined"&&DB)DB.ref(DB_ROOT+"/errlog").push({build:APP_BUILD,msg:_m.slice(0,300),role:(typeof ROLE!=="undefined"&&ROLE)?(ROLE.type+"|"+(ROLE.name||ROLE.store||"")):"",ua:navigator.userAgent.slice(0,80),ts:Date.now()});}catch(_){}
       document.body.appendChild(bar);

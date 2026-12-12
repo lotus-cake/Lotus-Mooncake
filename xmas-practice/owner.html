@@ -253,6 +253,24 @@ table.bkt b.ok{color:var(--ok);font-weight:500}
 .bc-dec.keep{background:#E7F0E4;color:var(--ok)}
 .bc-dec.pull{background:#FCEBEB;color:#791F1F;font-weight:700}
 .bd{border:1px solid var(--card-line);border-radius:12px;padding:9px 11px;margin-bottom:8px}
+/* 「安排门店现货」卡里已经安排的列表(xc26-027):一天一组,标题行 = 日期 + 当天合计,点它收起 / 展开 */
+#wpCard .btn{margin:0 0 14px;padding:13px;font-size:14px;letter-spacing:0}
+table.wp{width:100%;border-collapse:collapse;font-size:14px}
+.wp th{font-size:12px;color:var(--muted);font-weight:500;text-align:right;padding:0 8px 5px;width:50px;white-space:nowrap}
+.wp th:first-child{width:auto;text-align:left;padding-left:2px}
+.wp td{padding:7px 8px;white-space:nowrap}
+.wp .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.wp .n.zero{color:#B9B2A2;font-weight:400}
+.wp tr.day{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wp tr.day td{background:var(--beige);font-weight:700;color:var(--olive-dark);padding:9px 8px}
+.wp tr.day td:first-child{border-radius:8px 0 0 8px}.wp tr.day td:last-child{border-radius:0 8px 8px 0}
+.wp .chev{display:inline-block;width:18px;color:var(--muted);font-size:12px}
+.wp tbody tr.wpst td{border-bottom:1px dashed var(--line)}
+.wp tbody tr.wpst:last-child td{border-bottom:none}
+.wp tbody+tbody tr.day td{border-top:6px solid #fff}
+.wp tbody[data-open="0"] tr.wpst{display:none}
+.wp .st{padding-left:26px}
+.wp .rcv{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:700;color:var(--ok);background:#E7F0E4;border-radius:7px;padding:1px 7px}
 .bd.quiet{display:flex;justify-content:space-between;gap:8px;padding:6px 11px;color:var(--muted);font-size:13px;border-style:dashed}
 .bd.quiet b{font-weight:500}
 .bd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
@@ -347,11 +365,9 @@ table.bkt b.ok{color:var(--ok);font-weight:500}
     <p class="note">「订单要取」含已经送到店、已经取走的。同一天两批管着:先给早出的那批,它打算做的给完了再给后一批;缺的算在后一批、靠后的日子上。</p>
   </div>
   <div class="card" id="wpCard">
-    <div class="note" style="margin:0 0 8px"><b>安排门店现货</b>(哪天给哪家店送多少盒现货,不是订单的货)</div>
+    <div class="note" style="margin:0 0 10px"><b>安排门店现货</b>(哪天给哪家店送多少盒现货,不是订单的货)</div>
+    <button class="btn" id="btnOpWp">安排门店现货</button>
     <div id="wpList"></div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn small" id="btnOpWp">安排门店现货</button>
-    </div>
     <p class="note">安排了、门店还没点收的盒数,算进额度的「已用」(前台额度明细里的「已安排还没到」);当天在「配送」页的交接卡上写成「+ 现货 N 盒」。<br>要改或取消某一天的安排:点上面的按钮,选那一天那家店,把数改掉、或者清成 0,再保存。</p>
   </div>
 </div>
@@ -448,9 +464,9 @@ table.bkt b.ok{color:var(--ok);font-weight:500}
 <div id="toast"></div>
 <div class="mask" id="mMask"><div class="mbox" id="mBox"></div></div>
 
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 /* ================================================================
@@ -1058,7 +1074,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-026";   // 三个页面用同一个号
+const APP_BUILD="xc26-027";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1158,7 +1174,7 @@ function openModal(html,center){
   document.getElementById("mBox").innerHTML=html;
   m.style.display="flex";
 }
-function closeModal(){ document.getElementById("mMask").style.display="none"; }
+function closeModal(){ document.getElementById("mMask").style.display="none"; if(typeof dayRollCheck==="function")dayRollCheck(); }   // 关了窗口:要是开着的时候过了半夜,现在补画
 document.getElementById("mMask").addEventListener("click",e=>{ if(e.target.id==="mMask") closeModal(); });
 function mhead(t){ return `<div class="mhead"><b>${t}</b><button class="mclose" onclick="closeModal()">✕</button></div>`; }
 
@@ -1531,13 +1547,21 @@ function renderOwnerCenter(){
   renderAlerts();renderOpToday();renderWalkLeft();renderOwnerRefunds();renderWpList();renderFin();
 }
 /* --- 计划页:今天起已经安排的门店现货(只列,不算;库里 prod/walkplan 原样) --- */
-function renderWpList(){
+var WP_OPEN={};   // 她自己点过的那几天:{日期: true 展开 / false 收起}。只是这一页上看的样子,不写库、不记在设备上;没点过的日子按下面的默认
+function wpToggle(d,now){WP_OPEN[d]=!now;renderWpList();}
+function renderWpList(){ // 已经安排的(xc26-027):一天一组;刚打开只展开今天,今天没有安排就展开最早那一天;她点开 / 收起过的保持
   const el=document.getElementById("wpList");if(!el)return;
-  const D=todayStr(),rows=[];
-  Object.keys(WPLAN||{}).filter(d=>d>=D).sort().forEach(d=>["CAM","BBY","ALD"].forEach(st=>{
-    const q=planForStore(d,st).walk;if(!sumQ(q))return;
-    rows.push(`<div class="kv"><span>${d===D?"今天 ":""}${fmtMD(d)} · ${STORE_NAME[st]}${todayRecvRec(st,d)?' <span class="z">(门店已点收)</span>':""}</span><b>${itemsText(q)}</b></div>`);}));
-  el.innerHTML=rows.join("")||'<div class="note" style="margin:0">今天起还没有安排门店现货</div>';
+  const D=todayStr(),days=[],sz=p=>p.size==="S"?"s":"l";
+  const num=(f,v)=>`<td class="n${v?"":" zero"}" data-f="${f}" data-v="${v}">${v||"–"}</td>`;
+  Object.keys(WPLAN||{}).filter(d=>d>=D).sort().forEach(d=>{
+    const sts=["CAM","BBY","ALD"].map(st=>({st,q:planForStore(d,st).walk})).filter(x=>sumQ(x.q));
+    if(sts.length)days.push({d,sts});});
+  if(!days.length){el.innerHTML='<div class="note" style="margin:0">今天起还没有安排门店现货</div>';return;}
+  const dflt=days.some(x=>x.d===D)?D:days[0].d;
+  el.innerHTML=`<table class="wp"><thead><tr><th>已经安排的</th>${PRODUCTS.map(p=>`<th>${p.n}</th>`).join("")}</tr></thead>`+days.map(({d,sts})=>{
+    const open=(d in WP_OPEN)?!!WP_OPEN[d]:d===dflt;
+    return `<tbody data-wp-day="${d}" data-open="${open?1:0}"><tr class="day" data-wp-head role="button" aria-expanded="${open}" onclick="wpToggle('${d}',${open})"><td><span class="chev">${open?"▾":"▸"}</span>${d===D?"今天 ":""}${fmtMD(d)}</td>${PRODUCTS.map(p=>num("sum-"+sz(p),sts.reduce((a,x)=>a+(x.q[p.k]||0),0))).join("")}</tr>`+
+      sts.map(({st,q})=>`<tr class="wpst" data-wp-store="${st}"><td class="st">${STORE_NAME[st]}${todayRecvRec(st,d)?'<span class="rcv" data-f="recv">已点收</span>':""}</td>${PRODUCTS.map(p=>num(sz(p),q[p.k]||0)).join("")}</tr>`).join("")+`</tbody>`;}).join("")+`</table>`;
 }
 /* --- 异常提醒 --- */
 function renderAlerts(){
@@ -1982,9 +2006,17 @@ document.querySelector("nav").addEventListener("click",e=>{
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="pg-"+b.dataset.p));
   renderAll();
 });
+var O_SHOWN="";   // 页面上现在画的是哪一天的(xc26-027:过了半夜要重画,不然写「今天」的地方都停在昨天)
 function renderAll(){
+  O_SHOWN=todayStr();
   renderGauges();renderSum();renderSettings();renderTodos();renderBakes();renderBakeAlert();renderBakeCheck();renderBakeDays();
 }
+function dayRollCheck(){ // 页面开着过了半夜:整页重画(只重画,不写库)。有弹窗开着不打断,关了窗口再画
+  if(!ROLE||!O_SHOWN||todayStr()===O_SHOWN)return;
+  const m=document.getElementById("mMask");if(m&&m.style.display==="flex")return;
+  renderAll();}
+setInterval(dayRollCheck,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayRollCheck();});   // 手机切回这一页时马上看一次(后台时定时器可能不走)
 if(SHOW_TODOS){const tc=document.getElementById("todoCard");if(tc)tc.style.display="";}
 initData();renderAll();updateKeyStatus();
 if(!isConfigured)document.getElementById("loginHint").textContent="演示模式:没有连库,数据只在这一页,刷新就清空。";
@@ -2009,7 +2041,8 @@ try{
     try{
       var bar=document.createElement("div");
       bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#A63B2E;color:#fff;font-size:13px;font-weight:700;padding:8px 12px;text-align:center";
-      bar.textContent="⚠ 系统页面异常("+APP_BUILD+")。请截图发工作群,并改用备用链接(网址前加 prev/)继续操作。";
+      var _blind=/^script error\.?$/i.test(String((e&&e.message)||"").trim())&&!(e&&e.lineno)&&!(e&&e.filename);   // 外面加载的脚本里出的错,浏览器不给原话和行号(xc26-027)
+      bar.textContent=_blind?"⚠ 网络不稳,连云端时出了错("+APP_BUILD+")。请刷新页面;刷新后还这样,再截图发工作群。":"⚠ 系统页面异常("+APP_BUILD+")。请截图发工作群,并改用备用链接(网址前加 prev/)继续操作。";
       document.body.appendChild(bar);
       if(typeof DB!=="undefined"&&DB)DB.ref((typeof DB_ROOT!=="undefined"?DB_ROOT:"x")+"/errors").push({build:typeof APP_BUILD!=="undefined"?APP_BUILD:"?",msg:String(e.message||"").slice(0,300),src:String(e.filename||"").slice(-60),line:e.lineno||0,ua:navigator.userAgent.slice(0,80),ts:Date.now()});
     }catch(_){}
