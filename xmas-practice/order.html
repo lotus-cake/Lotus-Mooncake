@@ -196,7 +196,7 @@ table.sum .z{color:#C9C6B4}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mask.center{align-items:center;padding:20px}
 .mbox{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:86vh;overflow-y:auto;padding:18px 16px calc(64px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-.mask.center .mbox{border-radius:18px;max-width:420px}
+.mask.center .mbox{border-radius:18px;max-width:420px;padding-bottom:18px}   /* 居中的不用给底栏和安全区留 64px(xc26-026) */
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mhead b{font-size:16px;color:var(--olive-dark)}
 .mclose{border:none;background:#F0EDE2;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:var(--muted)}
@@ -1314,7 +1314,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-025";
+const APP_BUILD="xc26-026";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1685,18 +1685,37 @@ const TRAIN_ORDERS=()=>{
     c(SEASON.orderPrefix+"T109","今取·Vivian","6042220009","ALD",todayStr(),{m20:1},"部分付","EMT",{channel:"微信",wxAcct:"Wx 3",backendNo:"EMT#T109",paid:40})
   ];
 };
+const TRAIN_REC="train-";      // 演练数据放进厨房记录的那几笔,库里的号都以它开头(清空时照这个找)
+const TRAIN_BOXES=30;          // 导入以后厨房在库每种盒至少这么多盒
+function trainKitchenRecs(){ // xc26-026:厨房在库不够记不了交接,所以演练数据把厨房在库补到每种盒 TRAIN_BOXES 盒
+  /* 记成今天厨房装的盒(boxup),算在管着今天的那一批上(没有批管着就不带批);同时记上够装这些盒的「包好的散件」(wrap)和空盒、礼品袋进货(matin),
+     厨房页的散件、包材账面不会因为演练变成负数。号是固定的:再导入一次是重写这几笔,不会越导越多。→ {库里的号: 记录 或 null(这一笔不用了,删掉)} */
+  const D=todayStr(),now=Date.now(),time=nowHM(),out={},base={date:D,time,staff:"培训",note:"演练数据"};
+  const row=bakeRows(BAKES,D).rows.find(r=>r.from<=D&&D<=r.to),batch=row?row.id:"";
+  const ks=kitchenGiftStock(),mine={};Object.entries(PRODRECS||{}).forEach(([key,r])=>{if(key.startsWith(TRAIN_REC+"boxup-")&&r&&!r.voided)mine[r.product]=(mine[r.product]||0)+(+r.good||0);});
+  const add={};PRODUCTS.forEach(p=>{add[p.k]=Math.max(0,TRAIN_BOXES-((ks[p.k]||0)-(mine[p.k]||0)));});   // 不算上次演练补的那些,现在差几盒就补几盒
+  PRODUCTS.forEach((p,i)=>{
+    out[TRAIN_REC+"boxup-"+p.k]=add[p.k]?{...base,stage:"boxup",product:p.k,good:add[p.k],batch,ts:now+100+i}:null;
+    out[TRAIN_REC+"matin-"+p.k]=add[p.k]?{...base,stage:"matin",mat:"box_"+p.k,good:add[p.k],ts:now+50+i}:null;
+    out[TRAIN_REC+"bagin-"+p.k]=add[p.k]?{...base,stage:"matin",mat:"bag_"+p.k,good:add[p.k],ts:now+60+i}:null;});
+  SEASON.recipe.forEach((x,i)=>{const pcs=PRODUCTS.reduce((s,p)=>s+(+x[p.size]||0)*add[p.k],0);
+    out[TRAIN_REC+"wrap-"+i]=pcs?{...base,stage:"wrap",item:x.n,good:pcs,bad:0,batch,ts:now+i}:null;});
+  return out;}
 function seedTraining(){
   if(DB_ROOT!==SEASON.testRoot)return toast("只能在练习账本使用");
   if(!confirm("导入 10 张培训订单 + 今日/明日各店现货安排到练习账本?"))return;
   const list=TRAIN_ORDERS();
   const wp={[todayStr()]:{CAM:{m20:3,s10:2},BBY:{m20:2,s10:2},ALD:{m20:2,s10:2}},
             [tomorrowStr()]:{CAM:{m20:2},BBY:{m20:2},ALD:{m20:2}}};
+  const kit=trainKitchenRecs();
   if(DB){
     list.forEach(o=>DB.ref(DB_ROOT+"/orders/"+o.no).set(o));
     Object.entries(wp).forEach(([d,v])=>DB.ref(DB_ROOT+"/prod/walkplan/"+d).set(v));
+    Object.entries(kit).forEach(([key,r])=>DB.ref(DB_ROOT+"/prod/records/"+key).set(r));
   }else{
     list.forEach(o=>ORDERS[o.no]=o);
     Object.entries(wp).forEach(([d,v])=>WPLAN[d]=v);
+    Object.entries(kit).forEach(([key,r])=>{if(r)PRODRECS[key]=r;else delete PRODRECS[key];});
     renderAll();
   }
   toast("已导入:C1–C10 + 今日取货9单 + 今明送货安排 ✓");
@@ -1707,6 +1726,7 @@ function wipeTraining(){
   Object.keys(ORDERS).filter(k=>k.startsWith(SEASON.orderPrefix+"T")).forEach(k=>{
     if(DB)DB.ref(DB_ROOT+"/orders/"+k).remove();delete ORDERS[k];});
   [todayStr(),tomorrowStr()].forEach(d=>{if(DB)DB.ref(DB_ROOT+"/prod/walkplan/"+d).remove();delete WPLAN[d];});
+  Object.keys(PRODRECS||{}).filter(key=>key.startsWith(TRAIN_REC)).forEach(key=>{if(DB)DB.ref(DB_ROOT+"/prod/records/"+key).remove();delete PRODRECS[key];});   // 演练补的厨房记录(xc26-026)
   renderAll();toast("培训数据已清空");
 }
 function resetTodayDrill(){
@@ -2410,6 +2430,9 @@ const ZHEN_P={
 "现货用":"For walk-in stock",
 "门店点收":"Store Receiving",
 "该店今日没有应送产品":"Nothing to deliver to this store today",
+"不够发":"Short",
+'交接后自动扣减;单行"不够发"以此为准':'Reduced automatically after handover. Rows marked "Short" are checked against this number.',
+"仅补交接历史":"Additional handovers only",
 "出货交接":"Delivery Handover",
 "今日已记交接":"Handovers logged today",
 "输错的点「作废」再补记":"if entered incorrectly, tap \"Void\" and log it again",
@@ -2679,6 +2702,17 @@ const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 
   return " · "+(run?MON[ds[0][0]-1]+" "+ds[0][1]+"–"+ds[ds.length-1][1]:ds.map(v=>MON[v[0]-1]+" "+v[1]).join(", "))+" until "+m[2];
 };
 const ZHEN_S=[
+/* 出货交接窗口存不了 / 要 Owner 确认的那几句(xc26-026) */
+[/厨房在库不够,存不了。/g,"Not enough kitchen stock. Not saved."],
+[/(小盒|大盒):厨房在库只有 (\d+) 盒,这次要交 (\d+) 盒。/g,(m,b,n,x)=>`${ZHEN_SQB[b][0]}: only ${n} in kitchen stock; this handover needs ${x}.`],
+[/(小盒|大盒):厨房在库账上是负数\((-\d+) 盒\),这次要交 (\d+) 盒。/g,(m,b,n,x)=>`${ZHEN_SQB[b][0]}: kitchen stock is negative (${n}); this handover needs ${x}.`],
+[/请先去厨房页记装盒,再来记交接。/g,"Log the packed boxes on the Kitchen page first, then log the handover."],
+[/现货比今天排的多,存不了。/g,"More walk-in stock than planned for today. Not saved."],
+[/(小盒|大盒):今天排给 (\S+) 的现货 (\d+) 盒(?:,已经交了 (\d+) 盒)?,这次要交 (\d+) 盒。/g,(m,b,st,p,done,x)=>`${ZHEN_SQB[b][0]}: ${p} planned for ${st} today${done?`, ${done} already handed over`:""}; this handover has ${x}.`],
+[/请 Owner 先安排现货,再来记交接。/g,"Ask the Owner to update the Walk-in Stock Plan first, then log the handover."],
+[/现货比今天排的多。确认以后,交接和现货安排一起存:/g,"More walk-in stock than planned for today. If you confirm, the handover and the Walk-in Stock Plan are saved together:"],
+[/(\S+) 今天的现货安排:(小盒|大盒) (\d+) → (\d+)/g,(m,st,b,a,c)=>`${st} Walk-in Stock Plan today: ${ZHEN_SQB[b][0]} ${a} → ${c}`],
+[/确认仍要交接\?/g,"Confirm handover?"],
 /* 门店现货页「店里现在的盒」(xc26-022) */
 [/(\d+\/\d+ 周[日一二三四五六])那批(?!只能再接|最多只接得下)/g,(m,d)=>_enBakeDay(d)+" batch"],   // 后面跟着「只能再接…」的是被挡住的那句提示,留给下面那一条整句翻(不然这里先把它拆了,英文里漏汉字)
 [/最早的是第 (\d+) 天/g,(m,n)=>"oldest: day "+n],
@@ -5559,12 +5593,15 @@ function openPlanDetail(st){ // 装车口径透视:逐单列出贡献与被排�
     <div class="note"><b>门店点收</b> ${rc.tot?`${rc.tot} 盒(${rc.who||""})`:"尚未点收"}</div>`,true);
 }
 function openHandover(st){
+  /* xc26-026(Stacy 12/11「两样一起改」):
+     1 小盒、大盒两行永远都列(这家店今天没有订单、没排现货也列,那一格空着);
+     2 存的时候先查厨房在库:某种盒 这次订单格 + 现货格 > 厨房在库 → 谁都存不了(先去厨房页记装盒);
+     3 再查现货格:某种盒 今天已交接的现货 + 这次现货格 > 今天排给这家店的现货 → Owner 确认后交接和现货安排一起存(只改超出的那种盒),别的身份存不了;
+     订单格比应送多照旧不挡。应送(planForStore)、厨房在库(kitchenGiftStock)的算法没动。 */
   needPin(()=>{
     const d=todayStr();
     const {ord,walk}=planForStore(d,st);
     const sh=shippedFor(d,st);
-    const rows=PRODUCTS.filter(p=>(ord[p.k]||0)+(walk[p.k]||0)+(sh["订单"][p.k]||0)+(sh["现货"][p.k]||0)>0);
-    if(!rows.length)return toast("该店今日没有应送产品");
     const ks=kitchenGiftStock();
     openModal(mhead(`出货交接:${STORE_NAME[st]}`)+`
       ${(()=>{const list=Object.entries(PRODRECS||{}).filter(([k,r])=>r&&r.stage==="ship"&&r.date===d&&r.store===st).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
@@ -5572,15 +5609,15 @@ function openHandover(st){
         return `<div class="note" style="margin:0 0 4px"><b>今日已记交接</b>(输错的点「作废」再补记)</div>
         ${list.map(([k,r])=>`<div class="kv" style="${r.voided?"opacity:.45;text-decoration:line-through":""}"><span>${r.time||""} ${(PRODUCTS.find(p=>p.k===r.product)||{n:r.product}).n} <b>${r.good}</b> · ${r.use||"订单"}${r.note?" · "+esc(r.note):""}${r.voided?" · 已作废":""}</span>${r.voided?"":`<button class="btn small ghost" onclick="voidShip('${k}','${st}')">作废</button>`}</div>`).join("")}<div style="height:8px"></div>`;})()}
       <p class="note" style="margin:0 0 8px">数字已按「应送 − 已交接」预填,和实物核对后确认。交接后厨房礼盒库存自动扣减。</p>
-      <table class="qtbl">
+      <table class="qtbl" data-ho-table="${st}">
         <tr><td class="qname" style="font-size:12px;color:var(--muted)">产品</td>
             <td style="font-size:12px;color:var(--muted);text-align:center">订单</td>
             <td style="font-size:12px;color:var(--muted);text-align:center">现货</td></tr>
-        ${rows.map(p=>{
+        ${PRODUCTS.map(p=>{
           const ro=Math.max(0,(ord[p.k]||0)-(sh["订单"][p.k]||0));
           const rw=Math.max(0,(walk[p.k]||0)-(sh["现货"][p.k]||0));
           const inS=ks[p.k]||0,short=inS<ro+rw;
-          return `<tr><td class="qname">${p.n}<br><small style="color:${short?"var(--danger)":"var(--muted)"}">厨房在库 ${inS}${short?" · 不够发":""}</small></td>
+          return `<tr data-ho-row="${p.k}"><td class="qname">${p.n}<br><small data-f="kstock" data-v="${inS}"${short?" data-short":""} style="color:${short?"var(--danger)":"var(--muted)"}">厨房在库 ${inS}${short?" · 不够发":""}</small></td>
             <td><input type="number" data-ho="${p.k}" min="0" value="${ro||""}" placeholder="0" style="width:70px;text-align:center"></td>
             <td><input type="number" data-hw="${p.k}" min="0" value="${rw||""}" placeholder="0" style="width:70px;text-align:center"></td></tr>`;
         }).join("")}
@@ -5598,11 +5635,27 @@ function openHandover(st){
         if(v>0)recs.push({stage:"ship",product:i.dataset.hw,store:st,use:"现货",good:v});});
       if(!recs.length)return toast("请填交接数量");
       const now=Date.now(),date=todayStr(),time=nowHM();
+      const O={},W={};recs.forEach(r=>{(r.use==="现货"?W:O)[r.product]=r.good;});
+      // 先查:厨房在库够不够(谁都不能过)
+      const ksNow=kitchenGiftStock(),lack=PRODUCTS.filter(p=>(O[p.k]||0)+(W[p.k]||0)>(ksNow[p.k]||0));
+      if(lack.length){alert("厨房在库不够,存不了。\n"+lack.map(p=>{const n=ksNow[p.k]||0;
+          return `${p.n}:${n<0?`厨房在库账上是负数(${n} 盒)`:`厨房在库只有 ${n} 盒`},这次要交 ${(O[p.k]||0)+(W[p.k]||0)} 盒。`;}).join("\n")+"\n请先去厨房页记装盒,再来记交接。");return;}
+      // 再查:现货格比今天排的多(今天已交接的现货 + 这次填的 > 今天排给这家店的)
+      const shW=shippedFor(date,st)["现货"],wp=((WPLAN||{})[date]||{})[st]||{};
+      const more=PRODUCTS.filter(p=>W[p.k]&&(shW[p.k]||0)+W[p.k]>(+wp[p.k]||0)).map(p=>({k:p.k,n:p.n,from:+wp[p.k]||0,done:shW[p.k]||0,w:W[p.k],to:(shW[p.k]||0)+W[p.k]}));
+      if(more.length){
+        if(!(ROLE&&ROLE.type==="owner")){alert("现货比今天排的多,存不了。\n"+more.map(x=>`${x.n}:今天排给 ${STORE_NAME[st]} 的现货 ${x.from} 盒${x.done?`,已经交了 ${x.done} 盒`:""},这次要交 ${x.w} 盒。`).join("\n")+"\n请 Owner 先安排现货,再来记交接。");return;}
+        if(!confirm("现货比今天排的多。确认以后,交接和现货安排一起存:\n"+more.map(x=>`${STORE_NAME[st]} 今天的现货安排:${x.n} ${x.from} → ${x.to}`).join("\n")+"\n确认仍要交接?"))return;
+        more.forEach(x=>{   // 只改超出的那种盒的那一格,别的盒不动
+          if(DB)DB.ref(DB_ROOT+"/prod/walkplan/"+date+"/"+st+"/"+x.k).set(x.to);
+          else{const day=WPLAN[date]||(WPLAN[date]={}),cell=day[st]||(day[st]={});cell[x.k]=x.to;}});
+      }
       recs.forEach((r,ix)=>{
         Object.assign(r,{ts:now+ix,date,time,staff,note:driver?("司机:"+driver):""});
         if(DB)DB.ref(DB_ROOT+"/prod/records").push(r);
         else{PRODRECS["h"+now+ix]=r;}
       });
+      if(more.length)logOp("SYS-"+st,staff,"交接时改现货安排",`${fmtMD(date)} `+more.map(x=>`${x.n} ${x.from} → ${x.to}`).join("、"));
       const boxes=recs.reduce((s,r)=>s+r.good,0);
       closeModal();renderSum();renderPickup();
       toast(`已交接 ${STORE_NAME[st]} ${boxes}盒${driver?" · 司机"+driver:""}`);
@@ -5647,6 +5700,8 @@ function renderSuspectCard(){
       return `<div class="kv" style="align-items:flex-start;${x.dates.includes(D)?"background:#FCEBEB;border-radius:8px;padding:6px 8px":""}"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${o.no}')">${esc(o.no)}</b> ${esc(o.name||"")} · ${o.batch?"分批(无固定日)":"取 "+fmtMD(o.pickupDate)} · ${STORE_NAME[o.store]||o.store}${x.dates.includes(D)?' <span class="badge due">提到今天</span>':""}<br><span class="z">备注:${hi}</span></span>
         <span style="white-space:nowrap"><button class="btn small" onclick="closeModal();openSplit('${o.no}')">拆单</button> <button class="btn small ghost" onclick="dismissSuspect('${o.no}')">排除</button></span></div>`;}).join("");
 }
+var SUM_AUTO="";   // 汇总页的日期现在是不是「跟着今天」:是 = 那个今天,不是(人选了别的日子)= 空(用 var:页面一开头就可能先画一次汇总页)
+setInterval(()=>{if(SUM_AUTO&&SUM_AUTO!==todayStr())renderSum();},30000);   // 过了半夜:只重画汇总页,不写库
 function renderSum(){
   renderSuspectCard();
   renderHandover();
@@ -5662,7 +5717,9 @@ function renderSum(){
   } else bc.style.display="none";
 
   const dEl=document.getElementById("sumDate");if(!dEl)return;
-  if(!dEl.value)dEl.value=todayStr();
+  {const T=todayStr();   // 页面开着过了夜:原来停在「当时的今天」的跟到新的今天;人自己选了别的日子的不动(xc26-026)
+    if(!dEl.value||(SUM_AUTO&&SUM_AUTO!==T&&dEl.value===SUM_AUTO))dEl.value=T;
+    SUM_AUTO=dEl.value===T?T:"";}
   const d=dEl.value,today=todayStr();
   document.getElementById("sumProdTitle").textContent=`${fmtMD(d)}${d===today?"(今天)":""} 产品配送汇总`;
   const stEl=document.getElementById("sumStoreTitle");if(stEl)stEl.textContent=`${fmtMD(d)}${d===today?"(今天)":""} 门店装车单`;
@@ -5682,7 +5739,7 @@ function renderSum(){
     const need=lines.reduce((s,x)=>s+x.n,0);
     const sh=shippedFor(d,st);
     const shipTot=sumQ(sh["订单"])+sumQ(sh["现货"]);
-    if(!need&&!shipTot)return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><b class="badge ${st}">${STORE_NAME[st]}</b><div class="note" style="margin-top:6px">这天不需要送货</div></div>`;
+    if(!need&&!shipTot)return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><b class="badge ${st}">${STORE_NAME[st]}</b>${d===today?`<div class="kv" style="align-items:center;margin-top:6px"><span class="note" style="margin:0">这天不需要送货</span><button class="btn small ghost" data-ho-open="${st}" onclick="openHandover('${st}')">记交接</button></div>`:`<div class="note" style="margin-top:6px">这天不需要送货</div>`}</div>`;
     const rc=recvFor(d,st),ar=rc.rec;
     const recvTot=rc.tot;
     const shipTag=shipTot?`已交接 ${shipTot}盒${shipBatchTag(d,st)}${shipTot===need?" ✓":` <b style="color:var(--danger)">(应送${need})</b>`}`:`<span style="color:var(--bronze)">待交接(应送 ${need}盒)</span>`;

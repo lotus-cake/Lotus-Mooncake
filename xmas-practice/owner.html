@@ -1058,7 +1058,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-025";   // 三个页面用同一个号
+const APP_BUILD="xc26-026";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1788,7 +1788,7 @@ function renderBakeAlert(){
     +(chk.length?`<div class="bk-alert-h${low.length||unb.length?" second":""}">⚠ 过了管的最后一天还有剩的盒</div>`+chk.map(c=>`<div class="bk-alert-row" data-check-alert="${c.id}" data-out="${c.out}" data-state="${c.state}"><b>${fmtMD(c.out)}那批</b>:还剩 <span data-f="total" data-v="${c.total}">${c.total}</span> 盒,${c.state==="pull"?"你定了下架,还没报损完":"等你检查"}</div>`).join(""):"")
     +(sq.length?`<div class="bk-alert-sq" data-batch-squeeze><div class="bk-alert-h">订单多了,留给现货的比你排的少(只是提醒,订单照样能接)</div>`+sq.map(r=>`<div class="bk-alert-row" data-squeeze-id="${r.id}" data-out="${r.out}"><b>${fmtMD(r.out)}那批</b>${r.items.map(x=>{const p=PRODUCTS.find(q=>q.k===x.k);
     return `${p.n}:照现在的订单,留给现货的只剩 <span data-f="left${p.size}" data-v="${x.left}">${x.left}</span> 盒,比你排的少 <span data-f="less${p.size}" data-v="${x.less}">${x.less}</span> 盒`;}).join(";")}</div>`).join("")+`</div>`:"")
-    +`<div class="bk-alert-go">点这一条去「计划」页看批次${low.length?"、加量":""}${unb.length?"、改打算做的数":""}${chk.length?"、定剩下的盒":""}${sq.length?"、看要不要加量或者改现货安排":""}</div>`;
+    +`<div class="bk-alert-go">点这一条去「计划」页看批次${low.length?"、加量":""}${unb.length?"、改打算做的数":""}${chk.length?"、定剩下的盒":""}${sq.length?(low.length?"、看要不要改现货安排":"、看要不要加量或者改现货安排"):""}</div>`;
 }
 document.getElementById("bakeAlert").addEventListener("click",()=>{const b=document.querySelector('nav button[data-p="oplan"]');if(b)b.click();window.scrollTo(0,0);});
 function bakeTrend(from,to){ // 取货日落在 from – to 的单,最近 3 天(今天、昨天、前天)新下的,平均每天几盒(一位小数)。只是给排批参考
