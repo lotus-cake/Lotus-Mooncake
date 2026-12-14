@@ -312,7 +312,7 @@ table.wp{width:100%;border-collapse:collapse;font-size:14px}
   </div>
   <div class="card" id="batchRemainCard" style="display:none"></div>
   <div class="twrap"><table class="sum" id="sumTable"></table></div>
-  <p class="note"><b>每格 = 订单要送的盒数,分小盒 / 大盒写,不含现货。</b>只算有效订单;货已在店的、从现货拿的不再算。和上面交接卡的「应送 订单N盒」、前台汇总页是同一个算法;现货安排的盒数只写在交接卡上。当日日期永远排在最前(金色行),之后是未来日期,已过日期沉底。分批大单的未取余额不计入具体日期,单独显示在上方。「金额」= 这天取货的订单总额相加,不是台账的数。</p>
+  <p class="note"><b>每格 = 订单要送的盒数,分小盒 / 大盒写,不含现货。</b>慕斯礼盒 / 圣诞树(只管预订)写在曲奇下面:那天那家店客人要取几个(取了的照算),不进「合计」那个盒数,也不进交接。只算有效订单;货已在店的、从现货拿的不再算。和上面交接卡的「应送 订单N盒」、前台汇总页是同一个算法;现货安排的盒数只写在交接卡上。当日日期永远排在最前(金色行),之后是未来日期,已过日期沉底。分批大单的未取余额不计入具体日期,单独显示在上方。「金额」= 这天取货的订单总额相加,不是台账的数。</p>
 </div>
 
 <!-- ============ 设置 ============ -->
@@ -416,10 +416,13 @@ table.wp{width:100%;border-collapse:collapse;font-size:14px}
     <div class="note" style="margin:0 0 4px"><b>额度上限</b></div>
     <div class="kv"><span><span data-cn="S"></span> 上限(0 = 不限)</span><input type="number" id="capS" min="0" step="1" inputmode="numeric"></div>
     <div class="kv"><span><span data-cn="M"></span> 上限(0 = 不限)</span><input type="number" id="capM" min="0" step="1" inputmode="numeric"></div>
+    <div id="capPreIn"></div>
     <div class="kv"><span><span data-cn="S"></span> 已用 / 剩余</span><b id="soldSt">—</b></div>
     <div class="kv"><span><span data-cn="M"></span> 已用 / 剩余</span><b id="soldMt">—</b></div>
+    <div id="capPreSold"></div>
     <button class="btn small" id="btnSaveCap" style="margin-top:10px">保存上限</button>
     <p class="note">0 = 不限。订单 + 现货加起来超过这个数时,门店下不了单,客服和 Owner 确认后可以超。<br>已用 = 订单名下 + 现货名下,和前台顶上的环是同一个数。</p>
+    <p class="note" id="capPreNote"></p>
   </div>
   <div class="card" id="dateCard">
     <div class="note" style="margin:0 0 4px"><b>取货日期</b></div>
@@ -537,7 +540,15 @@ const SEASON={
     {n:"开心果玛德琳",S:0,M:1},
     {n:"太妃焦糖蒂格雷",S:0,M:1},
     {n:"巧克力黑加仑棉花糖曲奇",S:0,M:1},
-    {n:"巧克力杏仁脆",S:0,M:1}]
+    {n:"巧克力杏仁脆",S:0,M:1}],
+  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能下面这几天取。不属于 S / M 两条线,不进上面的 products——
+     批次、现货、厨房在库、装盒、交接、调拨、买送优惠一律读不到它们。订单上另开一格 preQty:{代号: 数}(qty / boxS / boxM / boxes 只算曲奇,一个字不动)。
+     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度) */
+  preorder:{
+    days:["2026-12-23","2026-12-24","2026-12-25"],
+    items:[
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-08:00"},unitKey:"mousseUnit",cap:240},
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -545,6 +556,38 @@ const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("�
 const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
+/* 预订产品(xc26-029):下面这几样是三个页面读这两样东西的唯一一份。旧单没有 preQty:一律当 0 */
+const PRE=SEASON.preorder.items.map(p=>({...p}));                    // 预订产品表
+const PRE_DAYS=SEASON.preorder.days.slice();                         // 只能这几天取
+const preQ=q=>{const t={};PRE.forEach(p=>{const v=Math.max(0,Math.floor(+((q||{})[p.k])||0));if(v)t[p.k]=v;});return t;};   // 订单上的 preQty → 干净的 {代号: 数}(只留认得的代号、大于 0 的整数)
+const preCount=q=>PRE.reduce((s,p)=>s+Math.max(0,Math.floor(+((q||{})[p.k])||0)),0);                                        // 这两样一共几个
+const preText=q=>{const t=preQ(q);return PRE.filter(p=>t[p.k]).map(p=>`${p.n}×${t[p.k]}`).join(" · ");};                    // 「慕斯礼盒×2 · 圣诞树×1」;一个都没有 = ""
+const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCookie?cookie+" · "+t:t);};                    // 各处的写法(定案 12/14):曲奇那一截照旧,这两样跟在后面;没有曲奇时只写这两样,不写「0 盒」
+const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
+const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
+const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
+function preUnitNow(k){ // 这一样现在下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价
+  const p=PRE.find(x=>x.k===k);if(!p)return 0;
+  return (p.early&&Date.now()<Date.parse(p.early.until))?p.early.price:p.price;}
+function preUnitOf(k,o){ // 这张单上这一样的单价:单上记了(mousseUnit)就用记的;没记 = 按现在的钟
+  const p=PRE.find(x=>x.k===k);if(!p)return 0;
+  const v=p.unitKey&&o?+o[p.unitKey]:0;
+  return v>0?v:preUnitNow(k);}
+function preAmount(q,o){ // 这两样的钱 = 单价 × 数量加起来。不打员工折、不参加买送、不收税。o = 记着单价的那张单(母单;没有 = 按现在的钟)
+  const t=preQ(q);return Math.round(PRE.reduce((s,p)=>s+(t[p.k]||0)*preUnitOf(p.k,o),0)*100)/100;}
+function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
+  const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
+const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
+function preCapState(){ // 预订产品的额度 → {代号: {cap 上限(0=不限), used 有效订单上的合计(取消的不算;母单、子单各算各的), left 剩(不限 = null), over 超, out 用满没有}};没有额度的那一样不列
+  const c={};PRE.forEach(p=>{if(p.cap==null)return;
+    const cap=preCapOf(p.k),used=liveOrders().reduce((s,o)=>s+(preQ(o.preQty)[p.k]||0),0);
+    c[p.k]={cap,used,left:cap>0?Math.max(0,cap-used):null,over:cap>0?Math.max(0,used-cap):0,out:cap>0&&used>=cap};});
+  return c;}
+const preCapText=x=>!x||!(x.cap>0)?"剩 不限":(x.over>0?"超 "+x.over:"剩 "+x.left);   // 和曲奇额度同一种写法
+function preByDay(){ // 这两样每天每家店各要几个 → {取货日: {店: {代号: 数}}}。有效订单按取货日算(取了的照算;取消的不算;拆出来的子单按它自己的取货日和门店,母单按剩下的)
+  const t={};liveOrders().forEach(o=>{if(o.batch||!isYMD(o.pickupDate))return;const q=preQ(o.preQty);
+    Object.entries(q).forEach(([k,v])=>{const a=t[o.pickupDate]||(t[o.pickupDate]={}),b=a[o.store]||(a[o.store]={});b[k]=(b[k]||0)+v;});});
+  return t;}
 
 /* ---- 二、各项设置的默认值,和「库里那一格 → 页面用的样子」的读法 ---- */
 const DEFAULT_PRICES = {S:28, M:52, emp:0.9,
@@ -1089,7 +1132,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-028";   // 三个页面用同一个号
+const APP_BUILD="xc26-029";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1158,7 +1201,10 @@ function addSale(store,sale){
   else { WALKIN[store]=WALKIN[store]||{receipts:{},sales:{}};
          (WALKIN[store].sales=WALKIN[store].sales||{})["s"+Date.now()]=sale; renderAll(); }
 }
-function saveCaps(){ if(DB) DB.ref(DB_ROOT+"/meta/caps").set({S:CAPS.S||0,M:CAPS.M||0}); }
+function saveCaps(){ // 曲奇两条线 + 有额度的预订产品(xc26-029:慕斯礼盒)一起存;库里 meta/caps 多一格 {代号: 数}。
+  // 预订产品那一格:库里存过、或者 Owner 填的不是默认数,才写;一直没动过(= 默认 240)就不写这一格——读的时候「没有这一格 = 240」,意思一样
+  const out={S:CAPS.S||0,M:CAPS.M||0};PRE.forEach(p=>{if(p.cap!=null&&(CAPS||{})[p.k]!=null)out[p.k]=preCapOf(p.k);});
+  if(DB) DB.ref(DB_ROOT+"/meta/caps").set(out); }
 
 /* ---------------- 统计 ---------------- */
 /* 有效订单、分批余额、额度(capState)、现货余量(walkinCalc)都在共用段里,这里不再另写。
@@ -1253,7 +1299,8 @@ function openDetail(no){
   const pkList=o.batch?Object.values(o.pickups||{}).sort((a,b)=>(a.date||"").localeCompare(b.date||""))
     .map(r=>`<div class="wlog"><span>${fmtMD(r.date)} 取 ${itemsText(r.qty)}${r.staff?" · "+esc(r.staff):""}</span><b>${r.boxes}盒</b></div>`).join(""):"";
   const prodLines=PRODUCTS.filter(p=>o.qty&&o.qty[p.k]>0)
-    .map(p=>`<div class="kv"><span>${p.n}</span><b>${o.qty[p.k]} 盒</b></div>`).join("");
+    .map(p=>`<div class="kv"><span>${p.n}</span><b>${o.qty[p.k]} 盒</b></div>`).join("")
+    +PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>`<div class="kv" data-pre-line="${p.k}"><span>${p.n}</span><b><span data-f="preN" data-v="${preQ(o.preQty)[p.k]}">${preQ(o.preQty)[p.k]}</span> 个 × <span data-f="preU" data-v="${preUnitOf(p.k,o)}">${money(preUnitOf(p.k,o))}</span></b></div>`).join("");   // 预订产品(xc26-029):和前台详情同一种写法
   const {text:payLine,rows:_lr,gap:_gap}=payLineOf(o);   // 「付款」那一行、台账上这张单的每一笔、台账前收的钱:共用段里算(和前台详情同一份)
   const hasKids=Object.values(ORDERS).some(c=>c.parentNo===o.no&&c.status==="有效");   // 母单:总额按全家算(共用段 famTotalOf)
   const rem=o.batch?batchRemainQty(o):null;
@@ -1273,7 +1320,7 @@ function openDetail(no){
     <div class="kv"><span>客人</span><b>${esc(o.name)}${o.phone?" · "+esc(o.phone):""}</b></div>
     <div class="kv"><span>取货</span><b>${o.batch?"分批取货,日期灵活":fmtMD(o.pickupDate)+" · "+STORE_NAME[o.store]}</b></div>
     ${prodLines}
-    <div class="kv"><span>盒数合计</span><b>${o.boxes} 盒</b></div>
+    ${(o.boxes||0)>0||!preCount(o.preQty)?`<div class="kv"><span>盒数合计</span><b>${o.boxes} 盒</b></div>`:""}
     ${o.batch?`<div class="kv"><span>已取 / 余额</span><b>${boxCounts(batchPickedQty(o)).total} / ${boxCounts(rem).total} 盒</b></div>`:""}
     ${o.parentNo?`<div class="kv"><span>付款归属</span><b>付款随母单 ${esc(o.parentNo)}(金额/渠道见母单)</b></div>`:`
     <div class="kv"><span>订单总额</span><b>${(()=>{const ft=famTotalOf(o);return ft!=null?money(ft):"—";})()}${hasKids?"(家族)":(o.manualPrice?"(手动价)":"")}</b></div>
@@ -1327,6 +1374,9 @@ function renderOpenTable(){ // 未取总览:过期(日期<今天)/未来(≥明�
   const qp=q(past),qf=q(future),qb={},sf=inStore(future),sp=inStore(past);
   batchOrders().forEach(o=>{const r=batchRemainQty(o);PRODUCTS.forEach(p=>{if(r[p.k])qb[p.k]=(qb[p.k]||0)+r[p.k];});});
   const rows=PRODUCTS.filter(p=>(qp[p.k]||0)+(qf[p.k]||0)+(qb[p.k]||0)>0);
+  // 预订产品(xc26-029):还没取的各几个,在曲奇下面另列(有才列);不进「合计」那一行的盒数,也不进下面和配送单的对账
+  const pq=list=>{const m={};list.forEach(o=>{const x=preQ(o.preQty);Object.keys(x).forEach(k=>m[k]=(m[k]||0)+x[k]);});return m;},pp=pq(past),pf=pq(future);
+  const preRows=PRE.filter(p=>(pp[p.k]||0)+(pf[p.k]||0)>0).map(p=>`<tr data-pre-open="${p.k}" data-past="${pp[p.k]||0}" data-future="${pf[p.k]||0}"><td>${p.n}</td><td>${pp[p.k]||0}</td><td>${pf[p.k]||0}</td><td><span class="z">·</span></td><td><b>${(pp[p.k]||0)+(pf[p.k]||0)}</b>个</td></tr>`).join("");
   const sum=(m,pc)=>PRODUCTS.filter(p=>!!p.pc===pc).reduce((s,p)=>s+(m[p.k]||0),0);
   const tb=sum(qp,false)+sum(qf,false)+sum(qb,false),tp=sum(qp,true)+sum(qf,true)+sum(qb,true);
   // 与配送单对账(盒数):未来 = 配送(店∈三店 且 日期≤DATE_MAX,扣在店)+ 在店 + 其它(店不在三店 / 日期越界)
@@ -1340,10 +1390,10 @@ function renderOpenTable(){ // 未取总览:过期(日期<今天)/未来(≥明�
   const insL=recon.insList||[];
   const reconHtml=`<div class="note" style="margin-top:6px"><b>与配送单对账(盒)</b>:未来 ${recon.fut} = 配送 ${recon.del} + 在店 ${recon.ins} + 其它 ${recon.oth}${insL.length?`<details style="margin-top:4px"><summary style="cursor:pointer">在店 ${insL.length} 单</summary>${insL.map(x=>`<div class="kv" style="font-size:13px"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${x.no}')">${esc(x.no)}</b> ${esc(x.name)} · <span class="z">${esc(x.why)}</span></span><b>${x.bx}盒</b></div>`).join("")}</details>`:""}${recon.list.length?`<details style="margin-top:4px"><summary style="cursor:pointer">其它 ${recon.list.length} 单(不在配送单里的原因)</summary>${recon.list.map(x=>`<div class="kv" style="font-size:13px"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${x.no}')">${esc(x.no)}</b> ${esc(x.name)} · <span class="z">${esc(x.why)}</span></span><b>${x.bx}盒</b></div>`).join("")}</details>`:""}</div>`;
   const list=(lbl,arr,color)=>arr.length?`<details style="margin:6px 0"><summary style="cursor:pointer"><b style="color:${color}">${lbl}</b> ${arr.length} 单</summary>
-      ${arr.sort((x,y)=>String(x.pickupDate).localeCompare(String(y.pickupDate))).map(o=>`<div class="kv" style="font-size:13px"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${o.no}')">${esc(o.no)}</b> ${esc(o.name||"")} · ${fmtMD(o.pickupDate)}${o.pickupTime?" "+o.pickupTime:""} · ${STORE_NAME[o.store]||o.store}</span><b>${o.boxes||0}盒${piecesOfO(o)?"+"+piecesOfO(o)+"颗":""}${o.pay!=="已付"?` <span class="badge due" style="font-size:10px">${esc(o.pay)}</span>`:""}</b></div>`).join("")}</details>`:"";
+      ${arr.sort((x,y)=>String(x.pickupDate).localeCompare(String(y.pickupDate))).map(o=>`<div class="kv" style="font-size:13px"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${o.no}')">${esc(o.no)}</b> ${esc(o.name||"")} · ${fmtMD(o.pickupDate)}${o.pickupTime?" "+o.pickupTime:""} · ${STORE_NAME[o.store]||o.store}</span><b>${withPre((o.boxes||0)+"盒",(o.boxes||0)>0,o.preQty)}${piecesOfO(o)?"+"+piecesOfO(o)+"颗":""}${o.pay!=="已付"?` <span class="badge due" style="font-size:10px">${esc(o.pay)}</span>`:""}</b></div>`).join("")}</details>`:"";
   el.innerHTML=`<div class="note" style="margin:0 0 6px"><b>未取总览</b>(已订出、还没取走;今天要取的不计入)· 小字「在店」=货已在门店(改期保留 / 从现货出)、厨房不再送;未来 − 在店 = 汇总配送单要送的数</div>
     <div class="twrap"><table class="sum"><tr><th>产品</th><th>过期未取</th><th>未来</th><th>分批余额</th><th>总未取</th></tr>
-    ${rows.map(p=>`<tr><td>${p.n}</td><td>${qp[p.k]||0}${sp[p.k]?`<br><span class="z" style="font-size:11px">(在店${sp[p.k]})</span>`:""}</td><td>${qf[p.k]||0}${sf[p.k]?`<br><span class="z" style="font-size:11px">(在店${sf[p.k]})</span>`:""}</td><td>${qb[p.k]||0}</td><td><b>${(qp[p.k]||0)+(qf[p.k]||0)+(qb[p.k]||0)}</b>${p.pc?"颗":""}</td></tr>`).join("")||'<tr><td colspan="5" class="note">暂无未取</td></tr>'}
+    ${rows.map(p=>`<tr><td>${p.n}</td><td>${qp[p.k]||0}${sp[p.k]?`<br><span class="z" style="font-size:11px">(在店${sp[p.k]})</span>`:""}</td><td>${qf[p.k]||0}${sf[p.k]?`<br><span class="z" style="font-size:11px">(在店${sf[p.k]})</span>`:""}</td><td>${qb[p.k]||0}</td><td><b>${(qp[p.k]||0)+(qf[p.k]||0)+(qb[p.k]||0)}</b>${p.pc?"颗":""}</td></tr>`).join("")||(preRows?"":'<tr><td colspan="5" class="note">暂无未取</td></tr>')}${preRows}
     <tr><td><b>合计</b></td><td>${sum(qp,false)}盒${sum(qp,true)?"+"+sum(qp,true)+"颗":""}</td><td>${sum(qf,false)}盒${sum(qf,true)?"+"+sum(qf,true)+"颗":""}</td><td>${sum(qb,false)}盒${sum(qb,true)?"+"+sum(qb,true)+"颗":""}</td><td><b>${tb}盒${tp?"+"+tp+"颗":""}</b></td></tr></table></div>
     ${reconHtml}${list("过期未取",past,"var(--danger)")}${list("未来待取(明天起)",future,"var(--bronze)")}`;
 }
@@ -1382,16 +1432,22 @@ function renderSum(){
   const cell=q=>kinds(q).map(([nm,v])=>`<div>${lab(nm)} ${v}</div>`).join("");                    // 门店那一格:一种盒一行;两种都没有 = ""
   const totCell=q=>{const ks=kinds(q);                                                             // 合计盒那一格:总数,下面一行小字分开写
     return `<b>${sumQ(q)}</b>`+(ks.length?`<div style="font-size:11px;font-weight:400">${ks.map(([nm,v])=>`${lab(nm)} ${v}`).join(" · ")}</div>`:"");};
-  const T={};STS.forEach(st=>T[st]={});let tM=0;
+  /* 预订产品(xc26-029 · 慕斯礼盒、圣诞树):每格在曲奇下面各多一行,数 = 共用段 preByDay(有效订单按取货日,取了的照算)。
+     「合计盒」那个大数还是只算曲奇;这两样在它下面另写一行。和厨房页「预订产品 · 每天要做几个」是同一个数。 */
+  const PD=preByDay(),preOf=(d,st)=>((PD[d]||{})[st])||{};
+  const pcell=(q,d,st)=>PRE.filter(p=>+q[p.k]>0).map(p=>`<div data-pre-cell="${p.k}" data-date="${d||""}" data-store="${st||""}" data-v="${q[p.k]}">${lab(p.n)} ${q[p.k]}</div>`).join("");
+  const ptot=(q,d)=>preCount(q)?`<div style="font-size:11px;font-weight:400" data-pre-tot data-date="${d||""}">${PRE.filter(p=>+q[p.k]>0).map(p=>`<span data-k="${p.k}" data-v="${q[p.k]}">${lab(p.n)} ${q[p.k]}</span>`).join(" · ")}</div>`:"";
+  const T={},TP={};STS.forEach(st=>{T[st]={};TP[st]={};});let tM=0;
   h+=dates.map(d=>{
     const qs=STS.map(st=>planForStore(d,st).ord),all=qs.reduce((tt,q)=>addQ(tt,q),{});
+    const ps=STS.map(st=>preOf(d,st)),allP=ps.reduce((tt,q)=>addQ(tt,q),{});
     const m=datedLive().filter(o=>o.pickupDate===d).reduce((s,o)=>s+(o.amount||0),0);
-    if(d!==today&&!sumQ(all)&&!m)return "";   // 这天没有要送的、也没有单:不占一行
-    STS.forEach((st,i)=>addQ(T[st],qs[i]));tM+=m;
+    if(d!==today&&!sumQ(all)&&!m&&!preCount(allP))return "";   // 这天没有要送的、也没有单:不占一行
+    STS.forEach((st,i)=>{addQ(T[st],qs[i]);addQ(TP[st],ps[i]);});tM+=m;
     const cls=d===today?' class="today"':(d<today?' class="past"':"");
-    return `<tr${cls}><td>${d===today?"今天 ":""}${fmtMD(d)}</td>${qs.map(q=>`<td>${cell(q)||'<span class="z">·</span>'}</td>`).join("")}<td>${totCell(all)}</td><td>${m?money(m):'<span class="z">·</span>'}</td></tr>`;
+    return `<tr${cls}><td>${d===today?"今天 ":""}${fmtMD(d)}</td>${qs.map((q,i)=>`<td>${(cell(q)+pcell(ps[i],d,STS[i]))||'<span class="z">·</span>'}</td>`).join("")}<td>${totCell(all)}${ptot(allP,d)}</td><td>${m?money(m):'<span class="z">·</span>'}</td></tr>`;
   }).join("");
-  h+=`<tr class="tot"><td>合计</td>${STS.map(st=>`<td>${cell(T[st])||0}</td>`).join("")}<td>${totCell(STS.reduce((tt,st)=>addQ(tt,T[st]),{}))}</td><td>${money(tM)}</td></tr>`;
+  h+=`<tr class="tot"><td>合计</td>${STS.map(st=>`<td>${(cell(T[st])+pcell(TP[st],"",st))||0}</td>`).join("")}<td>${totCell(STS.reduce((tt,st)=>addQ(tt,T[st]),{}))}${ptot(STS.reduce((tt,st)=>addQ(tt,TP[st]),{}),"")}</td><td>${money(tM)}</td></tr>`;
   t.innerHTML=h;
 }
 /* ---------------- Owner 待办 ---------------- */
@@ -1424,6 +1480,12 @@ function setNum(id){const s=String(setEl(id).value||"").trim();return {s,n:s==="
 const isPosInt=n=>Number.isInteger(n)&&n>0;
 const promoTiers=()=>(PRICES.promos||[]).filter(x=>x&&x.buy>0&&x.free>0);   // 真正在用的档(占位的不算)
 document.querySelectorAll("[data-cn]").forEach(e=>{e.textContent=capName(e.dataset.cn);});   // 卡片上产品的叫法只从共用段来
+{ // 额度卡上预订产品那几格(xc26-029):有额度的才有(现在只有慕斯礼盒);叫法、默认数都从共用段来
+  const ps=PRE.filter(p=>p.cap!=null),free=PRE.filter(p=>p.cap==null);
+  setEl("capPreIn").innerHTML=ps.map(p=>`<div class="kv"><span>${p.n} 上限(0 = 不限)</span><input type="number" id="capPre_${p.k}" min="0" step="1" inputmode="numeric"></div>`).join("");
+  setEl("capPreSold").innerHTML=ps.map(p=>`<div class="kv"><span>${p.n} 已用 / 剩余</span><b id="soldPre_${p.k}">—</b></div>`).join("");
+  setEl("capPreNote").innerHTML=ps.map(p=>`${p.n}:整季一个数,不分天;已用 = 有效订单上的${p.n}合计(取消的不算)。库里还没存过这一格时按 ${p.cap} 算。`).join("<br>")+(free.length?`<br>${free.map(p=>p.n).join("、")}没有上限。`:"");
+}
 
 document.getElementById("btnSavePrice").addEventListener("click",()=>{
   needOwner(()=>{
@@ -1470,6 +1532,11 @@ document.getElementById("btnSaveCap").addEventListener("click",()=>{
       const {s,n}=setNum("cap"+z);
       if(s===""||!Number.isInteger(n)||n<0)return toast(capName(z)+"上限没填对:要填不小于 0 的整数(0 = 不限)。没有保存");
       out[z]=n;
+    }
+    for(const p of PRE){ if(p.cap==null)continue;   // 预订产品的那一格(慕斯礼盒):同样要填不小于 0 的整数
+      const {s,n}=setNum("capPre_"+p.k);
+      if(s===""||!Number.isInteger(n)||n<0)return toast(p.n+"上限没填对:要填不小于 0 的整数(0 = 不限)。没有保存");
+      if(n!==p.cap||(CAPS||{})[p.k]!=null)out[p.k]=n;   // 没存过、填的又是默认数:不多写这一格
     }
     CAPS=readCaps(out);
     saveCaps();SET_SNAP.cap=null;renderAll();toast("额度上限已保存");
@@ -1522,7 +1589,7 @@ document.getElementById("btnExport").addEventListener("click",()=>{
     const stName=k=>STORE_NAME[k]||k||"";
     // 第一张:订单(一张单一行,取消的也在)。钱的三列和详情里是同一个算法(共用段 paidOf / dueAmt / refundAmtOf)
     const rows=[["订单号","类型","母单号","取货日期","取货门店","客人姓名","电话",
-      ...PRODUCTS.map(p=>p.n+"(盒)"),"盒数合计","已取盒数","订单总额","其中 GST","已收","待收","价格","付款状态","付款方式","未付的说好怎么付",
+      ...PRODUCTS.map(p=>p.n+"(盒)"),...PRE.map(p=>p.n+"(个)"),...PRE.filter(p=>p.unitKey).map(p=>p.n+"单价"),"盒数合计","已取盒数","订单总额","其中 GST","已收","待收","价格","付款状态","付款方式","未付的说好怎么付",
       "订单状态","已取货","下单日期","录单人","渠道","渠道单号","关联订单号","例外原因","待收说明","待退款","应退金额","退款记录","备注","操作记录"]];
     Object.values(ORDERS).sort((a,b)=>String(a.no).localeCompare(String(b.no))).forEach(o=>{
       const pk=o.batch?boxCounts(batchPickedQty(o)).total:(o.pickedUp?o.boxes:0);
@@ -1531,7 +1598,7 @@ document.getElementById("btnExport").addEventListener("click",()=>{
       const kid=!!o.parentNo;   // 子单:钱随母单,这一行不列钱
       const dead=o.status==="已取消";   // 取消的单:「待收」那一列留空(退完以后已收是 0,不能写成还欠整张单的钱)
       rows.push([o.no,o.batch?"分批大单":(kid?"子单":"普通"),o.parentNo||"",o.pickupDate||"",stName(o.store),o.name||"",o.phone||"",
-        ...PRODUCTS.map(p=>(o.qty&&o.qty[p.k])||0),o.boxes||0,pk||0,
+        ...PRODUCTS.map(p=>(o.qty&&o.qty[p.k])||0),...PRE.map(p=>preQ(o.preQty)[p.k]||0),...PRE.filter(p=>p.unitKey).map(p=>preQ(o.preQty)[p.k]?preUnitOf(p.k,o):""),o.boxes||0,pk||0,
         kid?"":(o.amount!=null?o.amount:""),kid?"":(o.gstAmt||""),kid?"":paidOf(o),(kid||dead)?"":(o.amount!=null?dueAmt(o):""),o.manualPrice?"手动价":"自动",
         kid?"随母单":(o.pay||""),kid?"":(o.payMethod?(o.payMethod==="其它"?"其它:"+(o.payOther||""):pmDisp(o.payMethod)):""),o.unpaidPlan||o.duePlan||"",
         o.status||"",o.pickedUp?"是":"否",
@@ -1584,7 +1651,7 @@ function renderAlerts(){
   const D=todayStr(),a=[];
   // 过期未取
   const overdue=liveOrders().filter(o=>!o.batch&&o.pickupDate&&o.pickupDate<D&&!o.pickedUp);
-  overdue.slice(0,6).forEach(o=>a.push({t:`过期未取:${o.no} ${esc(o.name)}(${fmtMD(o.pickupDate)} ${STORE_NAME[o.store]},${o.boxes}盒)`,fn:`openDetail('${o.no}')`}));
+  overdue.slice(0,6).forEach(o=>a.push({t:`过期未取:${o.no} ${esc(o.name)}(${fmtMD(o.pickupDate)} ${STORE_NAME[o.store]},${withPre((o.boxes||0)+"盒",(o.boxes||0)>0,o.preQty)})`,fn:`openDetail('${o.no}')`}));
   if(overdue.length>6)a.push({t:`…还有 ${overdue.length-6} 张过期未取`,fn:""});
   // 今日未取
   const tu=liveOrders().filter(o=>!o.batch&&o.pickupDate===D&&!o.pickedUp).length;
@@ -1961,7 +2028,8 @@ function renderFin(){
 function renderSettings(){
   const c=capState();
   // 每张卡只在它那一份设置变了的时候重填(见 setFill)
-  setFill("cap",CAPS,()=>CAP_SIZES.forEach(z=>{setEl("cap"+z).value=CAPS[z]||0;}));
+  setFill("cap",CAPS,()=>{CAP_SIZES.forEach(z=>{setEl("cap"+z).value=CAPS[z]||0;});
+    PRE.forEach(p=>{const el=p.cap!=null&&document.getElementById("capPre_"+p.k);if(el)el.value=preCapOf(p.k);});});
   setFill("price",PRICES,()=>{
     CAP_SIZES.forEach(z=>{setEl("pr"+z).value=PRICES[z];});
     setEl("prEmp").value=PRICES.emp;
@@ -1971,6 +2039,7 @@ function renderSettings(){
   setFill("tax",TAX,()=>PRODUCTS.forEach(p=>{setEl("tax"+p.size).checked=taxOn(p.k);}));
   setFill("dates",DATES,()=>{setEl("dateMin").value=DATES.min;setEl("dateMax").value=DATES.max;});
   CAP_SIZES.forEach(z=>{const el=document.getElementById("sold"+z+"t");if(el)el.textContent=c["used"+z]+" / "+capText(c,z);});   // 写法和前台一样:剩 N / 超 N / 剩 不限
+  {const pc=preCapState();Object.keys(pc).forEach(k=>{const el=document.getElementById("soldPre_"+k);if(el){el.textContent=pc[k].used+" / "+preCapText(pc[k]);el.dataset.used=pc[k].used;}});}
   document.getElementById("statAll").textContent=Object.keys(ORDERS).length;
   document.getElementById("statLive").textContent=liveOrders().length;
   const rev=liveOrders().reduce((s,o)=>s+(o.amount||0),0);
@@ -1994,6 +2063,10 @@ function renderReport(){
   const cs=capState();
   el.innerHTML=
     `<div class="kv"><span>额度已用(订单 + 现货)</span><b>${CAP_SIZES.map(z=>capName(z)+" "+cs["used"+z]).join(" · ")}</b></div>`+
+    PRE.map(p=>{ // 预订产品(xc26-029):有效订单上一共几个、多少钱(每张单按它单上的价:慕斯礼盒早鸟 / 原价各算各的;取消的不算)
+      let n=0,a=0;lv.forEach(o=>{const v=preQ(o.preQty)[p.k]||0;if(!v)return;n+=v;a+=v*preUnitOf(p.k,o);});a=Math.round(a*100)/100;
+      const x=preCapState()[p.k];
+      return `<div class="kv" data-pre-rep="${p.k}" data-n="${n}" data-amt="${a}"><span>预订产品 · ${p.n}</span><b>${n} 个 · ${money(a)||"$0"}${x?` <span class="z">(额度 ${preCapText(x)})</span>`:""}</b></div>`;}).join("")+
     ["CAM","BBY","ALD"].map(st=>`<div class="kv"><span>${STORE_NAME[st]}</span><b>${byStore[st].b}盒 · ${money(byStore[st].a)}</b></div>`).join("")+
     `<details><summary class="kv" style="cursor:pointer;list-style:none"><span style="color:var(--danger)">待收款订单 <span class="z">(点开看单)</span></span><b style="color:var(--danger)">${dueList.length}单 · ${money(dueSum)}</b></summary>
       <div style="margin:4px 0 8px 8px">${dueList.slice().sort((x,y)=>String(x.pickupDate||"").localeCompare(String(y.pickupDate||""))).map(o=>`<div class="kv" style="font-size:13px"><span><b class="ono" style="cursor:pointer" onclick="openDetail('${o.no}')">${esc(o.no)}</b> ${esc(o.name||"")} · ${STORE_NAME[o.store]||o.store||""} · ${o.batch?"分批":fmtMD(o.pickupDate)} · <span class="z">${esc(o.pay||"")}${o.unpaidPlan||o.duePlan?" · "+esc(o.duePlan||o.unpaidPlan):""}</span></span><b>${money(dueAmt(o))}</b></div>`).join("")||'<div class="note">无</div>'}</div></details>`+
