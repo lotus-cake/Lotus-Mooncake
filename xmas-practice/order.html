@@ -250,24 +250,25 @@ table.sum .z{color:#C9C6B4}
 @media(max-width:379px){#pg-entry .dt-grid{gap:8px}#pg-entry .dt-grid input{padding:0 6px;font-size:14px}} /* 很窄的手机:日期、时间两格别被截 */
 #fTimeWin{font-size:12px;line-height:1.6;color:var(--muted);margin-top:8px}
 /* 礼盒:每种盒一行(还是原来那张表,只是排成一行一个框) */
-#qtyTable,#qtyTable tbody{display:block;width:100%}
-#qtyTable tr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:8px}
-#qtyTable tr:last-child{margin-bottom:0}
-#qtyTable td{display:block;padding:0;border:none}
-#qtyTable td.qname{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
-#qtyTable .box-full{display:inline-block;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
-#qtyTable .box-tag,#qtyTable .cap-tag,#qtyTable .soldout-tag{font-size:12px;border:none;border-radius:0;padding:0;margin:0;vertical-align:baseline}
-#qtyTable .box-tag,#qtyTable .cap-tag{font-weight:400;color:var(--muted)}
-#qtyTable .cap-tag.low,#qtyTable .soldout-tag{color:var(--danger)}
-#qtyTable .cap-tag::before,#qtyTable .soldout-tag::before{content:" · ";color:var(--muted);font-weight:400}
-#qtyTable .stepper{gap:8px}
-#qtyTable .stepper button{width:44px;height:44px;border-radius:10px;border:none;font-size:20px;line-height:1}
-#qtyTable .stepper .minus{background:var(--beige);color:var(--ink)}
-#qtyTable .stepper .minus:disabled{color:#9A9384} /* 数量是 0:现在减不了 */
-#qtyTable .stepper .plus{background:var(--olive);color:#fff}
-#qtyTable .stepper .plus:disabled{opacity:.35}
-#pg-entry #qtyTable input.qin{width:40px;height:44px;padding:0;border:none;border-radius:8px;background:transparent;text-align:center;font-size:17px;font-weight:700;-moz-appearance:textfield}
-#qtyTable .qin::-webkit-outer-spin-button,#qtyTable .qin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+html[data-lang="en"] #preQtyTable .box-full,html[data-lang="en"] #eQtyTable tr[data-pre] .box-full{display:none} /* 英文界面:简称已经换成英文全名,后面那一遍全名不再重复写 */
+#qtyTable,#qtyTable tbody,#preQtyTable,#preQtyTable tbody{display:block;width:100%}
+#qtyTable tr,#preQtyTable tr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:8px}
+#qtyTable tr:last-child,#preQtyTable tr:last-child{margin-bottom:0}
+#qtyTable td,#preQtyTable td{display:block;padding:0;border:none}
+#qtyTable td.qname,#preQtyTable td.qname{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
+#qtyTable .box-full,#preQtyTable .box-full{display:inline-block;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+#qtyTable .box-tag,#qtyTable .cap-tag,#qtyTable .soldout-tag,#preQtyTable .box-tag,#preQtyTable .cap-tag,#preQtyTable .soldout-tag{font-size:12px;border:none;border-radius:0;padding:0;margin:0;vertical-align:baseline}
+#qtyTable .box-tag,#qtyTable .cap-tag,#preQtyTable .box-tag,#preQtyTable .cap-tag{font-weight:400;color:var(--muted)}
+#qtyTable .cap-tag.low,#qtyTable .soldout-tag,#preQtyTable .cap-tag.low,#preQtyTable .soldout-tag{color:var(--danger)}
+#qtyTable .cap-tag::before,#qtyTable .soldout-tag::before,#preQtyTable .cap-tag::before,#preQtyTable .soldout-tag::before{content:" · ";color:var(--muted);font-weight:400}
+#qtyTable .stepper,#preQtyTable .stepper{gap:8px}
+#qtyTable .stepper button,#preQtyTable .stepper button{width:44px;height:44px;border-radius:10px;border:none;font-size:20px;line-height:1}
+#qtyTable .stepper .minus,#preQtyTable .stepper .minus{background:var(--beige);color:var(--ink)}
+#qtyTable .stepper .minus:disabled,#preQtyTable .stepper .minus:disabled{color:#9A9384} /* 数量是 0:现在减不了 */
+#qtyTable .stepper .plus,#preQtyTable .stepper .plus{background:var(--olive);color:#fff}
+#qtyTable .stepper .plus:disabled,#preQtyTable .stepper .plus:disabled{opacity:.35}
+#pg-entry #qtyTable input.qin,#pg-entry #preQtyTable input.qin{width:40px;height:44px;padding:0;border:none;border-radius:8px;background:transparent;text-align:center;font-size:17px;font-weight:700;-moz-appearance:textfield}
+#qtyTable .qin::-webkit-outer-spin-button,#qtyTable .qin::-webkit-inner-spin-button,#preQtyTable .qin::-webkit-outer-spin-button,#preQtyTable .qin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #pg-entry .step-b>.tot-line:first-child{margin-top:0;padding-top:0;border-top:none}
 /* 底部固定条:只在录单页;贴在底部导航上面。提交按钮就是原来表单最下面那一个(同一个元素,id 没变) */
 .submit-bar{position:fixed;left:0;right:0;bottom:var(--nav-h,57px);z-index:19;background:var(--olive);display:flex;align-items:center;gap:12px;
@@ -367,6 +368,8 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     <div class="step-b">
       <div class="note" id="qtyHint" style="margin:0 0 6px;display:none">分批大单:填客人<b>应得的总盒数</b>(例:买20送3 → 填23)</div>
       <table class="qtbl" id="qtyTable"></table>
+      <div class="note" id="preHead" style="margin:12px 0 6px"></div>
+      <table class="qtbl" id="preQtyTable"></table>
     </div>
   </div>
 
@@ -690,7 +693,15 @@ const SEASON={
     {n:"开心果玛德琳",S:0,M:1},
     {n:"太妃焦糖蒂格雷",S:0,M:1},
     {n:"巧克力黑加仑棉花糖曲奇",S:0,M:1},
-    {n:"巧克力杏仁脆",S:0,M:1}]
+    {n:"巧克力杏仁脆",S:0,M:1}],
+  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能下面这几天取。不属于 S / M 两条线,不进上面的 products——
+     批次、现货、厨房在库、装盒、交接、调拨、买送优惠一律读不到它们。订单上另开一格 preQty:{代号: 数}(qty / boxS / boxM / boxes 只算曲奇,一个字不动)。
+     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度) */
+  preorder:{
+    days:["2026-12-23","2026-12-24","2026-12-25"],
+    items:[
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-08:00"},unitKey:"mousseUnit",cap:240},
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -698,6 +709,38 @@ const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("�
 const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
+/* 预订产品(xc26-029):下面这几样是三个页面读这两样东西的唯一一份。旧单没有 preQty:一律当 0 */
+const PRE=SEASON.preorder.items.map(p=>({...p}));                    // 预订产品表
+const PRE_DAYS=SEASON.preorder.days.slice();                         // 只能这几天取
+const preQ=q=>{const t={};PRE.forEach(p=>{const v=Math.max(0,Math.floor(+((q||{})[p.k])||0));if(v)t[p.k]=v;});return t;};   // 订单上的 preQty → 干净的 {代号: 数}(只留认得的代号、大于 0 的整数)
+const preCount=q=>PRE.reduce((s,p)=>s+Math.max(0,Math.floor(+((q||{})[p.k])||0)),0);                                        // 这两样一共几个
+const preText=q=>{const t=preQ(q);return PRE.filter(p=>t[p.k]).map(p=>`${p.n}×${t[p.k]}`).join(" · ");};                    // 「慕斯礼盒×2 · 圣诞树×1」;一个都没有 = ""
+const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCookie?cookie+" · "+t:t);};                    // 各处的写法(定案 12/14):曲奇那一截照旧,这两样跟在后面;没有曲奇时只写这两样,不写「0 盒」
+const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
+const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
+const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
+function preUnitNow(k){ // 这一样现在下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价
+  const p=PRE.find(x=>x.k===k);if(!p)return 0;
+  return (p.early&&Date.now()<Date.parse(p.early.until))?p.early.price:p.price;}
+function preUnitOf(k,o){ // 这张单上这一样的单价:单上记了(mousseUnit)就用记的;没记 = 按现在的钟
+  const p=PRE.find(x=>x.k===k);if(!p)return 0;
+  const v=p.unitKey&&o?+o[p.unitKey]:0;
+  return v>0?v:preUnitNow(k);}
+function preAmount(q,o){ // 这两样的钱 = 单价 × 数量加起来。不打员工折、不参加买送、不收税。o = 记着单价的那张单(母单;没有 = 按现在的钟)
+  const t=preQ(q);return Math.round(PRE.reduce((s,p)=>s+(t[p.k]||0)*preUnitOf(p.k,o),0)*100)/100;}
+function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
+  const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
+const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
+function preCapState(){ // 预订产品的额度 → {代号: {cap 上限(0=不限), used 有效订单上的合计(取消的不算;母单、子单各算各的), left 剩(不限 = null), over 超, out 用满没有}};没有额度的那一样不列
+  const c={};PRE.forEach(p=>{if(p.cap==null)return;
+    const cap=preCapOf(p.k),used=liveOrders().reduce((s,o)=>s+(preQ(o.preQty)[p.k]||0),0);
+    c[p.k]={cap,used,left:cap>0?Math.max(0,cap-used):null,over:cap>0?Math.max(0,used-cap):0,out:cap>0&&used>=cap};});
+  return c;}
+const preCapText=x=>!x||!(x.cap>0)?"剩 不限":(x.over>0?"超 "+x.over:"剩 "+x.left);   // 和曲奇额度同一种写法
+function preByDay(){ // 这两样每天每家店各要几个 → {取货日: {店: {代号: 数}}}。有效订单按取货日算(取了的照算;取消的不算;拆出来的子单按它自己的取货日和门店,母单按剩下的)
+  const t={};liveOrders().forEach(o=>{if(o.batch||!isYMD(o.pickupDate))return;const q=preQ(o.preQty);
+    Object.entries(q).forEach(([k,v])=>{const a=t[o.pickupDate]||(t[o.pickupDate]={}),b=a[o.store]||(a[o.store]={});b[k]=(b[k]||0)+v;});});
+  return t;}
 
 /* ---- 二、各项设置的默认值,和「库里那一格 → 页面用的样子」的读法 ---- */
 const DEFAULT_PRICES = {S:28, M:52, emp:0.9,
@@ -1229,6 +1272,13 @@ const WALK_PAY = ["Credit Card","Gift Card","现金","AlphaPay(微信&支付宝)
 const pmDisp=m=>m==="微信"?"SL":m;                      // 付款方式显示成什么字(旧写法「微信」显示成 SL)
 const LEGACY_PM = m=>m&&!PAY_METHODS.includes(m); // 这个付款方式是不是名单以外的旧值
 /* ====== 共用段 结束 ====== */
+function calcAll(qty,pre,o,channel,noTax){ // 整张单的钱(xc26-029):曲奇那一部分照 calcDetail(买送、员工折、税都只算曲奇),再加上这两样预订产品(单价 × 数量)。o = 记着慕斯单价的那张单(新单 = null,按现在的钟)。返回的还是 calcDetail 那一套,amt / sub / gross 里含这两样,pre = 这两样的钱
+  const d=calcDetail(qty,channel,noTax),x=preAmount(pre,o),r2=v=>Math.round(v*100)/100;
+  return Object.assign(d,{pre:x,amt:r2(d.amt+x),sub:r2(d.sub+x),gross:r2(d.gross+x)});}
+const famPreOf=o=>{const t=preQ(o.preQty);Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(preQ(c.preQty)).forEach(([k,v])=>t[k]=(t[k]||0)+v);});return t;};   // 母单 + 有效子单合起来的这两样(和 famQtyOf 一个口径)
+const oItems=o=>withPre(itemsText(o.qty)+"("+(o.boxes||0)+"盒)",(o.boxes||0)>0,o.preQty);   // 「小盒×2(2盒) · 慕斯礼盒×1」;只有预订产品的单 =「慕斯礼盒×1」;只有曲奇的单和原来一个字不差
+const oCount=o=>withPre((o.boxes||0)+"盒",(o.boxes||0)>0,o.preQty);                          // 「2盒 · 慕斯礼盒×1」
+const preEarlyText=p=>{const m=/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec((p.early||{}).until||"");return m?(+m[1])+"/"+(+m[2])+" "+m[3]:"";};   // 早鸟界线写成「12/19 17:00」(温哥华的钟点,照 SEASON 里写的那几个字)
 // 共用段要读的全局变量(名字和共用段开头写的一样;库里的监听在 initData 里往这些变量里放)
 let ORDERS={}, WALKIN={}, WPLAN={}, PRODRECS={}, RECV={}, LEDGER={};
 let BAKES={};   // 批的表(prod/batches):一批的量卖满了就挡住(xc26-019)
@@ -1288,13 +1338,13 @@ function nextTierHint(d,qty,channel,noTax){ // 「再加 N 盒…」
       for(let n=1;n<=2;n++){
         const q2={...qty};q2[p.k]=(q2[p.k]||0)+n;
         const d2=calcDetail(q2,channel,noTax),list=calcAmount({[p.k]:n},channel,noTax);
-        const pay=Math.round((d2.amt-d.amt)*100)/100, save=Math.round((list-pay)*100)/100; // 多付多少、比照原价省了多少
+        const pay=Math.round((d2.amt-(d.amt-(d.pre||0)))*100)/100, save=Math.round((list-pay)*100)/100; // 多付多少、比照原价省了多少
         if(save>pay+0.001&&(!best||save-pay>best.gain+0.001))best={z,n,d2,gain:save-pay,save};
       }
     });
     if(!best)return "";
     const k=best.d2.freeCount-d.freeCount;
-    return `<br><b id="fPromoNext" style="color:var(--bronze)">再加 ${best.n} 盒${capName(best.z)}:${k>0?`多免 ${k} 盒`:`多免 ${money(best.save)}`},应收 ${money(d.amt)||"$0"} → ${money(best.d2.amt)||"$0"}</b>`;
+    return `<br><b id="fPromoNext" style="color:var(--bronze)">再加 ${best.n} 盒${capName(best.z)}:${k>0?`多免 ${k} 盒`:`多免 ${money(best.save)}`},应收 ${money(d.amt)||"$0"} → ${money(Math.round((best.d2.amt+(d.pre||0))*100)/100)||"$0"}</b>`;
   }
   // 只有一种盒:照旧,那条线差 1–2 盒到下一档就提示
   return CAP_SIZES.map(z=>{
@@ -1341,7 +1391,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-028";
+const APP_BUILD="xc26-029";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1424,15 +1474,19 @@ function saveOrder(o,cb,onErr){
   if(DB) DB.ref(DB_ROOT+"/orders/"+o.no).set(o,err=>{if(err){toast("保存失败:"+err.message);onErr&&onErr(err);}else cb&&cb();});
   else { ORDERS[o.no]=o; renderAll(); cb&&cb(); }
 }
-function adjustMotherQty(momNo,delta,cb){
+function adjustMotherQty(momNo,delta,cb,preDelta){ // preDelta = 预订产品的增量(xc26-029;没有 = 不动母单的 preQty)
   // 并发安全:数据库事务按"增量"改母单数量,永不覆盖别人的改动
+  const hasP=!!preDelta&&Object.keys(preDelta).length>0;
+  const movePre=m=>{if(!hasP)return;const np=preQ(m.preQty);
+    Object.entries(preDelta).forEach(([k,v])=>{np[k]=(np[k]||0)+v;if(np[k]<=0)delete np[k];});
+    m.preQty=Object.keys(np).length?np:null;};
   if(DB){
     DB.ref(DB_ROOT+"/orders/"+momNo).transaction(m=>{
       if(!m)return m;
       const nq={...(m.qty||{})};
       Object.entries(delta).forEach(([k,v])=>{nq[k]=(nq[k]||0)+v;if(nq[k]<=0)delete nq[k];});
       const bc=boxCounts(nq);
-      m.qty=nq;m.boxM=bc.bM;m.boxS=bc.bS;m.boxes=bc.total;
+      m.qty=nq;m.boxM=bc.bM;m.boxS=bc.bS;m.boxes=bc.total;movePre(m);
       return m;
     },(err,committed,snap)=>{
       if(err||!committed){toast("母单数量同步冲突,请刷新后重试");return;}
@@ -1443,7 +1497,7 @@ function adjustMotherQty(momNo,delta,cb){
     const nq={...(m.qty||{})};
     Object.entries(delta).forEach(([k,v])=>{nq[k]=(nq[k]||0)+v;if(nq[k]<=0)delete nq[k];});
     const bc=boxCounts(nq);
-    Object.assign(m,{qty:nq,boxM:bc.bM,boxS:bc.bS,boxes:bc.total});
+    Object.assign(m,{qty:nq,boxM:bc.bM,boxS:bc.bS,boxes:bc.total});movePre(m);
     renderAll();cb&&cb(m);
   }
 }
@@ -1519,6 +1573,10 @@ function sumXferHtml(st,d,today){ // 汇总页门店卡上「⇄ 调入 / 调出
   const box='class="note" style="margin:6px 0 0;background:#EEF4F0;border-radius:8px;padding:5px 8px"';
   return ins.map(r=>`<div ${box} data-xfer="in" data-from="${esc(r.fromStore||"")}" data-date="${r.date}" data-state="${r.pending?"pending":"done"}">⇄ ${r.date!==d?md(r.date)+" ":""}调入:${qh(r.qty||{})} ← ${nm(r.fromStore)}(${r.pending?"待签收":"已签收"})</div>`).join("")
     +Object.values(og).sort((a,b)=>a.ts-b.ts).map(g=>`<div ${box} data-xfer="out" data-to="${esc(g.to||"")}" data-date="${d}">⇄ 调出:${qh(g.q)} → ${nm(g.to)}</div>`).join("");}
+function sumPreHtml(st,d){ // 汇总页门店卡上「预订产品」那一行(xc26-029):这一天这家店要取的慕斯礼盒 / 圣诞树各几个(数 = 共用段 preByDay:有效订单按取货日,取了的照算)。只是多显示,不进应送、交接、点收的任何一个数;没有就不写这一行
+  const q=((preByDay()[d]||{})[st])||{};if(!preCount(q))return "";
+  const ps=PRE.filter(p=>q[p.k]>0);
+  return `<div class="note" style="margin:6px 0 0;background:#FBF3E4;border-radius:8px;padding:5px 8px" data-pre-row data-date="${d}" data-store="${st}">这天要取的预订产品:${ps.map((p,i)=>`<span data-k="${p.k}" data-v="${q[p.k]}">${p.n}×${q[p.k]}${i<ps.length-1?" · ":""}</span>`).join("")}</div>`;}
 function undoTransfer(from,saleId){
   const w=WALKIN[from]||{};const s=(w.sales||{})[saleId];if(!s||s.src!=="transfer")return toast("记录不存在");
   const to=s.toStore;const xid=s.xferId;
@@ -1612,6 +1670,16 @@ function capGate(add){ // 唯一一道闸。add={M:n,S:n}=这次净增的盒数�
   return confirm(`盒子额度不够(${now})。存了以后:${after}。\nOwner/客服确认仍要下单?`);
 }
 
+function preCapGate(now,was){ // 预订产品的额度闸(xc26-029;现在只有慕斯礼盒有额度),和上面曲奇那道闸同一种做法。now = 存了以后这张单上的数,was = 原来的数(新单 = 没有)。净增超过剩的:门店拦;客服 / Owner 确认后可超。返回 true=放行
+  const c=preCapState(),a=preQ(now),b=preQ(was),add=p=>(a[p.k]||0)-(b[p.k]||0);
+  const hit=PRE.filter(p=>{const x=c[p.k];return x&&x.cap>0&&add(p)>0&&x.used+add(p)>x.cap;});
+  if(!hit.length)return true;
+  const nowT=hit.map(p=>p.n+preCapText(c[p.k])).join("、");
+  const after=hit.map(p=>p.n+"超 "+(c[p.k].used+add(p)-c[p.k].cap)).join("、");
+  if(!(ROLE&&(ROLE.type==="owner"||ROLE.type==="cs"))){toast(`预订产品额度不够(${nowT}),门店不能再下;请找客服`);return false;}
+  return confirm(`预订产品额度不够(${nowT})。存了以后:${after}。\nOwner/客服确认仍要下单?`);
+}
+
 /* ---------------- 一批的量卖满了就挡住(xc26-019;算法在共用段 bakeGate / bakeRoom) ---------------- */
 function bakeAsk(next,date,want,kind){ // 存之前问一声。next = 假如存了以后的订单表;date = 这张单(这一部分)的取货日;want = {产品代号: 它要几盒};kind = "new" 新单 / "edit" 改单 / "sched" 安排取货。返回 true = 可以存
   if(!Object.keys(BAKES||{}).length)return true;
@@ -1648,8 +1716,8 @@ function renderGauges(){
 }
 function renderCapMarks(){ // 额度会跟着变的那几格(现货、现货安排、到店点收、厨房记录)一变就叫它:顶上两个环、录单表上的「剩 N」跟着重画。订单、上限变了走 renderAll,那里本来就画
   renderGauges();updBakeRoom();
-  const t=document.getElementById("qtyTable");
-  if(t&&!t.contains(document.activeElement))renderQtyTable(); // 正在数量格里打字时先不重画这张表,免得打到一半的数被冲掉;下一次重画时补上
+  const t=document.getElementById("qtyTable"),t2=document.getElementById("preQtyTable");
+  if(t&&!t.contains(document.activeElement)&&!(t2&&t2.contains(document.activeElement)))renderQtyTable(); // 正在数量格里打字时先不重画这张表,免得打到一半的数被冲掉;下一次重画时补上
 }
 
 /* ---------------- 通用弹窗 ---------------- */
@@ -1843,7 +1911,10 @@ const ZHEN={
 "付款随母单":"Paid on Parent Order","子单":"Sub-order","已拆分":"Split",
 "小盒":"Small box","大盒":"Large box","客人信息":"Customer","取货安排":"Pickup","选择礼盒":"Gift Boxes","付款":"Payment","识别手写订单 / 微信截图":"Scan Handwritten Order / Screenshot","售":"sold","售罄":"Sold Out",
 "识别中…":"Scanning…","当场已退现金":"Cash Refunded In Store","转 Owner 备现金":"Send to Owner (cash needed)","已确认退款(终端/平台已原路退)":"Refunded to Original Payment Method","推送客服协助退款":"Send to Customer Service for Refund","尾款安排":"Balance Payment","取货时付":"Pay at Pickup","客服跟进":"CS Follow-up","撤销已取":"Undo Pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"This order has been picked up and is locked. Contact Customer Service to make changes","收起家族,只看命中的子单 ↑":"Collapse order group ↑","保存中…":"Saving…","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out. Check your connection (the status dot must be green) and try again","识别完成,请核对":"Scan complete — please review","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (highlighted in gold). Review every field before saving.",
-"这张单是手动价，减盒 / 换盒型请找 Owner 改":"Custom-price order: ask the Owner to remove boxes or change box sizes"
+"这张单是手动价，减盒 / 换盒型请找 Owner 改":"Custom-price order: ask the Owner to remove boxes or change box sizes",
+/* 预订产品(xc26-029 · 慕斯礼盒、圣诞树) */
+"慕斯礼盒":"Christmas Mousse Set","圣诞树":"Christmas Tree","预订产品":"Pre-order Items","预订产品额度不够":"Pre-order limit reached",
+"个 ×":"×","已归还母单":"returned to the parent order",";家族总额不变":"; the order group total is unchanged",",付款随母单),原单剩":", paid on the parent order); the original order has"
 };
 const ZHEN_RX=[
 [/^已自动应用优惠:小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\),共免 (\S+)$/, "Discount applied: small + large boxes counted together, buy $1 get $2 ($3 small box(es) free), saved $4"],
@@ -2740,6 +2811,18 @@ const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 
   return " · "+(run?MON[ds[0][0]-1]+" "+ds[0][1]+"–"+ds[ds.length-1][1]:ds.map(v=>MON[v[0]-1]+" "+v[1]).join(", "))+" until "+m[2];
 };
 const ZHEN_S=[
+/* 预订产品(xc26-029 · 慕斯礼盒、圣诞树)。产品名放在句子里的,先留着中文,后面那一遍按字典换成 Christmas Mousse Set / Christmas Tree */
+[/ · 不参加买送和员工折扣/g," · Bulk promotion and staff discount don't apply"],
+[/分批大单不能加(.+?),请另开一张定了取货日的单/g,(m,a)=>a+" can't be added to a Bulk Order. Please create a separate order with a set pickup date."],
+[/Square 进来的单不能加(.+?),请另开一张单/g,(m,a)=>a+" can't be added to an order from Square. Please create a separate order."],
+[/^(.+?)只能 (\d+\/\d+ – \d+\/\d+) 取货$/,(m,a,r)=>a+" can only be picked up "+r],
+[/(?:(\d+) 件 · )?(\d+\/\d+ – \d+\/\d+) 取货 · /g,(m,n,r)=>(n?n+" pcs · ":"")+"Pickup "+r+" only · "],
+[/早鸟价,(\d+\/\d+ \d+:\d+) 起 (\$[\d.,]+)/g,"Early Bird until $1 · then $2"],
+[/这天要取的预订产品:/g,"Pre-order items for pickup this day: "],
+[/母单 (\S+) 的「(.+?)」只有 (\d+) 个,不够调拨 (\d+) 个/g,"Parent order $1 has only $3 of \"$2\" — not enough to move $4"],
+[/这张单有(.+?),货在 (\S+),不能跨门店代取/g,"This order includes $1, made for $2 — it can't be picked up at another store"],
+[/确认取消子单 ((?:\d+盒 · )?[^?]*?×\d+)\?/g,"Cancel this sub-order ($1)?"],
+[/确认取消 ((?:\d+盒 · )?[^?]*?×\d+)\?订单保留为「已取消」,库存额度自动释放。/g,"Cancel this order ($1)? The order is kept as \"Cancelled\" and its items are released back to the sales limit."],
 /* 汇总页最上面「厨房在库 · 今天够不够送」卡(xc26-028) */
 [/厨房在库 · 今天够不够送/g,"Kitchen Stock · Enough for Today?"],
 [/三家店合计/g,"All 3 stores"],
@@ -3113,6 +3196,7 @@ function needPin(cb){
 
 /* ---------------- 录单页 ---------------- */
 const fQty={};
+const fPre={};   // 录单页上那两样预订产品的数量(xc26-029):{代号: 数}。存单时进订单的 preQty,不进 qty
 let fStoreVal="", fBatch=false;
 document.getElementById("swBatch").addEventListener("click",function(){
   fBatch=!fBatch; this.classList.toggle("on",fBatch);
@@ -3123,6 +3207,7 @@ document.getElementById("swBatch").addEventListener("click",function(){
   else if(fStoreVal==="MULTI"){fStoreVal=ROLE&&ROLE.type==="store"?ROLE.store:"";document.querySelectorAll("#fStore button").forEach(b=>b.classList.toggle("on",b.dataset.v===fStoreVal));}
   updPickWin();
   document.getElementById("qtyHint").style.display=fBatch?"block":"none";
+  renderQtyTable();   // 分批大单不能加预订产品:那两行跟着灰掉 / 放开
 });
 function typeQty(k,val){
   const n=Math.max(0,Math.min(999,parseInt(val)||0));
@@ -3160,20 +3245,47 @@ function renderQtyTable(){
         <button class="plus" onclick="stepQty('${p.k}',1)" ${out?"disabled":""}>+</button>
       </div></td></tr>`;};
   t.innerHTML=PRODUCTS.map(row).join("");
+  renderPreTable();
   {const tr=document.getElementById("fTaxRow");if(tr)tr.style.display=anyTax()?"":"none";}
-  document.getElementById("fTotal").textContent=cntText(boxCounts(fQty));
+  {const bc=boxCounts(fQty);document.getElementById("fTotal").textContent=withPre(cntText(bc),bc.total>0,fPre);}
   renderFAmount();
 }
+/* 录单页「选择礼盒」下面那两行预订产品(xc26-029 · 慕斯礼盒、圣诞树)。分批大单、正在录 Square 进来的单:不能加(定案 12/14) */
+function preLockWhy(){ // 这两行现在为什么不能加;能加 = ""
+  const nm=PRE.map(p=>p.n).join(" / ");
+  if(fBatch)return "分批大单不能加"+nm+",请另开一张定了取货日的单";
+  if(fSq)return "Square 进来的单不能加"+nm+",请另开一张单";
+  return "";}
+function renderPreTable(){
+  const t=document.getElementById("preQtyTable"),h=document.getElementById("preHead");if(!t)return;
+  const why=preLockWhy(),c=preCapState(),priv=ROLE&&(ROLE.type==="owner"||ROLE.type==="cs");
+  if(why)Object.keys(fPre).forEach(k=>delete fPre[k]);
+  if(h)h.innerHTML=`<b>预订产品</b> · 不参加买送和员工折扣`+(why?`<br><span id="preLock" style="color:var(--danger)">${why}</span>`:"");
+  t.innerHTML=PRE.map(p=>{
+    const x=c[p.k],v=fPre[p.k]||0,u=preUnitNow(p.k),out=!!why||(!!x&&x.out&&!priv);
+    // 额度的标:和曲奇那两行同一种写法(有额度才写;用满了门店看到「售罄」,客服 / Owner 看到「剩 0」/「超 N」)
+    const capTag=!x||!(x.cap>0)?"":(x.out?`<span class="cap-tag soldout-tag" data-f="preCap" data-v="0">${priv?preCapText(x):"售罄"}</span>`:`<span class="cap-tag${x.left<=3?" low":""}" data-f="preCap" data-v="${x.left}">${preCapText(x)}</span>`);
+    const early=!!p.early&&u!==p.price;
+    return `<tr data-pre="${p.k}" class="${out&&!v?"soldout":""}">
+      <td class="qname">${p.n} <span class="box-full">· ${p.full}</span><br><span class="box-tag">${p.sub?p.sub+" · ":""}${preDaysText()} 取货 · <b data-f="preUnit" data-v="${u}">${money(u)}</b></span>${capTag}${early?`<br><span class="box-tag" data-f="preEarly">早鸟价,${preEarlyText(p)} 起 ${money(p.price)}</span>`:""}</td>
+      <td><div class="stepper">
+        <button class="minus" onclick="stepPre('${p.k}',-1)" ${v?"":"disabled"}>−</button>
+        <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v}" onchange="typePre('${p.k}',this.value)" ${why?"disabled":""}>
+        <button class="plus" onclick="stepPre('${p.k}',1)" ${out?"disabled":""}>+</button>
+      </div></td></tr>`;}).join("");
+}
+function stepPre(k,d){ if(preLockWhy())return; fPre[k]=Math.max(0,(fPre[k]||0)+d); if(!fPre[k])delete fPre[k]; renderQtyTable(); }
+function typePre(k,val){ if(preLockWhy())return; const n=Math.max(0,Math.min(999,parseInt(val)||0)); if(n)fPre[k]=n;else delete fPre[k]; renderQtyTable(); }
 const CLOSED_PRODUCTS=new Set([]); // 截单的产品代号。机制保留、清单留空;要截单时在这里加代号、发一版。截单只管预订,现货零售不受影响
 const isCutProd=p=>!!p&&CLOSED_PRODUCTS.has(p.k); // 已截单(标签,所有角色可见)
 const isClosedProd=p=>isCutProd(p)&&!(ROLE&&(ROLE.type==="owner"||ROLE.type==="cs")); // 门店不可下;Owner/客服可下但标已截单
 let fAmtManual=null;
 let fTaxOff=true;
 function fAutoAmt(){
-  return calcAmount(fQty,document.getElementById("fChan").value,fTaxOff);
+  return calcAll(fQty,fPre,null,document.getElementById("fChan").value,fTaxOff).amt;
 }
 function renderFAmount(){
-  const d=calcDetail(fQty,document.getElementById("fChan").value,fTaxOff);
+  const d=calcAll(fQty,fPre,null,document.getElementById("fChan").value,fTaxOff);
   const el=document.getElementById("fAmount"),hint=document.getElementById("fAmtHint");
   const gstN=d.gst>0?`<span style="color:var(--muted)">其中 GST ${money(d.gst)}(已含在总额内)</span><br>`:"";
   if(fAmtManual!=null){
@@ -3202,7 +3314,7 @@ function renderFAmount(){
 function syncSubmitBar(){ // 底部固定条上的「共 N 盒」和金额:照抄上面两格现成的数,不另算
   const a=document.getElementById("barAmount"),t=document.getElementById("barTotal");if(!a||!t)return;
   a.textContent=document.getElementById("fAmount").textContent;
-  t.textContent=TT("共 "+cntText(boxCounts(fQty)));
+  {const bc=boxCounts(fQty);t.textContent=TT("共 "+withPre(cntText(bc),bc.total>0,fPre));}
 }
 document.getElementById("btnPriceEdit").addEventListener("click",()=>{
   const auto=fAutoAmt();
@@ -3292,7 +3404,7 @@ function dupModal(matches,onAdd){
   const list=matches.map(o=>`<div class="ocard ${o.store}" style="cursor:default">
     <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
       <span class="badge ${o.store}">${o.store}</span>${o.batch?'<span class="badge batch">分批</span>':""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}</div>
-    <div class="oitems">${itemsText(o.qty)}(${o.boxes}盒)${o.batch?"":" · 取货 "+(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))}</div></div>`).join("");
+    <div class="oitems">${withPre(itemsText(o.qty)+"("+o.boxes+"盒)",o.boxes>0,o.preQty)}${o.batch?"":" · 取货 "+(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))}</div></div>`).join("");
   openModal(mhead("⚠ 发现疑似重复订单")+`
     <p class="note" style="margin:0 0 10px">同一客人已有以下订单,请确认这是<b>加单</b>还是<b>重复录入</b>:</p>${list}
     <div class="row" style="margin-top:12px">
@@ -3356,6 +3468,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   }
   const payOther=document.getElementById("fPayOther").value.trim();
   const {bM,bS,total}=boxCounts(fQty);
+  const pre=preLockWhy()?{}:preQ(fPre), preN=preCount(pre);   // 这张单上的预订产品(xc26-029);分批大单、Square 进来的单没有
   if(!name)return toast("请填客人姓名");
   if(!fStoreVal)return toast("请选取货门店");
   if(!fBatch){
@@ -3363,6 +3476,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     if(Object.entries(fQty).some(([k,v])=>v>0&&isCutProd(PRODUCTS.find(p=>p.k===k)))&&!confirm("本单含已截单产品,确认仍要下单?"))return;
     if(!date)return toast("请选取货日期(每张单都要手选,不再有默认)");
     if(!dateOk(date))return toast("取货日期须在 "+dateRangeText());
+    if(preN&&!preDayOk(date))return toast(preDayMsg());   // 单里有慕斯礼盒 / 圣诞树:只能那三天取(单里的曲奇跟着这一天)
     if(date<todayStr()){
       if(!(ROLE&&(ROLE.type==="cs"||ROLE.type==="owner")))return toast("取货日期不能早于今天("+fmtMD(todayStr())+");补录旧单请找客服");
       if(!confirm(`取货日期 ${fmtMD(date)} 早于今天,确定是补录旧单?`))return;
@@ -3373,10 +3487,11 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     const tv=(document.getElementById("fTime")||{}).value||"";
     if(tv&&!timeOk(fStoreVal,tv,""))return toast(pickWinText(fStoreVal,""));
   }
-  if(total===0)return toast("请选择至少一件产品");
+  if(total+preN===0)return toast("请选择至少一件产品");
   if(payM==="其它"&&!payOther)return toast("选「其它」付款方式需填写说明");
   if(fStoreVal==="MULTI"&&!fBatch)return toast("「多店取货」只用于分批大单");
   if(!capGate({M:bM,S:bS}))return; // 额度一道闸(定日单、分批大单都走这里)
+  if(!preCapGate(pre,null))return;  // 慕斯礼盒的额度(圣诞树没有额度)
   if(!fBatch&&!fSq&&!bakeAsk({...ORDERS,"~new":{no:"~new",status:"有效",pickupDate:date,store:fStoreVal,qty:{...fQty}}},date,fQty,"new"))return; // 这批接不接得下。分批大单没有取货日、Square 进来的单客人已经付了钱:不挡
   const cand={name,phone,pickupDate:date,batch:fBatch,
     pay:document.getElementById("fPay").value, unpaidPlan, qty:{...fQty}};
@@ -3394,7 +3509,8 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   }
   const doSave=()=>prepayGate(cand,()=>{
     const payLbl=payM?(payM==="其它"?"其它:"+payOther:payM):"—";
-    const autoD=calcDetail(fQty,document.getElementById("fChan").value,fTaxOff);
+    const preU=preUnitPatch(pre,null);   // 慕斯单价:按点「提交」这一下的钟定,记在单上;下面的应收用的就是这个价
+    const autoD=calcAll(fQty,pre,preU,document.getElementById("fChan").value,fTaxOff);
     const autoAmt=autoD.amt;
     // Square 单:页面算的应收和 Square 实收不一样时,总额、已收、钱账都记 Square 实收,按手动定价的单对待(约定三之二第 1 条);一样的就是普通单
     const sqGot=sqx?Math.round((+sqx.sq.cookiePaid||0)*100)/100:0, sqFix=(sqx&&sqGot>0&&Math.abs(autoAmt-sqGot)>0.005)?sqGot:null;
@@ -3411,7 +3527,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     const rows=[
       ["客人",name+(phone?" · "+phone:"")],
       ["取货",fBatch?"分批大单(日期灵活)":fmtMD(date)+" · "+STORE_NAME[fStoreVal]],
-      ["产品",itemsText(fQty)+"(共 "+total+" 盒)"],
+      ["产品",withPre(itemsText(fQty)+"(共 "+total+" 盒)",total>0,pre)],
       ["订单总额",money(amt)+(sqFix!=null?`(Square 实收;按价目 ${money(autoAmt)||"$0"})`:promoTag+(fAmtManual!=null?"(手动定价)":""))],
       ["已收 / 待收",money(paidV)+" / "+money(Math.max(0,Math.round((amt-paidV)*100)/100))],
       ["付款",payStat+" · "+payLbl],
@@ -3457,16 +3573,17 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
           status:"有效",pickedUp:false,orderDate:todayStr(),createdAt:Date.now(),createdBy:staff,
           createdStore:ROLE&&ROLE.type==="store"?ROLE.store:null};
         if(fBatch){o.batch=true;o.pickups={};} else o.pickupDate=date;
+        if(preN){o.preQty={...pre};Object.entries(preU).forEach(([k,v])=>{if(v!=null)o[k]=v;});}   // 预订产品另开一格;qty / boxS / boxM / boxes 只算曲奇
         if(sqx)o.sqId=sqx.id; // 订单上只多这一格:Square 的长编号(短号在收款凭证号那一格)
         saveOrder(o,()=>{
           done=true;clearTimeout(dog);closeModal();
           if(paidV>0)addLedger({orderNo:no,type:"订单收款",pm:payM==="其它"?(payOther||"其它"):payM,amt:Math.round(paidV*100)/100,staff,ref:"录单收款"});
-          logOp(no,staff,"创建订单",`${total}盒 ${money(amt)}${o.manualPrice?"(手动定价)":""} · ${o.batch?"分批大单":fmtMD(date)} ${o.store} · ${o.pay}`);
-          toast(`已保存 ${no} · ${total}盒 ${money(amt)}`);
+          logOp(no,staff,"创建订单",`${withPre(total+"盒",total>0,pre)} ${money(amt)}${o.manualPrice?"(手动定价)":""} · ${o.batch?"分批大单":fmtMD(date)} ${o.store} · ${o.pay}`);
+          toast(`已保存 ${no} · ${withPre(total+"盒",total>0,pre)} ${money(amt)}`);
           if(sqx){logOp(no,staff,"来自 Square 单",String(sqx.sq.sqRef||sqx.id)+(sqFix!=null?` · Square 实收 ${money(sqFix)},按价目 ${money(autoAmt)||"$0"}`:""));
             sqDone(sqx.id,no,staff,false,null,sqx.sq);sqLeave(false);}
           ["fName","fPhone","fRef","fNote","fPayOther","fPaid"].forEach(id=>document.getElementById(id).value="");
-          Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
+          Object.keys(fQty).forEach(k=>delete fQty[k]);Object.keys(fPre).forEach(k=>delete fPre[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
           fAmtManual=null;
           document.getElementById("fPay").value=payChoices()[0];document.getElementById("fPayM").value="";
           document.getElementById("fPayOtherWrap").style.display="none";
@@ -3494,7 +3611,7 @@ function orderCard(o,forPickup){
       <div class="pkinfo">
         <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
           ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}${sqBadges(o)}</div>
-        <div class="oitems">${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})</div>
+        <div class="oitems">${preCount(o.preQty)?oItems(o)+(o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")):`${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})`}</div>
         <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
       </div>
       <button class="pkbtn ${o.pickedUp?"done":""}" onclick="event.stopPropagation();togglePick('${o.no}')">${o.pickedUp?"已取 ✓":"未取"}</button>
@@ -3515,7 +3632,7 @@ function orderCard(o,forPickup){
       ${bat}${o.exception?'<span class="badge exc">例外</span>':""}
       ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}${sqBadges(o)}
     </div>
-    <div class="oitems">${items} <b>(${o.boxes}盒${o.parentNo?"":(o.amount!=null?" · "+money(o.amount):"")})</b>${o.parentNo?'<span class="z"> · 付款随母单</span>':""}${o.manualPrice&&!o.parentNo?'<span class="badge batch" style="margin-left:6px">手动价</span>':""}</div>
+    <div class="oitems">${preCount(o.preQty)?`${oItems(o)}${o.parentNo?"":(o.amount!=null?` <b>· ${money(o.amount)}</b>`:"")}`:`${items} <b>(${o.boxes}盒${o.parentNo?"":(o.amount!=null?" · "+money(o.amount):"")})</b>`}${o.parentNo?'<span class="z"> · 付款随母单</span>':""}${o.manualPrice&&!o.parentNo?'<span class="badge batch" style="margin-left:6px">手动价</span>':""}</div>
     <div class="ometa">${o.batch?"分批取货,日期灵活":"取货 "+(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))} · ${esc(fmtPhone(o.phone)||"无电话")} · ${payLabel}${link}${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
     ${o.status!=="有效"?`<div class="sect">生命周期</div>
       <div class="kv"><span>创建</span><b>${esc(o.createdBy||"?")} · ${o.orderDate||""}</b></div>
@@ -3527,7 +3644,7 @@ function orderCard(o,forPickup){
       if(!kids.length)return "";
       const ks=kids.filter(c=>c.status==="有效");
       const kb=ks.reduce((s,c)=>s+(c.boxes||0),0),kp=ks.filter(c=>c.pickedUp).reduce((s,c)=>s+(c.boxes||0),0);
-      return `<div class="ometa" style="margin-top:2px"><b>子单在册 ${kb}盒(已取${kp}·待取${kb-kp}) · 母单自留 ${o.boxes}盒 · 合计 ${kb+o.boxes}盒</b></div><div class="ometa" style="margin-top:2px">已拆分 ${kids.length} 张子单:`+kids.map(c=>`<br>&nbsp;&nbsp;${c.no.slice(-1)} · ${esc(c.name)} ${esc(fmtPhone(c.phone)||"")} · ${c.boxes}盒 ${c.pickupDate?fmtMD(c.pickupDate):""} · ${c.status!=="有效"?c.status:(c.pickedUp?"已取✓":"待取")}`).join("")+`</div>`;})()}
+      return `<div class="ometa" style="margin-top:2px"><b>子单在册 ${kb}盒(已取${kp}·待取${kb-kp}) · 母单自留 ${o.boxes}盒 · 合计 ${kb+o.boxes}盒${preCount(famPreOf(o))?" · "+preText(famPreOf(o)):""}</b></div><div class="ometa" style="margin-top:2px">已拆分 ${kids.length} 张子单:`+kids.map(c=>`<br>&nbsp;&nbsp;${c.no.slice(-1)} · ${esc(c.name)} ${esc(fmtPhone(c.phone)||"")} · ${oCount(c)} ${c.pickupDate?fmtMD(c.pickupDate):""} · ${c.status!=="有效"?c.status:(c.pickedUp?"已取✓":"待取")}`).join("")+`</div>`;})()}
     ${dead?"":`<div class="oacts">
       <button class="primary" onclick="event.stopPropagation();openDetail('${o.no}')">详情</button>
       <button class="danger" onclick="event.stopPropagation();doCancel('${o.no}')">取消订单</button>
@@ -3559,7 +3676,8 @@ function orderHit(o,key){ // 这张单对不对得上:名字(不分大小写) / 
     ||(!!d&&normPhone(String(o.phone||"")).includes(d))
     ||no.includes(t)
     ||(!!n&&no.replace(/-/g,"").includes(n))
-    ||Object.values(o.reserves||{}).some(r=>!!r&&(String(r.picker||"").toLowerCase().includes(t)||(!!d&&normPhone(String(r.pickerPhone||"")).includes(d))));
+    ||Object.values(o.reserves||{}).some(r=>!!r&&(String(r.picker||"").toLowerCase().includes(t)||(!!d&&normPhone(String(r.pickerPhone||"")).includes(d))))
+    ||PRE.some(p=>preQ(o.preQty)[p.k]&&((t.length>=2&&p.n.includes(t))||(t.length>=4&&p.full.toLowerCase().includes(t)&&!"christmas".includes(t))));
 }
 function renderOrders(){
   const txt=document.getElementById("qText").value.trim().toLowerCase();
@@ -3603,6 +3721,7 @@ function renderOrders(){
 }
 
 /* ---------------- 订单详情 / 修改 ---------------- */
+let ePre={};   // 改单窗口里那两样预订产品的数量(xc26-029);分批大单没有
 let eQty={},eStore="",eNo="",eAmtTouched=false,eAmtHand=false,eChanCtx="",ePickTimeV=null;
 function openDetail(no){
   const o=ORDERS[no]; if(!o)return;
@@ -3610,7 +3729,8 @@ function openDetail(no){
   const pkKeys=o.batch?Object.entries(o.pickups||{}).sort((a,b)=>((a[1].date||"").localeCompare(b[1].date||""))):[];
   const pkList=o.batch?pkKeys.map(([k,r])=>`<div class="wlog" style="${r.voided?"opacity:.45;text-decoration:line-through":""}"><span>${fmtMD(r.date)} 取 ${itemsText(r.qty)}${r.staff?" · "+esc(r.staff):""}${r.voided?" · 已作废:"+esc(r.voidReason||""):""}</span><b>${r.boxes}盒</b>${(!r.voided&&ROLE&&(ROLE.type==="cs"||ROLE.type==="owner"))?`<button class="btn small ghost" style="margin-left:6px" onclick="event.stopPropagation();voidBatchPick('${o.no}','${k}')">作废</button>`:""}</div>`).join(""):"";
   const prodLines=PRODUCTS.filter(p=>o.qty&&o.qty[p.k]>0)
-    .map(p=>`<div class="kv"><span>${p.n}</span><b>${o.qty[p.k]} 盒</b></div>`).join("");
+    .map(p=>`<div class="kv"><span>${p.n}</span><b>${o.qty[p.k]} 盒</b></div>`).join("")
+    +PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>`<div class="kv" data-pre-line="${p.k}"><span>${p.n}</span><b><span data-f="preN" data-v="${preQ(o.preQty)[p.k]}">${preQ(o.preQty)[p.k]}</span> 个 × <span data-f="preU" data-v="${preUnitOf(p.k,o)}">${money(preUnitOf(p.k,o))}</span></b></div>`).join("");   // 预订产品(xc26-029):一样一行,写数量和这张单上的单价
   const {text:payLine,rows:_lr,gap:_gap}=payLineOf(o); // 「付款」那一行、台账上这张单的每一笔、台账前收的钱:共用段里算
   const rem=o.batch?batchRemainQty(o):null;
   const kidsAll=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
@@ -3632,7 +3752,7 @@ function openDetail(no){
     <div class="kv"><span>客人</span><b>${esc(o.name)}${o.phone?" · "+esc(fmtPhone(o.phone)):""}</b></div>
     <div class="kv"><span>取货</span><b>${o.batch?"分批取货,日期灵活":(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))+" · "+STORE_NAME[o.store]}</b></div>
     ${prodLines}
-    <div class="kv"><span>盒数合计</span><b>${o.boxes} 盒</b></div>
+    ${(o.boxes||0)>0||!preCount(o.preQty)?`<div class="kv"><span>盒数合计</span><b>${o.boxes} 盒</b></div>`:""}
     
     ${o.parentNo?`<div class="kv"><span>付款归属</span><b>付款随母单 ${o.parentNo}(金额/渠道见母单)</b></div><div style="display:none">`:""}
     <div class="kv"><span>订单总额</span><b>${(()=>{const ft=famTotalOf(o);return ft!=null?money(ft):"—";})()}${Object.values(ORDERS).some(c=>c.parentNo===o.no&&c.status==="有效")?"(家族)":(o.manualPrice?"(手动价)":"")}</b></div>
@@ -3677,7 +3797,7 @@ function openDetail(no){
       ${!o.refunded?`<button class="btn small" style="margin:4px 0" onclick="closeModal();openMarkRefund('${o.no}')">标记已退款</button>`:""}`:""}`:""}
     ${(()=>{const kids=Object.values(ORDERS).filter(c=>c.parentNo===o.no).sort((a,b)=>a.no.localeCompare(b.no));
       if(!kids.length)return "";
-      return `<div class="sect">关联子单(取货请到具体子单核销)</div>`+kids.map(c=>`<div class="kv"><span>${c.no} · ${esc(c.name)} ${esc(fmtPhone(c.phone)||"")} · ${c.boxes}盒 ${c.pickupDate?fmtMD(c.pickupDate):""}</span><span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><b>${c.status!=="有效"?"Cancel":(c.pickedUp?"已取✓":"待取")}</b><button class="btn small ghost" onclick="closeModal();openDetail('${c.no}')">查看</button>${c.status==="有效"&&!(c.pickedUp&&ROLE&&ROLE.type==="store")?`<button class="btn small ghost" onclick="closeModal();openEdit('${c.no}')">修改</button><button class="btn small ghost" style="color:var(--danger)" onclick="closeModal();doCancel('${c.no}')">取消</button>`:""}</span></div>`).join("");})()}
+      return `<div class="sect">关联子单(取货请到具体子单核销)</div>`+kids.map(c=>`<div class="kv"><span>${c.no} · ${esc(c.name)} ${esc(fmtPhone(c.phone)||"")} · ${oCount(c)} ${c.pickupDate?fmtMD(c.pickupDate):""}</span><span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><b>${c.status!=="有效"?"Cancel":(c.pickedUp?"已取✓":"待取")}</b><button class="btn small ghost" onclick="closeModal();openDetail('${c.no}')">查看</button>${c.status==="有效"&&!(c.pickedUp&&ROLE&&ROLE.type==="store")?`<button class="btn small ghost" onclick="closeModal();openEdit('${c.no}')">修改</button><button class="btn small ghost" style="color:var(--danger)" onclick="closeModal();doCancel('${c.no}')">取消</button>`:""}</span></div>`).join("");})()}
     ${o.payNote?`<div class="kv"><span>付款归属</span><b>${esc(o.payNote)}</b></div>`:""}
     <div class="sect">备注记录 <button class="btn small ghost" style="margin-left:6px" onclick="closeModal();openAddNote('${o.no}')">＋添加</button></div>
     ${(()=>{const ns=noteStream(o);return ns.length?ns.map(e=>`<div class="wlog" data-nt><span>${new Date(e.ts).toLocaleString("zh",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} <b>${esc(e.staff||"")}</b>${e.store?`(${STORE_NAME[e.store]||e.store})`:""}${e.kind&&e.kind!=="备注"?` [${e.kind}]`:""} ${esc(e.t)}</span></div>`).join(""):'<div class="note">暂无备注</div>';})()}
@@ -3829,7 +3949,7 @@ window.undoPicked=(no)=>{
 };
 function openEdit(no){
   const o=ORDERS[no]; if(!o||o.status!=="有效")return;
-  eNo=no; eQty={...(o.qty||{})}; eStore=o.store; ePickTimeV=null;
+  eNo=no; eQty={...(o.qty||{})}; ePre=o.batch?{}:preQ(o.preQty); eStore=o.store; ePickTimeV=null;
   openModal(mhead(`${no} 修改订单`)+`
     <div class="row">
       <div><label class="f">姓名</label><input type="text" id="eName" value="${esc(o.name)}"></div>
@@ -3889,7 +4009,7 @@ function openEdit(no){
   {const dEl=document.getElementById("eDate");if(dEl)["change","input"].forEach(ev=>dEl.addEventListener(ev,updEWin));}
   window._eGoodsV="";
   const updGoods=()=>{const wrap=document.getElementById("eGoodsWrap");if(!wrap)return;const dEl=document.getElementById("eDate");
-    const show=!o.batch&&!o.pickedUp&&!!dEl&&dEl.value!==o.pickupDate&&o.pickupDate<=todayStr()&&eStore===o.store;
+    const show=!o.batch&&!o.pickedUp&&!!dEl&&dEl.value!==o.pickupDate&&o.pickupDate<=todayStr()&&eStore===o.store&&(o.boxes||0)>0;   // 只有预订产品、没有曲奇的单:没有「货保留在店 / 放出当现货」这一问
     wrap.style.display=show?"":"none";
     if(show){const h=document.getElementById("eGoodsHint");if(h)h.textContent=hasShipFor(o.pickupDate,o.store)?`客服 ${fmtMD(o.pickupDate)} 记过该店交接,货应已在店`:`${fmtMD(o.pickupDate)} 没有该店交接记录,请核实货是否已送到`;}
     else window._eGoodsV="";};
@@ -3908,7 +4028,8 @@ function openEdit(no){
   });
   {const _a=document.getElementById("eAmtAuto");if(_a)_a.onclick=()=>{
     const fq={...eQty};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(c.qty||{}).forEach(([k,v])=>fq[k]=(fq[k]||0)+(+v||0));});
-    const auto=calcAmount(fq,o.channel,(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0);
+    const fp={...preQ(ePre)};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(preQ(c.preQty)).forEach(([k,v])=>fp[k]=(fp[k]||0)+v);});
+    const auto=calcAll(fq,fp,o,o.channel,(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0).amt;
     document.getElementById("eAmt").value=auto;eAmtTouched=false;eAmtHand=true;
     toast("已按价目算出 "+money(auto)+(Object.keys(fq).length!==Object.keys(eQty).length||JSON.stringify(fq)!==JSON.stringify(eQty)?"(含子单)":""));
   };}
@@ -3930,25 +4051,38 @@ function renderEQty(){
         <span class="qv">${v}</span>
         <button onclick="eStep('${p.k}',1,${min})" ${isClosedProd(p)?"disabled style='opacity:.35' title='已截单'":(isCutProd(p)?"title='已截单(客服/Owner 可加)'":"")}>+</button>
       </div></td></tr>`;};
-  document.getElementById("eQtyTable").innerHTML=PRODUCTS.map(row).join("");
-  document.getElementById("eTotal").textContent=cntText(boxCounts(eQty));
+  // 预订产品(xc26-029):一样一行,小字写这张单上的单价。分批大单的改单窗口没有这两行(定案 12/14)
+  const eo=ORDERS[eNo]||{};
+  const prow=p=>{const v=ePre[p.k]||0;
+    return `<tr data-pre="${p.k}">
+      <td class="qname">${p.n}<span class="box-tag" data-f="preUnit" data-v="${preUnitOf(p.k,eo)}">${money(preUnitOf(p.k,eo))}</span></td>
+      <td><div class="stepper">
+        <button onclick="ePreStep('${p.k}',-1)" ${v>0?"":"disabled style='opacity:.35'"}>−</button>
+        <span class="qv">${v}</span>
+        <button onclick="ePreStep('${p.k}',1)">+</button>
+      </div></td></tr>`;};
+  document.getElementById("eQtyTable").innerHTML=PRODUCTS.map(row).join("")+(eo.batch?"":PRE.map(prow).join(""));
+  {const bc=boxCounts(eQty);document.getElementById("eTotal").textContent=withPre(cntText(bc),bc.total>0,ePre);}
 }
 /* xc26-009:手动定价的单,不是 Owner 的人改数量以后总额该是多少。
    每种盒都不比原来少 → 原总额 + 加的那几盒单独按价目算的价(数量和原来一样 = 原总额);
    有一种盒比原来少(保存会被挡住)→ 还是原总额。修改窗口里那一格显示的、保存时记的,都用这一个数。 */
-function handTotalOf(o,qty,taxOff){
-  const base=+o.amount||0,pos={};let less=false;
+function handTotalOf(o,qty,taxOff,pre){ // pre = 改完以后的预订产品数量(xc26-029;不给 = 没动):和盒一样,加的那几个单独按单价算,有一样比原来少 = 还是原总额
+  const base=+o.amount||0,pos={},posP={};let less=false;
   PRODUCTS.forEach(p=>{const d=(+(qty&&qty[p.k])||0)-((o.qty&&+o.qty[p.k])||0);if(d>0)pos[p.k]=d;else if(d<0)less=true;});
-  return less?base:Math.round((base+calcAmount(pos,o.channel,taxOff))*100)/100;
+  {const a=preQ(o.preQty),b=pre===undefined?a:preQ(pre);PRE.forEach(p=>{const d=(b[p.k]||0)-(a[p.k]||0);if(d>0)posP[p.k]=d;else if(d<0)less=true;});}
+  return less?base:Math.round((base+calcAmount(pos,o.channel,taxOff)+preAmount(posP,o))*100)/100;
 }
-function eStep(k,d,min){ eQty[k]=Math.max(min||0,(eQty[k]||0)+d); if(!eQty[k])delete eQty[k]; renderEQty();
+function eStep(k,d,min){ eQty[k]=Math.max(min||0,(eQty[k]||0)+d); if(!eQty[k])delete eQty[k]; renderEQty(); eAmtRefresh(); }
+function ePreStep(k,d){ ePre[k]=Math.max(0,(ePre[k]||0)+d); if(!ePre[k])delete ePre[k]; renderEQty(); eAmtRefresh(); }   // 改单窗口里预订产品的加减
+function eAmtRefresh(){ // 数量一动,「订单总额」那一格跟着算(曲奇 + 预订产品;慕斯礼盒用这张单上记的价)
   const _tOff=(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0;
   if(!eAmtTouched){
     const el=document.getElementById("eAmt"),pm=document.getElementById("ePayM");
-    if(el)el.value=calcAmount(eQty,eChanCtx,_tOff);
+    if(el)el.value=calcAll(eQty,ePre,ORDERS[eNo],eChanCtx,_tOff).amt;
   }else{ // 手动定价的单、不是 Owner:灰着的「订单总额」跟着数量显示(Owner 的那一格照旧不自动动)
     const o=ORDERS[eNo],el=document.getElementById("eAmt");
-    if(el&&o&&o.manualPrice&&!o.parentNo&&!(ROLE&&ROLE.type==="owner"))el.value=handTotalOf(o,eQty,_tOff);
+    if(el&&o&&o.manualPrice&&!o.parentNo&&!(ROLE&&ROLE.type==="owner"))el.value=handTotalOf(o,eQty,_tOff,ePre);
   }
 }
 
@@ -3958,15 +4092,15 @@ function saveEdit(o){
     const name=document.getElementById("eName").value.trim();
   // —— 改取货门店的装车闸(所有角色一致;分批单无固定店不涉) ——
   const newStoreV=(typeof eStore!=="undefined"&&eStore)||o.store;
-  if(!o.batch&&newStoreV&&newStoreV!==o.store){
+  if(!o.batch&&newStoreV&&newStoreV!==o.store&&((o.boxes||0)>0||boxCounts(eQty).total>0)){   // 只有预订产品、没有曲奇的单不过这道闸:它们不随车、不占现货
     const d=(document.getElementById("eDate")&&document.getElementById("eDate").value)||o.pickupDate;
     // 原店的闸要看"这张单原来的日期"有没有装过车(货是否已经发去原店),不是看新日期
     const oldD=o.pickupDate||d;
-    const shippedOld=(sumQ2(shippedFor(oldD,o.store)["订单"])+sumQ2(shippedFor(oldD,o.store)["现货"]))>0;
+    const shippedOld=(o.boxes||0)>0&&(sumQ2(shippedFor(oldD,o.store)["订单"])+sumQ2(shippedFor(oldD,o.store)["现货"]))>0;
     if(shippedOld&&!(ROLE&&ROLE.type==="owner"))return toast(`原定 ${STORE_NAME[o.store]} ${fmtMD(oldD)} 已装车交接,货可能已在原店,不能再改门店;客人到店请用「跨店代取」`);
     if(shippedOld&&!confirm(`原定 ${STORE_NAME[o.store]} ${fmtMD(oldD)} 已装车交接,货可能已发去原店。Owner 确认仍改店?(需自行安排货物)`))return;
     const shippedNew=(sumQ2(shippedFor(d,newStoreV)["订单"])+sumQ2(shippedFor(d,newStoreV)["现货"]))>0;
-    if(shippedNew){
+    if(shippedNew&&boxCounts(eQty).total>0){
       const wc=walkinCalc(newStoreV,d),lack=[];
       PRODUCTS.forEach(p=>{const need=(eQty[p.k]||0);if(need>((wc[p.k]&&wc[p.k].remain)||0))lack.push(`${p.n}×${need-((wc[p.k]&&wc[p.k].remain)||0)}`);});
       if(lack.length)return toast(`${STORE_NAME[newStoreV]} 当日车已装、现货不足(缺 ${lack.join("、")}),无法改店;可用「跨店代取」`);
@@ -3982,19 +4116,21 @@ function saveEdit(o){
   const payOther=(document.getElementById("ePayOther")||{value:""}).value.trim();
   if(payM==="其它"&&!payOther)return toast("选「其它」付款方式需填写说明");
   const nb=boxCounts(eQty);
-  if(nb.all===0)return toast("产品数量不能全为0");
+  const nP=o.batch?{}:preQ(ePre), oP=preQ(o.preQty), preChg=PRE.some(p=>(nP[p.k]||0)!==(oP[p.k]||0));   // 预订产品:改完的数、原来的数、动了没有(xc26-029)
+  if(nb.all+preCount(nP)===0)return toast("产品数量不能全为0");
   /* xc26-009(定案「客服 / 门店改手动定价的单」· 减盒、换盒型:挡住):不是 Owner 的人改手动定价的单,
      只要有一种盒比原来少(减盒;盒数不变只换盒型;一种加一种减也算)就不保存、不写库、不记改动记录,窗口留着。付没付清、有没有子单、是不是分批都一样。 */
   const _qOld=k=>(o.qty&&+o.qty[k])||0, _qNew=k=>+eQty[k]||0;
-  const _qLess=PRODUCTS.some(p=>_qNew(p.k)<_qOld(p.k)), _qMore=PRODUCTS.some(p=>_qNew(p.k)>_qOld(p.k));
+  const _qLess=PRODUCTS.some(p=>_qNew(p.k)<_qOld(p.k))||PRE.some(p=>(nP[p.k]||0)<(oP[p.k]||0)), _qMore=PRODUCTS.some(p=>_qNew(p.k)>_qOld(p.k))||PRE.some(p=>(nP[p.k]||0)>(oP[p.k]||0));
   if(!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&!o.parentNo&&_qLess)return toast("这张单是手动价，减盒 / 换盒型请找 Owner 改");
   const eAmtV=parseFloat(document.getElementById("eAmt").value);
   const eTaxOff=(document.getElementById("eTax")&&!document.getElementById("eTax").checked)?1:0;
   // 手动定价的单、不是 Owner 的人加盒:新总额 = 原手动价 + 加的盒单独的价。下面「改成已付时已收记多少」跟着这个数(和不是手动价的单一个做法)
-  const newAmt=(!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&!o.parentNo&&_qMore&&!_qLess)?handTotalOf(o,eQty,eTaxOff)
+  const newAmt=(!(ROLE&&ROLE.type==="owner")&&o.manualPrice&&!o.parentNo&&_qMore&&!_qLess)?handTotalOf(o,eQty,eTaxOff,nP)
     :(isNaN(eAmtV)?null:Math.round(eAmtV*100)/100);
   const famQ={...eQty};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(c.qty||{}).forEach(([k,v])=>famQ[k]=(famQ[k]||0)+(+v||0));});
-  const autoNow=calcAmount(famQ,o.channel,eTaxOff);
+  const famP={...nP};Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(preQ(c.preQty)).forEach(([k,v])=>famP[k]=(famP[k]||0)+v);});   // 一家(母单 + 有效子单)的预订产品
+  const autoNow=calcAll(famQ,famP,o,o.channel,eTaxOff).amt;
   let newPaid=parseFloat(document.getElementById("ePaid").value);
   newPaid=isNaN(newPaid)?0:Math.round(newPaid*100)/100;
   const newPay=document.getElementById("ePay").value;
@@ -4013,9 +4149,12 @@ function saveEdit(o){
     amount:newAmt,autoAmount:autoNow,manualPrice:newAmt!=null&&Math.abs(newAmt-autoNow)>0.005,gstAmt:(newAmt!=null&&Math.abs(newAmt-autoNow)>0.005)?null:calcDetail(eQty,o.channel,eTaxOff).gst,gstOn:(eTaxOff?null:1),paid:newPaid,
     pay:newPay,duePlan:_duePlanV,payMethod:payM,payOther:payM==="其它"?payOther:"",
     notes:document.getElementById("eNote").value.trim(),updatedAt:Date.now()};
+  // 预订产品另开的那一格和慕斯单价(只有这张单本来有、或者这次加了,才写这两格;只有曲奇的单一格不多写)。单价:原来记着的沿用,第一次加的按现在的钟定,一家里一个都不剩了就清掉
+  if(!o.batch&&(preChg||preCount(oP))){patch.preQty=preCount(nP)?{...nP}:null;Object.assign(patch,o.parentNo?preUnitPatch(nP,ORDERS[o.parentNo]||o):preUnitPatch(famP,o));}   // 子单照母单的价
   if(!o.batch){
     const nd=document.getElementById("eDate").value;
     if(!dateOk(nd))return toast("取货日期须在 "+dateRangeText());
+    if(preCount(nP)&&!preDayOk(nd))return toast(preDayMsg());   // 单里有慕斯礼盒 / 圣诞树:只能那三天取(「照 Square 改」也走这里)
 
     patch.pickupDate=nd;
   }
@@ -4027,7 +4166,7 @@ function saveEdit(o){
   let _goodsV=null;const _oldPickD=o.pickupDate;
   if(!o.batch&&!o.pickedUp&&patch.pickupDate!==o.pickupDate){
     if(patch.store!==o.store){if(o.atStore){patch.atStore=null;diffs.push("换店:清除「货已在店」");}}
-    else if(o.pickupDate<=todayStr()){
+    else if(o.pickupDate<=todayStr()&&(o.boxes||0)>0){
       _goodsV=window._eGoodsV||"";
       if(!_goodsV)return toast("请选择:货保留在店,还是放出当现货");
       if(_goodsV==="keep"){patch.atStore=o.pickupDate;diffs.push(`货保留在店(${fmtMD(o.pickupDate)}送达),新日期不再装车`);}
@@ -4041,6 +4180,7 @@ function saveEdit(o){
     });
     if((o.boxes||0)!==nb.total)diffs.push(`合计 ${o.boxes}盒→${nb.total}盒`);
   }
+  PRE.forEach(p=>{const ov=oP[p.k]||0,nv=nP[p.k]||0;if(ov!==nv)diffs.push(`${p.n} ${ov}个→${nv}个`);});
   // 门店、日期、钟点三样里改了任何一样:改完的组合要在取货时间表里;三样都没动的老单不回头查
   if(ePickTimeV!==null){if(ePickTimeV&&(newStoreV!==o.store||patch.pickupDate!==o.pickupDate||ePickTimeV!==(o.pickupTime||""))&&!timeOk(newStoreV,ePickTimeV,patch.pickupDate))return toast(pickWinText(newStoreV,patch.pickupDate));if((o.pickupTime||"")!==ePickTimeV){diffs.push("取货时间 "+(o.pickupTime||"—")+"→"+(ePickTimeV||"—"));patch.pickupTime=ePickTimeV||null;}}
   if(patch.pay!==o.pay)diffs.push(`付款状态 ${o.pay}→${patch.pay}`);
@@ -4052,6 +4192,7 @@ function saveEdit(o){
   if(patch.notes!==(o.notes||""))diffs.push("备注已修改");
   // 额度一道闸:改单只看这张单净增的盒数。子单加盒是从母单搬过来的,合计不变,不过闸
   if(!o.parentNo&&!capGate({M:nb.bM-(o.boxM||0),S:nb.bS-(o.boxS||0)}))return;
+  if(!o.parentNo&&!preCapGate(nP,oP))return;   // 慕斯礼盒的额度:同样只看这张单净增的
   {const nx={...ORDERS,[o.no]:{...o,...patch}},mom=o.parentNo&&ORDERS[o.parentNo];   // 这批接不接得下:只看改完比现在多超的。子单加减的盒是和母单之间搬的,母单那边一起算
    if(mom){const mq={...(mom.qty||{})};PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);if(d)mq[p.k]=Math.max(0,(mq[p.k]||0)-d);});nx[mom.no]={...mom,qty:mq};}
    if(!bakeAsk(nx,o.batch?"":patch.pickupDate,patch.qty,"edit"))return;}
@@ -4087,9 +4228,15 @@ function saveEdit(o){
         return toast(`母单 ${o.parentNo} 的「${pn}」只有 ${(mom.qty&&mom.qty[k])||0} 盒,不够调拨 ${take[k]} 盒`);
       }
     }
+    const giveP={},takeP={};   // 预订产品也一样:少了的还给母单,多了的从母单拿
+    PRE.forEach(p=>{const d=(nP[p.k]||0)-(oP[p.k]||0);if(d<0)giveP[p.k]=-d;else if(d>0)takeP[p.k]=d;});
+    for(const k in takeP){const have=preQ(mom.preQty)[k]||0;
+      if(have<takeP[k])return toast(`母单 ${o.parentNo} 的「${(PRE.find(p=>p.k===k)||{}).n||k}」只有 ${have} 个,不够调拨 ${takeP[k]} 个`);}
     const moves=[];
     Object.entries(give).forEach(([k,v])=>moves.push(`归还母单 ${(PRODUCTS.find(p=>p.k===k)||{}).n}×${v}`));
     Object.entries(take).forEach(([k,v])=>moves.push(`自母单调拨 ${(PRODUCTS.find(p=>p.k===k)||{}).n}×${v}`));
+    Object.entries(giveP).forEach(([k,v])=>moves.push(`归还母单 ${(PRE.find(p=>p.k===k)||{}).n}×${v}`));
+    Object.entries(takeP).forEach(([k,v])=>moves.push(`自母单调拨 ${(PRE.find(p=>p.k===k)||{}).n}×${v}`));
     if(moves.length)diffs.push(...moves,"付款随母单,金额不变动");
     // 子单的钱字段一律不动:从补丁中剥离,防误写(Firebase 不接受 undefined)
     ["amount","autoAmount","manualPrice","paid","pay","payMethod","payOther"].forEach(k=>delete patch[k]);
@@ -4103,13 +4250,15 @@ function saveEdit(o){
           logOp(o.no,staff,"改店占用现货",`${STORE_NAME[sc.store]} 现货 −${Object.values(sc.qty).reduce((a,b)=>a+(+b||0),0)}盒(该店当日车已装,货从现货出)`);
           toast(`已改店并占用 ${STORE_NAME[sc.store]} 现货`);
         }
-        if(Object.keys(give).length||Object.keys(take).length){
-          const delta={};
+        if(Object.keys(give).length||Object.keys(take).length||Object.keys(giveP).length||Object.keys(takeP).length){
+          const delta={},deltaP={};
           Object.entries(give).forEach(([k,v])=>delta[k]=(delta[k]||0)+v);
           Object.entries(take).forEach(([k,v])=>delta[k]=(delta[k]||0)-v);
+          Object.entries(giveP).forEach(([k,v])=>deltaP[k]=(deltaP[k]||0)+v);
+          Object.entries(takeP).forEach(([k,v])=>deltaP[k]=(deltaP[k]||0)-v);
           adjustMotherQty(o.parentNo,delta,(m2)=>{
-            logOp(o.parentNo,staff,"子单调整",`${o.no} ${moves.join("、")},母单现 ${(m2&&m2.boxes)||"?"}盒`);
-          });
+            logOp(o.parentNo,staff,"子单调整",`${o.no} ${moves.join("、")},母单现 ${m2?oCount(m2):"?盒"}`);
+          },deltaP);
         }
         toast(o.no+" 已更新"+(moves.length?"(货量已与母单同步)":""));
         openDetail(o.parentNo||o.no);
@@ -4121,7 +4270,7 @@ function saveEdit(o){
      → 总额、autoAmount、manualPrice、gstAmt 这四格不写(单上原来是什么还是什么),改动记录里也不出「总额 …→…」。
      有子单的母单同理(子单在这个窗口里改不到,母单自己的盒数没变 = 一家的盒数没变)。
      加盒走下面 xc26-007 那一段;减盒、盒数不变只换盒型还没定,照旧按价目重算。Owner 不走这里。 */
-  const keepHandSame=!(ROLE&&ROLE.type==="owner")&&!!o.manualPrice&&sigOf(patch.qty)===sigOf(o.qty);
+  const keepHandSame=!(ROLE&&ROLE.type==="owner")&&!!o.manualPrice&&sigOf(patch.qty)===sigOf(o.qty)&&!preChg;
   const keepHand=()=>{["amount","autoAmount","manualPrice","gstAmt"].forEach(k=>delete patch[k]);
     for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);};
   if(_hasKids){
@@ -4132,7 +4281,7 @@ function saveEdit(o){
     const famQ={...eQty};
     kids.forEach(c=>Object.entries(c.qty||{}).forEach(([k,v])=>famQ[k]=(famQ[k]||0)+v));
     const kidsAmt=kids.reduce((s,c)=>s+(+c.amount||0),0);
-    const famD=calcDetail(famQ,o.channel,eTaxOff);
+    const famD=calcAll(famQ,famP,o,o.channel,eTaxOff);   // 一家的曲奇 + 一家的预订产品
     const famAuto=famD.amt;
     const ai2=diffs.findIndex(d=>d.startsWith("总额"));if(ai2>=0)diffs.splice(ai2,1);
     const ownerManual=ROLE&&ROLE.type==="owner"&&eAmtTouched&&newAmt!=null&&Math.abs(newAmt-(famAuto-kidsAmt))>0.005;
@@ -4151,7 +4300,7 @@ function saveEdit(o){
   if(keepHandSame&&!_hasKids){
     keepHand();
   }else if(!(ROLE&&ROLE.type==="owner")&&!o.batch&&!_hasKids){
-    {const _ed=calcDetail(eQty,o.channel,eTaxOff);
+    {const _ed=calcAll(eQty,nP,o,o.channel,eTaxOff);
      patch.amount=_ed.amt;patch.gstAmt=_ed.gst;}
     patch.manualPrice=false;
   }
@@ -4162,11 +4311,12 @@ function saveEdit(o){
   const wasPaid=o.pay==="已付";
   // 手动定价的单加盒:不按价目重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣),「手动价」标记留着
   const handAdd=()=>{
-    const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
+    const base=(o.amount!=null?o.amount:calcAll(o.qty,oP,o,o.channel,eTaxOff).amt);
     const posDelta={},negDelta={};
     PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
       if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
-    const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff))*100)/100;
+    const posP={},negP={};PRE.forEach(p=>{const d=(nP[p.k]||0)-(oP[p.k]||0);if(d>0)posP[p.k]=d;else if(d<0)negP[p.k]=-d;});   // 预订产品加的 / 减的:按这张单上的单价单独算
+    const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff)+preAmount(posP,o)-preAmount(negP,o))*100)/100;
     patch.amount=Math.max(0,Math.round((base+alone)*100)/100);patch.manualPrice=true;patch.gstAmt=null;
     for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);
     if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}(手动定价,不按价目重算:加的盒按单独的价)`);
@@ -4186,7 +4336,7 @@ function saveEdit(o){
     }
     apply(); // 「退款处理」在 apply 里存完以后弹
   };
-  if(wasPaid && sigOf(patch.qty)!==sigOf(o.qty)){
+  if(wasPaid && (sigOf(patch.qty)!==sigOf(o.qty)||preChg)){   // 预订产品的数量动了也算「有变动」(xc26-029)
     /* xc26-010(定案「已付的单只换盒型」):已付的单只要盒有变动(加盒、减盒、盒数不变只换盒型、盒数少了但钱多了),
        一律只看钱:差额 = 改完以后整张单的总额 − 单上原来的总额。多了 → 弹差额窗口;少了 → 走应退;一样 → 不弹、不记。
        xc26-007(定案「已付的单加盒,差额怎么算」):差额 = 按改完以后整张单重新算的总额 − 单上原来记的总额。
@@ -4195,9 +4345,10 @@ function saveEdit(o){
        手动定价的单、这一次没有人手改总额:不自动重算,新总额 = 原总额 + 加的那几盒单独的价(减掉的盒按单独的价扣)。 */
     const inc=nb.total-(o.boxes||0);   // 盒数多了几盒;换盒型 = 0,减盒 < 0
     const pendRef=!!o.refundDue&&!o.refunded;   // xc26-011:单上挂着一笔还没办的应退,说明见下(xc26-012 起手动价的单也算)
-    const incLbl=inc>0&&!pendRef?`${inc}盒`:"";   // 挂着应退时差额不是「加的那几盒」的价,不写「N盒」
-    const base=(o.amount!=null?o.amount:calcAmount(o.qty,o.channel,eTaxOff));
-    const keepManual=!!o.manualPrice&&!eAmtHand&&inc>0;   // 手动价的单只有「盒数多了」才按加的盒单独算价(和原来一样);Owner 减盒 / 换盒型不碰总额框的,总额照旧不动
+    const incP=preCount(nP)-preCount(oP);   // 预订产品多了几个
+    const incLbl=inc>0&&!pendRef&&!preChg?`${inc}盒`:"";   // 预订产品也动了时,差额不只是「加的那几盒」的价,不写「N盒」   // 挂着应退时差额不是「加的那几盒」的价,不写「N盒」
+    const base=(o.amount!=null?o.amount:calcAll(o.qty,oP,o,o.channel,eTaxOff).amt);
+    const keepManual=!!o.manualPrice&&!eAmtHand&&inc+incP>0;   // 手动价的单只有「盒数多了」才按加的盒单独算价(和原来一样);Owner 减盒 / 换盒型不碰总额框的,总额照旧不动
     if(keepManual)handAdd();
     const newTot=(patch.amount!=null?patch.amount:base);
     /* xc26-011(定案「已付的单来回改盒」):单上挂着一笔还没办的应退(上一次减盒 / 换便宜的盒留下的)时,
@@ -4222,8 +4373,8 @@ function saveEdit(o){
       apply();
     } else {
     // 盒数没多(换盒型、盒数少了钱却多了)时,标题和第一句不说「盒数增加」
-    openModal(mhead(inc>0?"盒数增加,差额收款":"订单有变动,差额收款")+`
-      <p style="font-size:14px;line-height:1.8">${inc>0?`${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)`:`${o.no} 由「${esc(itemsText(o.qty))}」改为「${esc(itemsText(patch.qty))}」,差额 <b id="incAmtShow">${money(incAmt)}</b>`}。差额如何处理?</p>
+    openModal(mhead(inc>0&&!preChg?"盒数增加,差额收款":"订单有变动,差额收款")+`
+      <p style="font-size:14px;line-height:1.8">${inc>0&&!preChg?`${o.no} 由 ${o.boxes}盒 增至 ${nb.total}盒(加 ${inc}盒,差额 <b id="incAmtShow">${money(incAmt)}</b>)`:`${o.no} 由「${esc(withPre(itemsText(o.qty),(o.boxes||0)>0,oP))}」改为「${esc(withPre(itemsText(patch.qty),nb.total>0,nP))}」,差额 <b id="incAmtShow">${money(incAmt)}</b>`}。差额如何处理?</p>
       <p class="note" style="margin:0 0 8px">${keepManual?(pendRef?`此单是手动定价,不按价目重算:新总额 = 原总额 ${money(base)} + 加的盒单独的价 ${money(Math.round((newTot-base)*100)/100)}。`:"此单是手动定价,不按价目重算:差额 = 加的盒单独的价。"):(eAmtHand?(pendRef?"总额是这一次手改的。":"总额是这一次手改的:差额 = 手改的总额 − 原总额。"):(pendRef?"":"差额按整张单重新算:"))}${pendRef?`这张单有一笔应退 ${money(refundAmtOf(o))} 还没办,这次撤掉;差额对着已经收到的钱算:新总额 ${money(newTot)} − 已收 ${money(got)}`:`新总额 ${money(newTot)} − 原总额 ${money(base)}`}</p>
       <div class="seg" id="incSeg" style="flex-direction:column">
         <button data-v="paid">已补收差额(保持「已付」)</button>
@@ -4323,7 +4474,7 @@ function settleDue(no,alsoPick){
     {const ks=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
      const fq={...(o.qty||{})};ks.forEach(c=>Object.entries(c.qty||{}).forEach(([k,v])=>fq[k]=(fq[k]||0)+(+v||0)));
      const kAmt=ks.reduce((t,c)=>t+(+c.amount||0),0);
-     const x=Math.max(0,Math.round((calcAmount(fq,o.channel,(o.gstOn?0:1))-kAmt-paidOf(o))*100)/100);return pm==="现金"?nickel(x):x;}
+     const x=Math.max(0,Math.round((calcAll(fq,famPreOf(o),o,o.channel,(o.gstOn?0:1)).amt-kAmt-paidOf(o))*100)/100);return pm==="现金"?nickel(x):x;}
   };
   openModal(mhead(alsoPick?`取货并收差额:${no}(${esc(o.name)})`:`收清差额:${no}`)+`
     <p class="note" style="margin:0 0 8px"><b style="color:var(--danger)">待收:${esc(o.dueNote||("差额 "+money(due0)))}</b><br>
@@ -4409,7 +4560,7 @@ function doCancel(no,sqc){ // sqc = 从「照 Square 取消」进来的:{id,ref,
     const kids=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
     if(kids.length){
       const kb=kids.reduce((s,c)=>s+(c.boxes||0),0);
-      alert(`该母单已拆出 ${kids.length} 张有效子单(共 ${kb} 盒):\n${kids.map(c=>`· ${c.no} ${c.boxes}盒`).join("\n")}\n\n按规则:请先逐张取消子单(盒数将自动归还母单),再对母单进行取消/退款。`);
+      alert(`该母单已拆出 ${kids.length} 张有效子单(共 ${kb} 盒):\n${kids.map(c=>`· ${c.no} ${oCount(c)}`).join("\n")}\n\n按规则:请先逐张取消子单(盒数将自动归还母单),再对母单进行取消/退款。`);
       return;
     }
   }
@@ -4431,8 +4582,8 @@ function doCancel(no,sqc){ // sqc = 从「照 Square 取消」进来的:{id,ref,
     ${sqc?`<p style="font-size:14px;line-height:1.8;margin-bottom:0">这张单在 Square 上已取消(Square 单 ${esc(sqc.ref)})。App 里已收 <b>${money(sqGot)||"$0"}</b> · Square 已退 <b>${money(+sqc.refunded||0)||"$0"}</b></p>
     <p class="note" style="margin:2px 0 6px">${sqBack>0?`Square 已退的 ${money(sqBack)} 直接记成已退(方式「Square 已退」)`:"Square 上没有退款记录"}${sqLeft>EPS?`;${sqBack>0?"还差的":"已收的"} ${money(sqLeft)} 挂应退、归客服`:""}。</p>`:""}
     <p style="font-size:14px;line-height:1.8">${o.parentNo
-      ?`确认取消子单 ${o.boxes}盒?<br><b style="color:var(--olive)">盒数将自动归还母单 ${o.parentNo};付款随母单,子单取消不产生退款。</b>`
-      :`确认取消 ${o.boxes}盒?订单保留为「已取消」,库存额度自动释放。${!sqc&&(paidOf(o)>0||o.pay==="已付")?"<br><b style='color:var(--danger)'>该订单已付款,取消后将自动生成待退款记录。</b>":""}`}</p>
+      ?`确认取消子单 ${oCount(o)}?<br><b style="color:var(--olive)">盒数将自动归还母单 ${o.parentNo};付款随母单,子单取消不产生退款。</b>`
+      :`确认取消 ${oCount(o)}?订单保留为「已取消」,库存额度自动释放。${!sqc&&(paidOf(o)>0||o.pay==="已付")?"<br><b style='color:var(--danger)'>该订单已付款,取消后将自动生成待退款记录。</b>":""}`}</p>
     ${(()=>{const gd=o.atStore||o.pickupDate;const show=!o.batch&&!o.parentNo&&!o.pickedUp&&gd&&gd<=todayStr()&&truckN>0;
       if(!show&&!drawnN)return "";
       const drawnNote=drawnN?`<div class="note" style="margin-top:4px">这单有 ${drawnN} 盒是从现货拿的(${drawnTxt}),货就在店里:取消后退回该店现货。</div>`:"";
@@ -4487,16 +4638,16 @@ function doCancel(no,sqc){ // sqc = 从「照 Square 取消」进来的:{id,ref,
       patchOrder(no,patch,()=>{
         if(drawn.length){drawn.forEach(r=>delSale(r.st,r.id));logOp(no,staff,"取消:现货退回",`从现货拿的 ${drawnN}盒退回现货(${drawnTxt})`);}
         if(o.parentNo){
-          logOp(no,staff,"取消子单",`${o.boxes}盒 · ${srcV}${reason?" · "+reason:""} · 盒数归还母单,付款随母单不退款`);
+          logOp(no,staff,"取消子单",`${oCount(o)} · ${srcV}${reason?" · "+reason:""} · 盒数归还母单,付款随母单不退款`);
           const delta={};Object.entries(o.qty||{}).forEach(([k,v])=>delta[k]=(delta[k]||0)+v);
           adjustMotherQty(o.parentNo,delta,(m2)=>{
-            logOp(o.parentNo,staff,"子单归还",`${no} 取消,${o.boxes}盒归还母单,母单现 ${(m2&&m2.boxes)||"?"}盒`);
-            logOp(no,staff,"归还母单",`${o.boxes}盒已归还 ${o.parentNo}`);
-            toast(`${no} 已取消,${o.boxes}盒已归还母单 ${o.parentNo}`);
+            logOp(o.parentNo,staff,"子单归还",`${no} 取消,${oCount(o)}归还母单,母单现 ${m2?oCount(m2):"?盒"}`);
+            logOp(no,staff,"归还母单",`${oCount(o)}已归还 ${o.parentNo}`);
+            toast(`${no} 已取消,${oCount(o)}已归还母单 ${o.parentNo}`);
             setTimeout(()=>openDetail(o.parentNo),80);
-          });
+          },preQ(o.preQty));   // 子单上的预订产品一起还给母单
         }else{
-          logOp(no,staff,"取消订单",`${o.boxes}盒 · ${srcV}${reason?" · "+reason:""}${paid?(patch.refundDue?` · 待退款→${promo?"客服(优惠单·紧急确认)":({cs:"客服",owner:"Owner",pending:"现场分流"}[patch.refundRoute]||patch.refundRoute)}`:" · Square 已退清"):""}`);
+          logOp(no,staff,"取消订单",`${oCount(o)} · ${srcV}${reason?" · "+reason:""}${paid?(patch.refundDue?` · 待退款→${promo?"客服(优惠单·紧急确认)":({cs:"客服",owner:"Owner",pending:"现场分流"}[patch.refundRoute]||patch.refundRoute)}`:" · Square 已退清"):""}`);
           if(sqc&&paid&&sqBack>EPS){
             logOp(no,staff,"已退款",`${money(sqBack)} · Square 已退;已收 ${money(sqGot)||"$0"}→${money(sqLeft)||"$0"}${sqLeft>EPS?`;还差 ${money(sqLeft)} 没退,继续挂在待退款`:""}`);
             addLedger({orderNo:no,type:"退款",pm:o.payMethod||null,amt:-Math.abs(sqBack),staff,ref:"Square 已退"});}
@@ -4606,7 +4757,7 @@ function renderRefundList(){
         <span class="badge">${({cs:"客服处理",owner:"Owner处理",store:"门店现金"})[o.refundRoute]||""}</span></div>
       <div class="note" style="margin:2px 0 6px">
         应退 <b>${money(refundAmtOf(o))}</b> · ${esc(o.payMethod||"—")}${o.wxAcct?" "+esc(o.wxAcct):""}${o.backendNo?" · 凭证 "+esc(o.backendNo):""}<br>
-        ${esc(fmtPhone(o.phone)||"无电话")} · ${o.boxes}盒 ${itemsText(o.qty)}<br>
+        ${esc(fmtPhone(o.phone)||"无电话")} · ${preCount(o.preQty)?oItems(o):`${o.boxes}盒 ${itemsText(o.qty)}`}<br>
         ${o.status==="已取消"?`取消:${esc(o.cancelAcct||"")}|${esc(o.cancelBy||"")} · ${esc(o.cancelSrc||"")}${o.cancelReason?" · "+esc(o.cancelReason):""} · ${o.cancelAt||""}`:"订单没取消,退的是多收的差额"}
       </div>
       <div class="row" style="gap:6px">
@@ -4640,7 +4791,7 @@ function renderPend(){
       <div class="ohead"><b class="ono">${o.no}</b> <b>${esc(o.name)}</b>
         <span class="badge">${o.batch?"分批大单":(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))+" "+(STORE_NAME[o.store]||o.store)}</span>
         ${due?'<span class="badge duepay">⚠ 逾期未付</span>':""}</div>
-      <div class="note" style="margin:2px 0 6px">${itemsText(o.qty)}(${o.boxes}盒 · ${money(o.amount)}) · ${esc(fmtPhone(o.phone)||"无电话")}
+      <div class="note" style="margin:2px 0 6px">${preCount(o.preQty)?oItems(o)+" · "+money(o.amount):`${itemsText(o.qty)}(${o.boxes}盒 · ${money(o.amount)})`} · ${esc(fmtPhone(o.phone)||"无电话")}
         ${ch.length?`<br>最近催收:${esc(ch[0].t)}(${esc(ch[0].staff)} ${new Date(ch[0].ts).toLocaleDateString("zh",{month:"numeric",day:"numeric"})})`:""}</div>
       <div class="row" style="gap:6px">
         <button class="btn small" onclick="openMarkPaid('${o.no}')">标记已收款</button>
@@ -4706,14 +4857,14 @@ function openChase(no){
 }
 
 /* ---------------- 拆分订单 ---------------- */
-let sQty={};
+let sQty={},sPre={};   // sPre = 拆出去的预订产品(xc26-029)
 function nextChildNo(noOrBase){ // 子单编号:A–Z 用完后 AA、AB…ZZ(共 702 个)
   const base=String(noOrBase).replace(/-[A-Z]{1,2}$/,"");const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   for(const L of A){if(!ORDERS[base+"-"+L])return base+"-"+L;}
   for(const L1 of A)for(const L2 of A){if(!ORDERS[base+"-"+L1+L2])return base+"-"+L1+L2;}
   return null;}
 function openSplit(no){
-  const o=ORDERS[no]; sQty={};
+  const o=ORDERS[no]; sQty={}; sPre={};
   setTimeout(()=>{const n=document.getElementById("spName"),p=document.getElementById("spPhone");
     if(n)n.value=o.name||"";if(p)p.value=fmtPhone(o.phone)||"";},0);
   if(o.pay!=="已付"){
@@ -4732,7 +4883,7 @@ function openSplit(no){
         const plan=document.getElementById("exPlan").value.trim();
         if(!plan)return toast("请写清客人想怎么拆");
         const staff=getStaff();if(!staff)return;
-        const msg=`【未付款拆单申请】\n单号 ${o.no} · ${o.name} ${fmtPhone(o.phone)||""}\n${itemsText(o.qty)} · ${money(o.amount)} · ${o.pay}${o.unpaidPlan?"("+o.unpaidPlan+")":""}\n拆法:${plan}\n申请:${acctLabel()} · ${staff} · ${todayStr()} ${nowHM()}\n(Owner 同意即直接在系统拆分;不同意回微信说明)`;
+        const msg=`【未付款拆单申请】\n单号 ${o.no} · ${o.name} ${fmtPhone(o.phone)||""}\n${withPre(itemsText(o.qty),(o.boxes||0)>0,o.preQty)} · ${money(o.amount)} · ${o.pay}${o.unpaidPlan?"("+o.unpaidPlan+")":""}\n拆法:${plan}\n申请:${acctLabel()} · ${staff} · ${todayStr()} ${nowHM()}\n(Owner 同意即直接在系统拆分;不同意回微信说明)`;
         const out=document.getElementById("exOut");out.style.display="block";out.value=msg;out.select();
         let ok=false;try{ok=document.execCommand("copy");}catch(e){}
         if(!ok&&navigator.clipboard)navigator.clipboard.writeText(msg).then(()=>{});
@@ -4759,6 +4910,7 @@ function openSplit(no){
     ${staffField()}
     <button class="btn" style="margin-top:14px" id="spGo">确认拆分</button>`);
   let ss=o.store;
+  const oPre=o.batch?{}:preQ(o.preQty);
   const renderSp=()=>{
     document.getElementById("spTable").innerHTML=PRODUCTS.filter(p=>(o.qty&&o.qty[p.k])>0).map(p=>{
       const max=o.qty[p.k],v=sQty[p.k]||0;
@@ -4768,9 +4920,18 @@ function openSplit(no){
           <span class="qv">${v}</span>
           <button onclick="spStep('${p.k}',1,${max})" ${v>=max?"disabled style='opacity:.35'":""}>+</button>
         </div></td></tr>`;
-    }).join("");
+    }).join("")+(o.batch?"":PRE.filter(p=>oPre[p.k]>0).map(p=>{   // 预订产品:母单上有的才列
+      const max=oPre[p.k],v=sPre[p.k]||0;
+      return `<tr data-pre="${p.k}"><td class="qname">${p.n}<span class="box-tag">共${max}</span></td>
+        <td><div class="stepper">
+          <button onclick="spPreStep('${p.k}',-1)" ${v?"":"disabled style='opacity:.35'"}>−</button>
+          <span class="qv">${v}</span>
+          <button onclick="spPreStep('${p.k}',1,${max})" ${v>=max?"disabled style='opacity:.35'":""}>+</button>
+        </div></td></tr>`;
+    }).join(""));
   };
   window.spStep=(k,d,max)=>{ sQty[k]=Math.max(0,Math.min(max||99,(sQty[k]||0)+d)); if(!sQty[k])delete sQty[k]; renderSp(); };
+  window.spPreStep=(k,d,max)=>{ sPre[k]=Math.max(0,Math.min(max||99,(sPre[k]||0)+d)); if(!sPre[k])delete sPre[k]; renderSp(); };
   renderSp();
   document.getElementById("spStore").addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b)return; ss=b.dataset.v;
@@ -4778,14 +4939,17 @@ function openSplit(no){
   });
   document.getElementById("spGo").onclick=()=>{
     const mbc=boxCounts(sQty),mv=mbc.total;
-    if(mv===0)return toast("请选择拆出的数量");
-    const allOut=mv>=(o.boxes||0); // 盒都拆光才算"全部拆走"
+    const cP=preQ(sPre),pv=preCount(cP);   // 拆出去的预订产品
+    if(mv+pv===0)return toast("请选择拆出的数量");
+    const allOut=mv+pv>=(o.boxes||0)+preCount(oPre); // 曲奇和预订产品都拆光才算"全部拆走"
     if(allOut&&!o.batch)return toast("不能全部拆走;全改日期请直接「修改订单」改取货日期");
     if(allOut&&o.batch&&!confirm(`把这张分批大单的剩余全部(${mv}盒)拆成一张定日子单?母单保留付款记录,余额变 0。`))return;
     const nd=document.getElementById("spDate").value;
     if(!nd)return toast("请选择拆出部分的取货日期(每次拆单都必须填)");
     if(!dateOk(nd))return toast("日期须在 "+dateRangeText());
+    if(pv&&!preDayOk(nd))return toast(preDayMsg());   // 拆出去的这一张里有慕斯礼盒 / 圣诞树:只能那三天取
     const staff=getStaff(); if(!staff)return;
+    const remainP={...oPre};Object.keys(cP).forEach(k=>{remainP[k]-=cP[k];if(!(remainP[k]>0))delete remainP[k];});
     const remain={...o.qty};
     Object.keys(sQty).forEach(k=>{remain[k]-=sQty[k]; if(!remain[k])delete remain[k];});
     const rb=boxCounts(remain), mb=boxCounts(sQty);
@@ -4805,22 +4969,24 @@ function openSplit(no){
     const spT=(o.pickupTime&&timeOk(ss,o.pickupTime,nd))?o.pickupTime:null; // 日期定下来的这一步,按那一天的算:不在表里的钟点不带过来
     const child={...o,no:newNo,name:(spN||"").trim()||o.name,phone:(spP||"").trim(),pickupDate:nd,store:ss,qty:{...sQty},
       boxM:mb.bM,boxS:mb.bS,boxes:mb.total,gstOn:o.gstOn||null,pickupTime:spT,status:"有效",pickedUp:false,
+      preQty:pv?{...cP}:null,...preUnitPatch(cP,o),   // 预订产品:拆出去的那几个;慕斯单价照母单(母单那一格留着不动,一家用同一个价)
       amount:0,autoAmount:0,manualPrice:false,paid:0,
       parentNo:base,payNote:"付款随原单 "+base,splitAt:Date.now(),
       notes:cleanNotes(o.notes),createdAt:Date.now(),createdBy:staff};
     delete child.linkedNo;
+    ["preQty",...PRE.map(p=>p.unitKey).filter(Boolean)].forEach(k=>{if(child[k]==null)delete child[k];});   // 没拆出预订产品的子单:这两格不留空壳
     if(o._ownerSplitExc){child.notes+=" · Owner例外拆分";delete o._ownerSplitExc;}
     delete child.pickups; delete child.history; delete child.chase; delete child.reserves;
     // 子单是普通定日单:不继承分批标记与母单的个案字段
     delete child.batch; delete child.batchNote; delete child.fromWalkin; delete child.atStore; delete child.exception;
     delete child.dueNote; delete child.dueQty; delete child.dueNegAmt; delete child.duePlan; delete child.pickedAt; delete child.recordLog;
     // #4b 先存子单,成功才改原单;任何失败大声报错且原单不动
-    saveOrder(child,()=>patchOrder(no,{qty:remain,boxM:rb.bM,boxS:rb.bS,boxes:rb.total,
-      },
+    saveOrder(child,()=>patchOrder(no,Object.assign({qty:remain,boxM:rb.bM,boxS:rb.bS,boxes:rb.total,
+      },pv?{preQty:Object.keys(remainP).length?remainP:null}:{}),
       ()=>{
-        logOp(no,staff,"拆分订单",`拆出 ${itemsText(sQty)}(${mb.total}盒)→ ${newNo}(${fmtMD(nd)} ${ss}),原单剩 ${rb.total}盒;母单持钱,家族总额不变 ${money(o.amount)}${wasManual?"(手动价)":""}`);
+        logOp(no,staff,"拆分订单",`拆出 ${withPre(itemsText(sQty)+"("+mb.total+"盒)",mb.total>0,cP)}→ ${newNo}(${fmtMD(nd)} ${ss}),原单剩 ${withPre(rb.total+"盒",rb.total>0||!preCount(remainP),remainP)};母单持钱,家族总额不变 ${money(o.amount)}${wasManual?"(手动价)":""}`);
         logOp(newNo,staff,"拆分生成",`自 ${no} 拆出 · 取货人 ${(spN||"").trim()||o.name} · 付款随原单${o.pickupTime&&!spT?` · 原单钟点 ${o.pickupTime} 不在「${pickWinText(ss,nd)}」里,这一张没带钟点`:""}`);
-        toast(`已拆分:${newNo}(${fmtMD(nd)} ${ss} ${mb.total}盒,付款随母单),原单剩 ${rb.total}盒;家族总额不变 ${money(o.amount)}`);
+        toast(`已拆分:${newNo}(${fmtMD(nd)} ${ss} ${withPre(mb.total+"盒",mb.total>0,cP)},付款随母单),原单剩 ${withPre(rb.total+"盒",rb.total>0||!preCount(remainP),remainP)};家族总额不变 ${money(o.amount)}`);
       }));
   };
 }
@@ -5085,6 +5251,7 @@ function autoReleaseReserves(){
 function openCrossPick(no){
   const o=ORDERS[no];if(!o)return;
   if(!sqPickOk(o))return;
+  if(preCount(o.preQty))return toast("这张单有"+preText(o.preQty)+",货在 "+(STORE_NAME[o.store]||o.store)+",不能跨门店代取");   // 预订产品是照取货门店做的,别的店没有(xc26-029)
   const my=ROLE.store,orig=o.store;
   const d=todayStr();
   const wc=walkinCalc(my,d);
@@ -5235,7 +5402,9 @@ function renderPickup(){
   document.getElementById("pkBoxes").textContent=boxes+resvBoxes;
   const agg={}; list.forEach(o=>PRODUCTS.forEach(p=>{agg[p.k]=(agg[p.k]||0)+((o.qty&&o.qty[p.k])||0);}));
   resv.forEach(x=>PRODUCTS.forEach(p=>{agg[p.k]=(agg[p.k]||0)+((x.r.qty&&x.r.qty[p.k])||0);}));
-  const sumHtml=PRODUCTS.filter(p=>agg[p.k]>0).map(p=>`<span class="pi">${p.n}<b>${agg[p.k]}</b></span>`).join("");
+  const aggP={};list.forEach(o=>Object.entries(preQ(o.preQty)).forEach(([k,v])=>{aggP[k]=(aggP[k]||0)+v;}));   // 这天这家店要取的预订产品(xc26-029):跟在曲奇后面各写一格;「盒」那个总数只算曲奇
+  const sumHtml=PRODUCTS.filter(p=>agg[p.k]>0).map(p=>`<span class="pi">${p.n}<b>${agg[p.k]}</b></span>`).join("")
+    +PRE.filter(p=>aggP[p.k]>0).map(p=>`<span class="pi" data-pre-sum="${p.k}" data-v="${aggP[p.k]}">${p.n}<b>${aggP[p.k]}</b></span>`).join("");
   document.getElementById("pkSummary").innerHTML=sumHtml||'<span class="note">该日暂无预订取货</span>';
   const resvHtml=resv.map(({o,rid,r})=>{
     const items=PRODUCTS.filter(p=>(r.qty||{})[p.k]>0).map(p=>`${p.n}×${r.qty[p.k]}`).join(" ");
@@ -5515,13 +5684,13 @@ window.openFamily=(no)=>{
     <div class="l1"><span class="ono">${c.no}</span><span class="oname">${esc(c.name)}</span>
       <span class="badge ${c.store}">${STORE_NAME[c.store]||c.store}</span>
       <span class="badge">${c.status!=="有效"?c.status:(c.pickedUp?"已取✓":"待取")}</span></div>
-    <div class="oitems">${itemsText(c.qty)}(${c.boxes}盒) · ${c.pickupDate?fmtMD(c.pickupDate):"—"}</div>
+    <div class="oitems">${oItems(c)} · ${c.pickupDate?fmtMD(c.pickupDate):"—"}</div>
     <div class="ometa">${esc(fmtPhone(c.phone)||"")}</div></div>`;
   const own=`<div class="ocard" onclick="closeModal();openDetail('${o.no}')">
     <div class="l1"><span class="ono">${o.no}</span><span class="oname">母单自留</span>
       <span class="badge ${o.store}">${STORE_NAME[o.store]||o.store}</span>
       <span class="badge">${o.pickedUp?"已取✓":"待取"}</span></div>
-    <div class="oitems">${itemsText(o.qty)}(${o.boxes}盒) · ${o.pickupDate?(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:"")):"—"}</div></div>`;
+    <div class="oitems">${oItems(o)} · ${o.pickupDate?(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:"")):"—"}</div></div>`;
   openModal(mhead(`家族操作:${no}(${esc(o.name)})`)+`
     <p class="note" style="margin:0 0 8px">逐单操作:点卡片进详情核销/修改;「安排取货」= 拆一张新子单。</p>
     ${own}${kids.map(legCard).join("")}
@@ -5820,7 +5989,7 @@ function renderSum(){
   // 按门店:装车单卡(应送明细 → 交接 → 点收,三点核对就地标红)
   document.getElementById("sumStore").innerHTML=STS.map(st=>{
     const {ord,walk}=plans[st];
-    const xf=sumXferHtml(st,d,today);   // 这一天这家店的跨店调拨(xc26-028:只是多显示)
+    const xf=sumXferHtml(st,d,today)+sumPreHtml(st,d);   // 这一天这家店的跨店调拨(xc26-028)、要取的预订产品(xc26-029):都只是多显示
     const lines=PRODUCTS.map(p=>{
       const n=(ord[p.k]||0)+(walk[p.k]||0);if(!n)return null;
       return {n,txt:`<div class="kv" style="padding:2px 0"><span>${p.n}</span><b>${n}${walk[p.k]?` <span class="z">(订单${ord[p.k]||0}+现货${walk[p.k]})</span>`:""}</b></div>`};
@@ -5912,7 +6081,7 @@ function openPromoFix(){
   const list=[];
   liveOrders().forEach(o=>{
     if(o.parentNo||o.manualPrice)return;
-    const q=famQtyOf(o);const d=calcDetail(q,o.channel,o.gstOn?0:1);
+    const q=famQtyOf(o);const d=calcAll(q,famPreOf(o),o,o.channel,o.gstOn?0:1);   // 预订产品的钱照单上的价加进去(xc26-029),比的才是同一样东西
     const newAmt=d.amt,old=+o.amount||0;
     if(!(d.freeCount>0)||newAmt>=old-EPS)return;
     const paid=paidOf(o);const willPaid=paid>=newAmt-EPS;
@@ -6127,6 +6296,7 @@ function applyOCR(r){
     document.getElementById("fDate").value=r.pickupDate;hl(document.getElementById("fDate"));}
   updPickWin();
   Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const _t=document.getElementById("fTax");if(_t)_t.checked=false;}{const _pt=document.getElementById("fTime");if(_pt)_pt.value="";}
+  Object.keys(fPre).forEach(k=>delete fPre[k]);   // 拍照识别不认预订产品:和别的格一样清掉,要加的人自己点
   if(r.qty)PRODUCTS.forEach(p=>{const v=parseInt(r.qty[p.k]);if(v>0)fQty[p.k]=v;});
   if(r.pay)document.getElementById("fPay").value=r.pay;
   if(r.payMethod&&PAY_METHODS.includes(r.payMethod)){
@@ -6527,7 +6697,7 @@ function sqFormLock(on){ // 正在录 Square 单时:付款状态、付款方式�
 function sqFormClear(){ // 录单页清成空表(和存完一张单以后一样,另加日期)
   ["fName","fPhone","fRef","fNote","fPayOther","fPaid","fChStaff","fDate","fTime"].forEach(i=>{const el=document.getElementById(i);if(el)el.value="";});
   updPickWin();
-  Object.keys(fQty).forEach(k=>delete fQty[k]);fTaxOff=true;{const t=document.getElementById("fTax");if(t)t.checked=false;}
+  Object.keys(fQty).forEach(k=>delete fQty[k]);Object.keys(fPre).forEach(k=>delete fPre[k]);fTaxOff=true;{const t=document.getElementById("fTax");if(t)t.checked=false;}
   fAmtManual=null;
   document.getElementById("fPay").value=payChoices()[0];document.getElementById("fPayM").value="";
   document.getElementById("fPayOtherWrap").style.display="none";
