@@ -24,7 +24,7 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
   font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:15px}
-html{scroll-padding-top:130px;scroll-padding-bottom:150px} /* 跳到某个格子时,别停在页头 / 底部固定条后面 */
+html{scroll-padding-top:max(130px,calc(var(--hd-h,115px) + 15px));scroll-padding-bottom:150px} /* 跳到某个格子时,别停在页头 / 底部固定条后面。xc26-031 页头的数改成进度圈、高了 18px 左右:让出的高度跟着量出来的页头高度走(页头 + 15),不比原来的 130 少 */
 body{padding-bottom:76px;min-height:100vh}
 body[data-pg="entry"]{background:#fff} /* 录单页照手机稿:白底、步骤不套卡片;别的页面奶油底 + 白卡片 */
 button{font-family:inherit}
@@ -42,11 +42,18 @@ header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;paddi
 #appBuildTag{letter-spacing:.5px} /* xc26-017:版本号那一段不跟着「L'OTUS」拉开字距,省出 20 来 px——门店身份 + 英文(「Alderbridge Log Out」最长)时版本号也看得全 */
 #langBtn{flex:none;width:auto;height:32px;padding:0 12px;border-radius:16px;border:none;background:#fff;color:var(--olive);font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
 #btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
-/* 剩余数:原来是两个环,现在是一行数字。元素、class、id、里面的字(「剩 N」「售罄」「超 N」)都没变 */
-.hd-caps{display:flex;align-items:center;gap:16px;margin-top:14px}
-.gauge{display:flex;align-items:center}
-.gauge .lbl{font-size:13px;line-height:1.5;color:var(--head-soft);white-space:nowrap}
-.gauge .lbl b{font-size:16px;color:var(--head-num)}
+/* 剩余数(xc26-031,Stacy 12/14「改成进度圈」):小盒、大盒、慕斯礼盒三个,每个 = 一个圈 + 右边两行字(上:名字;下:数)。圈 = 已用 ÷ 额度。
+   #gS / #gM / #gPre_代号、.gauge .lbl b b.low 这些名字和 <b> 里的字(「剩 N」「售罄」「超 N」「N 售」)都没变。示意图在 docs/设计稿/置顶进度圈_2026-12-14/ */
+.hd-caps{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:14px;overflow:hidden} /* 三个均匀摆开;挤的时候间距最少留 6px。最后一道保险:怎么都放不下也不把页面撑宽 */
+.gauge{display:flex;align-items:center;gap:7px;flex:none}
+.gauge svg{flex:none;display:block;width:var(--ring,42px);height:var(--ring,42px)} /* 圈平常 42px;一行放不下时 fitGauges() 把三个圈一起缩小(--ring),不换行 */
+.hd-caps.tight .gauge{gap:5px}.hd-caps.tight .gauge .lbl{font-size:11px}.hd-caps.tight .gauge .lbl b{font-size:13px} /* 圈缩到最小还放不下(窄手机 + 英文 + 很长的数):字再小一号 */
+.hd-caps.bare .gauge svg{display:none} /* 字小一号还放不下(320 宽的手机 + 英文):圈先不画,名字和数要看得全 */
+.ring-bg{fill:none;stroke:rgba(255,255,255,.18);stroke-width:5}
+.ring-fg{fill:none;stroke:var(--head-num);stroke-width:5;stroke-linecap:round}
+.ring.low .ring-fg{stroke:var(--head-low)}
+.gauge .lbl{font-size:12px;line-height:1.3;color:var(--head-soft);white-space:nowrap}
+.gauge .lbl b{display:block;font-size:15px;color:var(--head-num)}
 .gauge .lbl b.low{color:var(--head-low)}
 /* 雪松 + 雪地:紧跟在页头后面的一条,不固定,往下滚时跟着内容滚走(页头只留标题、按钮、剩余数) */
 .pine-strip{background:var(--olive);height:70px;margin-top:-1px;overflow:hidden;pointer-events:none}
@@ -310,6 +317,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
   <div class="hd-caps">
     <div class="gauge" id="gS"></div>
     <div class="gauge" id="gM"></div>
+    <div class="gauge" id="gPre_mousse"></div>
   </div>
   <div class="conn" id="connBar">网络已断开,数据暂不能保存</div>
 </header>
@@ -679,15 +687,15 @@ const SEASON={
   products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
     {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
     {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
-  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有);pack = 这一款几件装一包(xc26-032;没有这一格 = 1 件一包)
     {n:"巧克力维也纳",S:2,M:2},
     {n:"原味维也纳",S:2,M:2},
-    {n:"摩卡云顶曲奇",S:3,M:3},
+    {n:"摩卡云顶曲奇",S:3,M:3,pack:3},
     {n:"Uji 抹茶蒂格雷",S:1,M:1},
     {n:"肉桂碧根果酥",S:1,M:1},
     {n:"柠檬玛德琳",S:1,M:1},
-    {n:"Uji 抹茶三角酥",S:0,M:2},
-    {n:"莓果三角酥",S:0,M:2},
+    {n:"Uji 抹茶三角酥",S:0,M:2,pack:2},
+    {n:"莓果三角酥",S:0,M:2,pack:2},
     {n:"蕾丝曲奇",S:0,M:1},
     {n:"脆皮布朗尼",S:0,M:1},
     {n:"开心果玛德琳",S:0,M:1},
@@ -705,6 +713,11 @@ const SEASON={
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
+/* 几件一包(xc26-032 · Stacy 12/15):账照旧按件记(备了 / 烤好 / 包好 / 手上散件 / 装盒扣数、prod/records 里存的,一个不动),包数只是换算出来写给厨房看的字,哪里都不存、不拿来算别的。 */
+const packOf=n=>{const r=SEASON.recipe.find(x=>x.n===n),p=Math.floor(+(r&&r.pack)||0);return p>=2?p:1;};   // 这一款一包几件(配方表里的 pack;没有这一格、不认识的款名 = 1)
+function packTxt(n,q){ // q 件合几包,写成字:整除「N 包」/ 除不尽「N 包多 R 件」/ 不满一包「不到 1 包」;一包 1 件的款、q ≤ 0 → 空字
+  const p=packOf(n);q=Math.floor(+q||0);if(p<2||q<=0)return "";
+  const N=Math.floor(q/p),R=q%p;return !N?"不到 1 包":R?N+" 包多 "+R+" 件":N+" 包";}
 // 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
 const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
@@ -1395,7 +1408,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-030";
+const APP_BUILD="xc26-032";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1712,11 +1725,44 @@ function updBakeRoom(){ // 录单页取货日下面那行「这批还能接:小�
   if(typeof applyLang==="function")applyLang(el);
 }
 
-/* ---------------- 页头的剩余数(原来是两个环,xc26-006 起是一行数字;#gS / #gM、.lbl、里面的字都没变) ---------------- */
+/* ---------------- 页头的剩余数(上一季是两个环;xc26-006 起是一行数字;xc26-031 起是三个进度圈 + 两行字。#gS / #gM、.lbl、里面的字一直没变) ---------------- */
 function capLow(c,z){return c["cap"+z]>0&&(!!c["out"+z]||c["left"+z]<=3);} // 快卖完 / 售罄 / 超了:页头的数、录单页的「剩 N」变红。「快卖完」的线 = 剩 3 盒及以下(稿子里 3 是红的、5 不是)
+/* 进度圈(xc26-031):f = 已用 ÷ 额度(0 – 1);不限 = 空圈;售罄、超了 = 满圈;红的时候圈和数一起红 */
+const capFill=(used,cap)=>!(cap>0)?"0":Math.min(1,Math.max(0,(+used||0)/cap)).toFixed(2);   // 写在 .gauge 的 data-fill 上:两位小数的字;不限 = "0"
+function capRing(fill,low){
+  const C=2*Math.PI*17,f=+fill||0;   // 圈 42px、线宽 5(半径 17)、圆头;从 12 点钟方向顺时针画
+  return `<svg class="ring${low?" low":""}" viewBox="0 0 42 42" aria-hidden="true" focusable="false"><circle class="ring-bg" cx="21" cy="21" r="17"/><circle class="ring-fg" cx="21" cy="21" r="17" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-f)).toFixed(2)}"${f>0?"":' stroke-opacity="0"'} transform="rotate(-90 21 21)"/></svg>`;}
+function fitGauges(){ // 手机上一行放不下(英文、数字长、屏幕窄)时:间距先收到 6px,再把三个圈一起缩小(42 → 36 → 最小 30),还不够字小一号,再不够圈先不画。不换行、不撑宽页面。放得下的时候圈就是 42px
+  const box=document.querySelector(".hd-caps");if(!box||!box.clientWidth)return;
+  const room=()=>{const ls=[...box.querySelectorAll(".gauge .lbl")];if(!ls.length)return 42;
+    const gi=parseFloat(getComputedStyle(ls[0].parentElement).columnGap)||0;
+    return Math.floor((box.clientWidth-ls.reduce((s,l)=>s+l.getBoundingClientRect().width,0)-(ls.length-1)*6-.5)/ls.length-gi);};   // 每个圈最多能有多大
+  box.classList.remove("tight","bare");let r=room();
+  if(r<30){box.classList.add("tight");r=room();}
+  if(r<30)box.classList.add("bare");
+  box.style.setProperty("--ring",Math.max(30,Math.min(42,r))+"px");
+}
+(function(){ // 那一行的字一变(重画、换成英文)、屏幕宽度一变、字体加载完,都重新量一次
+  const box=document.querySelector(".hd-caps");if(!box)return;let t=0;
+  const go=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;fitGauges();});};
+  if(window.MutationObserver)new MutationObserver(go).observe(box,{childList:true,subtree:true,characterData:true});
+  window.addEventListener("resize",go);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);
+})();
+const preCapLow=x=>!!x&&x.cap>0&&(!!x.out||x.left<=3);   // 预订产品额度变红的线,和曲奇 capLow 一样:剩 3 及以下 / 售罄 / 超了
+const preCapRing=x=>!x?"":!(x.cap>0)?x.used+" 售":(x.over>0?"超 "+x.over:(!x.left?"售罄":"剩 "+x.left));   // 页头那一条的写法,和曲奇 capText(c,z,1) 同一套:不限「N 售」/ 超「超 N」/ 用满「售罄」/ 别的「剩 N」
 function renderGauges(){
   const c=capState();
-  CAP_SIZES.forEach(z=>{document.getElementById("g"+z).innerHTML=`<div class="lbl">${capName(z)} <b${capLow(c,z)?' class="low"':""}>${capText(c,z,1)}</b></div>`;});
+  CAP_SIZES.forEach(z=>{const el=document.getElementById("g"+z),low=capLow(c,z),f=capFill(c["used"+z],c["cap"+z]);
+    el.dataset.fill=f;el.innerHTML=`${capRing(f,low)}<div class="lbl">${capName(z)} <b${low?' class="low"':""}>${capText(c,z,1)}</b></div>`;});
+  /* xc26-031:小盒、大盒后面接着写有额度的预订产品(现在只有慕斯礼盒;圣诞树没有额度,不写)。格子 #gPre_代号,里面和上面两个同一种写法;以后哪一样有了额度自动多一个 */
+  const pc=preCapState(),box=document.querySelector(".hd-caps");
+  PRE.forEach(p=>{if(p.cap==null)return;
+    let el=document.getElementById("gPre_"+p.k);
+    if(!el){if(!box)return;el=document.createElement("div");el.className="gauge";el.id="gPre_"+p.k;box.appendChild(el);}
+    const x=pc[p.k],low=preCapLow(x),f=capFill(x&&x.used,x&&x.cap);
+    el.dataset.fill=f;el.innerHTML=`${capRing(f,low)}<div class="lbl">${p.n} <b${low?' class="low"':""}>${preCapRing(x)}</b></div>`;});
+  fitGauges();
 }
 function renderCapMarks(){ // 额度会跟着变的那几格(现货、现货安排、到店点收、厨房记录)一变就叫它:顶上两个环、录单表上的「剩 N」跟着重画。订单、上限变了走 renderAll,那里本来就画
   renderGauges();updBakeRoom();
@@ -3007,6 +3053,7 @@ const ZHEN_U=[
 [/(Cambie|Burnaby|Alderbridge)\s*店/g,"$1"]
 ];
 const ZHEN_CTX=[ // 同一个中文,在这个位置上英文另写:[位置, 中文, 英文]
+["#gPre_mousse .lbl","慕斯礼盒","Mousse Set"],     // 页头那一条地方小,用短名(xc26-031);别处还是 Christmas Mousse Set
 ["#pendSeg button","待退款","Pending Refunds"],   // 切换钮是名单,用复数;单张订单上的标签还是单数
 [".pkbtn","未取","Not Yet"],                       // 当日取货卡片右边的状态钮(放不下三行)
 ["#sqBody .oacts button","已处理","Mark as Handled"],// Square 部分退款那一条的按钮(分段标题「已处理」是 Handled,在 ZHEN_SQ 里)
