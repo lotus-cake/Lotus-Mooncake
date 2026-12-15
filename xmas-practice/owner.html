@@ -526,15 +526,15 @@ const SEASON={
   products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
     {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
     {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
-  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有);pack = 这一款几件装一包(xc26-032;没有这一格 = 1 件一包)
     {n:"巧克力维也纳",S:2,M:2},
     {n:"原味维也纳",S:2,M:2},
-    {n:"摩卡云顶曲奇",S:3,M:3},
+    {n:"摩卡云顶曲奇",S:3,M:3,pack:3},
     {n:"Uji 抹茶蒂格雷",S:1,M:1},
     {n:"肉桂碧根果酥",S:1,M:1},
     {n:"柠檬玛德琳",S:1,M:1},
-    {n:"Uji 抹茶三角酥",S:0,M:2},
-    {n:"莓果三角酥",S:0,M:2},
+    {n:"Uji 抹茶三角酥",S:0,M:2,pack:2},
+    {n:"莓果三角酥",S:0,M:2,pack:2},
     {n:"蕾丝曲奇",S:0,M:1},
     {n:"脆皮布朗尼",S:0,M:1},
     {n:"开心果玛德琳",S:0,M:1},
@@ -552,6 +552,11 @@ const SEASON={
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
+/* 几件一包(xc26-032 · Stacy 12/15):账照旧按件记(备了 / 烤好 / 包好 / 手上散件 / 装盒扣数、prod/records 里存的,一个不动),包数只是换算出来写给厨房看的字,哪里都不存、不拿来算别的。 */
+const packOf=n=>{const r=SEASON.recipe.find(x=>x.n===n),p=Math.floor(+(r&&r.pack)||0);return p>=2?p:1;};   // 这一款一包几件(配方表里的 pack;没有这一格、不认识的款名 = 1)
+function packTxt(n,q){ // q 件合几包,写成字:整除「N 包」/ 除不尽「N 包多 R 件」/ 不满一包「不到 1 包」;一包 1 件的款、q ≤ 0 → 空字
+  const p=packOf(n);q=Math.floor(+q||0);if(p<2||q<=0)return "";
+  const N=Math.floor(q/p),R=q%p;return !N?"不到 1 包":R?N+" 包多 "+R+" 件":N+" 包";}
 // 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
 const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
@@ -1136,7 +1141,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-031";   // 三个页面用同一个号
+const APP_BUILD="xc26-032";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;

@@ -133,6 +133,14 @@ table.kp tr.zero td{color:#B9B4A2}
 .kl-row .kbtn{height:36px;padding:0 10px;font-size:13.5px}
 .kl-row:last-child{border-bottom:none}
 .kl-row b.neg{color:var(--danger)}
+/* 几件一包(xc26-032):只有配方表里写了 pack 的那几款多这些小字。数都是件数换算出来的,不存、不拿来算 */
+.ki-pk{font-size:12px;color:var(--label);line-height:1.5;margin-top:2px}
+small[data-f="pk"]{font-size:inherit;font-weight:400;color:var(--label);white-space:nowrap}
+.kl-row small[data-f="pk"]{flex:none;font-size:12.5px;margin-left:-4px}
+.kf-pk{font-size:12.5px;color:var(--label);line-height:1.6;margin:10px 0 0}
+.kf-pk+.kf-row label{margin-top:8px}
+#kfPkNow{margin-top:6px;font-size:13.5px;color:var(--olive-dark);font-weight:700}
+#kfPkNow:empty{display:none}
 .mask{position:fixed;inset:0;background:rgba(30,32,20,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .mbox{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:92vh;overflow-y:auto;padding:18px 16px 26px}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
@@ -243,7 +251,7 @@ table.kpre tr.tot td{border-bottom:none;font-weight:700}
   <div id="kPre"></div>
   <div id="kNext"></div>
   <div id="kPast"></div>
-  <p class="note" id="kNote" style="margin:12px 4px 0">哪天出、管哪几天、做几盒,是 Owner 排的。「订单现在要」「留给现货」= 这一批管的那几天取货的单、留给现货的安排,三家店加起来(含已经送到店、已经取走的),订单一变这里跟着变。<br><b>记数:</b>点一款记一笔(备货 / 烘烤 / 包装贴标);装好了点「装盒」,页面照配方从包好的散件里扣。「手上散件」= 包好了还没装盒的,不分批。记错了到「记录」页作废。<br><b>还在厨房的盒:</b>装好还没交出去的,写它是哪一批的、最早装的是第几天(装盒当天算第 1 天)。第 3 天起标「优先发」;过了这一批管的最后一天还有剩的,标「等 Owner 检查」。哪几盒算哪一批,是按先装先出推算的。</p>
+  <p class="note" id="kNote" style="margin:12px 4px 0">哪天出、管哪几天、做几盒,是 Owner 排的。「订单现在要」「留给现货」= 这一批管的那几天取货的单、留给现货的安排,三家店加起来(含已经送到店、已经取走的),订单一变这里跟着变。<br><b>记数:</b>点一款记一笔(备货 / 烘烤 / 包装贴标);装好了点「装盒」,页面照配方从包好的散件里扣。「手上散件」= 包好了还没装盒的,不分批。记错了到「记录」页作废。<br><b>还在厨房的盒:</b>装好还没交出去的,写它是哪一批的、最早装的是第几天(装盒当天算第 1 天)。第 3 天起标「优先发」;过了这一批管的最后一天还有剩的,标「等 Owner 检查」。哪几盒算哪一批,是按先装先出推算的。<span id="kPkNote" data-pk-note></span></p>
 </div>
 
 <!-- ============ 记录(xc26-021):厨房记过的每一笔;作废 ============ -->
@@ -334,15 +342,15 @@ const SEASON={
   products:[                    // 屏幕上的叫法只从 n 来(简称);full = 全名,只在录单页选礼盒那两行跟在简称后面;size:S / M 两条线(额度一条线一个数);pieces:一盒几件
     {k:"s10",n:"小盒",full:"Snow Fall 落雪",size:"S",pieces:10},
     {k:"m20",n:"大盒",full:"Golden Pine 金松",size:"M",pieces:20}],   // 12/7 起叫「大盒」(原来叫「中盒」);代号 m20、size M、库里的格子名都没改
-  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有)
+  recipe:[                      // 配方表:每款曲奇在小盒(S)/ 大盒(M)里各几件(0 = 这种盒里没有);pack = 这一款几件装一包(xc26-032;没有这一格 = 1 件一包)
     {n:"巧克力维也纳",S:2,M:2},
     {n:"原味维也纳",S:2,M:2},
-    {n:"摩卡云顶曲奇",S:3,M:3},
+    {n:"摩卡云顶曲奇",S:3,M:3,pack:3},
     {n:"Uji 抹茶蒂格雷",S:1,M:1},
     {n:"肉桂碧根果酥",S:1,M:1},
     {n:"柠檬玛德琳",S:1,M:1},
-    {n:"Uji 抹茶三角酥",S:0,M:2},
-    {n:"莓果三角酥",S:0,M:2},
+    {n:"Uji 抹茶三角酥",S:0,M:2,pack:2},
+    {n:"莓果三角酥",S:0,M:2,pack:2},
     {n:"蕾丝曲奇",S:0,M:1},
     {n:"脆皮布朗尼",S:0,M:1},
     {n:"开心果玛德琳",S:0,M:1},
@@ -360,6 +368,11 @@ const SEASON={
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
+/* 几件一包(xc26-032 · Stacy 12/15):账照旧按件记(备了 / 烤好 / 包好 / 手上散件 / 装盒扣数、prod/records 里存的,一个不动),包数只是换算出来写给厨房看的字,哪里都不存、不拿来算别的。 */
+const packOf=n=>{const r=SEASON.recipe.find(x=>x.n===n),p=Math.floor(+(r&&r.pack)||0);return p>=2?p:1;};   // 这一款一包几件(配方表里的 pack;没有这一格、不认识的款名 = 1)
+function packTxt(n,q){ // q 件合几包,写成字:整除「N 包」/ 除不尽「N 包多 R 件」/ 不满一包「不到 1 包」;一包 1 件的款、q ≤ 0 → 空字
+  const p=packOf(n);q=Math.floor(+q||0);if(p<2||q<=0)return "";
+  const N=Math.floor(q/p),R=q%p;return !N?"不到 1 包":R?N+" 包多 "+R+" 件":N+" 包";}
 // 产品表:从本季资料来。sub = 名字旁边的小字「6 款 10 件」「14 款 20 件」
 const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.size,pieces:p.pieces,sub:kindsOf(p.size)+" 款 "+p.pieces+" 件"}));
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
@@ -941,7 +954,7 @@ let BAKES={};   // 批的表(prod/batches),Owner 在中控排;这里只读
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-031";   // 三个页面用同一个号
+const APP_BUILD="xc26-032";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1060,12 +1073,34 @@ function saveBoxLoss(){
   const staff=kStaffGet();if(!staff)return;
   kWrite(PRODUCTS.filter(p=>want[p.k]).map(p=>({stage:"boxloss",product:p.k,good:want[p.k],batch,staff})),`记好了:成品报损 ${PRODUCTS.filter(p=>want[p.k]).map(p=>`${p.n} ${want[p.k]} 盒`).join("、")}`);}
 
+/* 几件一包(xc26-032 · Stacy 12/15):摩卡云顶曲奇 3 件一包这一类。一包几件 = 共用段 packOf(款名),合几包的字 = 共用段 packTxt(款名, 件数);这里只管画。
+   账还是按件记:填数的格子照旧填件数,存的、算的一个不动;包数只写在原来的 <b>、data-f、data-v 外面。
+   给核对用的记号:那几款的行 / 卡片 / 窗口(#mBox)带 data-pack = 一包几件;写包数的小字 [data-f="pk"],data-v = 整包数、data-r = 多出来的件数;
+   窗口里的提示句 #kfPkHint,跟着填的数变的那一行 #kfPkNow(同样带 data-v、data-r;没填、填的不是整数 = 空字,两个记号也是空的)。一包 1 件的款这些都没有。 */
+const kPkOn=item=>packOf(item)>1;
+const kPkAttr=item=>kPkOn(item)?` data-pack="${packOf(item)}"`:"";
+const kPk=(item,n,pre)=>{const t=packTxt(item,n),p=packOf(item);return t?`<small data-f="pk" data-v="${Math.floor(n/p)}" data-r="${n%p}">${pre||""}${t}</small>`:"";};   // n ≤ 0、一包 1 件的款 → 不写(没有这个小字)
+const kPkHint=item=>kPkOn(item)?`<p class="kf-pk" id="kfPkHint">这一款 ${packOf(item)} 件一包,请填件数。</p>`:"";
+const kPkNowHtml=item=>kPkOn(item)?`<p class="kf-pk" id="kfPkNow" data-v="" data-r=""></p>`:"";
+let K_PK=null;   // 开着的窗口里要换算的那一格:{item 款名, src 填数的格子}
+function kfPk(){ // 窗口里填的件数合几包(填的数一变就重写;清空了、不是整数就不写)
+  const el=document.getElementById("kfPkNow");if(!el||!K_PK)return;
+  const n=kInt(K_PK.src),t=n>0?packTxt(K_PK.item,n):"",p=packOf(K_PK.item);
+  el.textContent=t?"= "+t:"";el.dataset.v=t?Math.floor(n/p):"";el.dataset.r=t?n%p:"";}
+function kPkWire(item,src){ // 开窗口以后调:这一款有包的,窗口带上 data-pack,填数的格子一动就换算
+  K_PK=null;if(!kPkOn(item))return;K_PK={item,src};
+  document.getElementById("mBox").dataset.pack=packOf(item);
+  const i=document.getElementById(src);if(i)i.addEventListener("input",kfPk);kfPk();}
+function kPkNote(){ // 批次页最下面那段说明里的一句(款名、件数从配方表读)
+  const g=[];SEASON.recipe.forEach(x=>{const p=packOf(x.n);if(p<2)return;let e=g.find(y=>y.p===p);if(!e)g.push(e={p,ns:[]});e.ns.push(x.n);});
+  return g.length?`<br>${g.map(e=>`${esc(e.ns.join("、"))} ${e.p} 件一包`).join(",")}:页面上的数都是件数,旁边小字写合几包。`:"";}
 function kItemHtml(x,r){
   const c=(f,lab,v,dash)=>`<span><i>${lab}</i><b data-f="${f}" data-v="${v}" class="${dash||!v?"zz":v<0?"neg":""}">${dash?"—":v}</b></span>`;
   const todo=!r.planSet?"":!x.need?'<span class="ki-todo na">这一批不用做</span>'
     :x.todo?`<span class="ki-todo" data-f="todo" data-v="${x.todo}">还要包好 ${x.todo} 件</span>`:'<span class="ki-todo done" data-f="todo" data-v="0">包好的够装了</span>';
-  return `<button type="button" class="ki${r.planSet&&!x.need?" zero":""}" data-recipe="${esc(x.n)}" data-v="${x.need}" data-batch="${esc(r.id)}" onclick="openRec(this.dataset.recipe,this.dataset.batch)">
-    <div class="ki-h"><b>${esc(x.n)}</b>${todo}</div>
+  const pk=kPkOn(x.n)?`<div class="ki-pk">${packOf(x.n)} 件一包${x.loose>0?" · 手上 "+kPk(x.n,x.loose):""}</div>`:"";
+  return `<button type="button" class="ki${r.planSet&&!x.need?" zero":""}" data-recipe="${esc(x.n)}" data-v="${x.need}" data-batch="${esc(r.id)}"${kPkAttr(x.n)} onclick="openRec(this.dataset.recipe,this.dataset.batch)">
+    <div class="ki-h"><b>${esc(x.n)}</b>${todo}</div>${pk}
     <div class="ki-n">${c("need","要做",x.need,!r.planSet)}${c("prep","备了",x.prep)}${c("bake","烤好",x.bake)}${c("wrap","包好",x.wrap)}${c("loose","手上散件",x.loose)}</div>
     ${x.bad?`<div class="ki-bad" data-f="bad" data-v="${x.bad}">这一批坏的 ${x.bad} 件</div>`:""}</button>`;}
 const kStillIds=D=>bakeUnboxed(BAKES,D).filter(x=>x.out<D).map(x=>x.id);   // 还没装完的批(xc26-027):出的那天已经过了、还管着今天、Owner 定了做几盒、小盒或大盒有一种已装 < 打算做(后三样 = 共用段 bakeUnboxed)
@@ -1108,7 +1143,7 @@ function kLooseHtml(){
   return `<div class="card kl" id="kLooseCard" data-loose>
     <div class="kl-h"><h3>手上的散件</h3></div>
     <p class="note" style="margin:6px 0 4px">包好了还没装盒的。这一批用不完,留着下一批接着装。试吃、测试、报损用掉的,点那一款右边的「用掉」。</p>
-    ${rows.length?rows.map(x=>`<div class="kl-row" data-loose-item="${esc(x.n)}" data-v="${L[x.n]}"><span>${esc(x.n)}</span><b class="${L[x.n]<0?"neg":""}">${L[x.n]<0?`少 ${-L[x.n]} 件(有包好的没记?)`:`${L[x.n]} 件`}</b>${L[x.n]>0?`<button type="button" class="kbtn ghost" data-act="loose" data-item="${esc(x.n)}" onclick="openLoose(this.dataset.item)">用掉</button>`:""}</div>`).join(""):'<div class="kl-row" data-loose-none><span style="color:var(--muted)">现在没有散件。</span></div>'}
+    ${rows.length?rows.map(x=>`<div class="kl-row" data-loose-item="${esc(x.n)}" data-v="${L[x.n]}"${kPkAttr(x.n)}><span>${esc(x.n)}</span><b class="${L[x.n]<0?"neg":""}">${L[x.n]<0?`少 ${-L[x.n]} 件(有包好的没记?)`:`${L[x.n]} 件`}</b>${kPk(x.n,L[x.n],"= ")}${L[x.n]>0?`<button type="button" class="kbtn ghost" data-act="loose" data-item="${esc(x.n)}" onclick="openLoose(this.dataset.item)">用掉</button>`:""}</div>`).join(""):'<div class="kl-row" data-loose-none><span style="color:var(--muted)">现在没有散件。</span></div>'}
   </div>`;}
 function kTopHtml(){ // 「还在厨房」置顶卡(xc26-027):数 = 共用段 kitchenGiftStock()——和前台出货交接窗口的「厨房在库」同一个数。永远画;负数(交出去了还没记装盒)大字写 0、下面红字说差几盒
   const g=kitchenGiftStock(),sz=p=>p.size==="S"?"s":"l",neg=PRODUCTS.filter(p=>(g[p.k]||0)<0);
@@ -1120,6 +1155,7 @@ let K_SHOWN="";   // 页面上现在画的是哪一天的(过了半夜要重画:
 function renderBakes(){
   const D=todayStr();K_SHOWN=D;K_BX=boxStatus(BAKES);
   {const t=document.getElementById("kTop");if(t)t.innerHTML=kTopHtml();}   // 「还在厨房」置顶卡:不管有没有批都画
+  {const n=document.getElementById("kPkNote");if(n)n.innerHTML=kPkNote();}   // 最下面说明里「几件一包」那一句(xc26-032)
   const B=kitchenBakes(),cur=B.rows.find(r=>r.id===B.cur),next=B.rows.filter(r=>!r.past&&r.id!==B.cur);
   const sid=kStillIds(D),still=B.rows.filter(r=>sid.includes(r.id)),past=B.rows.filter(r=>r.past&&!sid.includes(r.id));   // 还没装完的批留在最上面当大卡(按出的那天从早到晚),不进「出过的批」
   const big=[...still,...(cur?[cur]:[])],PG=kBigProgress(big);
@@ -1158,8 +1194,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderAll(
 const STAFF_KEY="xc_kitchen_staff";   // 这台手机上次填的名字
 const kStaff=()=>{try{return localStorage.getItem(STAFF_KEY)||"";}catch(e){return "";}};
 const kHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
-function openModal(html){document.getElementById("mBox").innerHTML=html;document.getElementById("mMask").style.display="flex";}
-function closeModal(){document.getElementById("mMask").style.display="none";document.getElementById("mBox").innerHTML="";}
+function openModal(html){const m=document.getElementById("mBox");delete m.dataset.pack;m.innerHTML=html;document.getElementById("mMask").style.display="flex";}
+function closeModal(){const m=document.getElementById("mBox");document.getElementById("mMask").style.display="none";m.innerHTML="";delete m.dataset.pack;}
 const kOpen=()=>{const D=todayStr();return kitchenBakes().rows.filter(r=>r.to>=D);};   // 可以记的批:还管着今天或以后的
 /* 点一下就选(xc26-025:厨房页不用下拉框)。一排按钮 [data-pick],旁边一个藏起来的格子(id 照旧 kfBatch;值 = 选中的那个,没选 = 空)。
    「不知道哪一批的」那一组批号本来就是空的,和没选分不开,所以格子上、那排按钮的容器上都另记 data-picked = "1"(选了;没选 = "")。只管怎么选;存哪一格、存成什么样没变。 */
@@ -1198,12 +1234,12 @@ function openRec(item,batch){
   K_REC={item,step:""};
   openModal(`<div class="mhead"><b>记一笔 · ${esc(item)}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
     <div class="kf-l">哪一步</div><div class="seg" id="kfStep">${K_STEPS.map(s=>`<button type="button" data-k="${s.k}" onclick="kfStep(this.dataset.k)">${s.n}</button>`).join("")}</div>
-    <div class="kf-row"><label><span id="kfGoodL">好的几件</span><input class="kf-in" id="kfGood" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label>
-      <label id="kfBadBox"><span>坏的几件</span><input class="kf-in" id="kfBad" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label></div>
+    ${kPkHint(item)}<div class="kf-row"><label><span id="kfGoodL">好的几件</span><input class="kf-in" id="kfGood" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label>
+      <label id="kfBadBox"><span>坏的几件</span><input class="kf-in" id="kfBad" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label></div>${kPkNowHtml(item)}
     ${kTail(batch)}
     <button type="button" class="btn" id="kfSave" onclick="saveRec()">保存</button>
     <p class="kf-now" id="kfNow"></p>`);
-  kfNow();}
+  kPkWire(item,"kfGood");kfNow();}
 function kfStep(k){
   if(!K_REC)return;K_REC.step=k;const s=K_STEPS.find(x=>x.k===k);
   document.querySelectorAll("#kfStep button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
@@ -1256,12 +1292,13 @@ function openLoose(item){ // 点「手上的散件」里那一款右边的「用
   if(!SEASON.recipe.some(x=>x.n===item))return;
   const have=Math.max(0,looseStock()[item]||0);K_REC=null;K_KIND="";
   openModal(`<div class="mhead"><b>散件用掉 · ${esc(item)}</b><button type="button" class="mclose" onclick="closeModal()">✕</button></div>
-    <input type="hidden" id="kfItem" value="${esc(item)}"><p class="kf-now" data-loose-now style="margin-top:0">手上现在 <span data-f="have" data-v="${have}">${have}</span> 件。</p>
-    <div class="kf-l">几件</div><input class="kf-in" id="kfQty" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kErr('')">
+    <input type="hidden" id="kfItem" value="${esc(item)}"><p class="kf-now" data-loose-now style="margin-top:0">手上现在 <span data-f="have" data-v="${have}">${have}</span> 件${kPk(item,have," = ")}。</p>${kPkHint(item)}
+    <div class="kf-l">几件</div><input class="kf-in" id="kfQty" type="number" inputmode="numeric" min="0" step="1" placeholder="0" oninput="kErr('')">${kPkNowHtml(item)}
     <div class="kf-l">用在哪</div><div class="seg" id="kfKind">${LOOSE_KINDS.map(k=>`<button type="button" data-k="${k}" onclick="kfKind(this.dataset.k)">${k}</button>`).join("")}</div>
     <div class="kf-l">谁记的</div><input class="kf-in" id="kfStaff" type="text" maxlength="12" autocomplete="off" placeholder="名字" value="${esc(kStaff())}">
     <div class="kf-err" id="kfErr" data-kf-err></div>
-    <button type="button" class="btn" id="kfSave" onclick="saveLoose()">保存</button>`);}
+    <button type="button" class="btn" id="kfSave" onclick="saveLoose()">保存</button>`);
+  kPkWire(item,"kfQty");}
 function kfKind(k){K_KIND=k;document.querySelectorAll("#kfKind button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));kErr("");}
 function saveLoose(){
   const item=document.getElementById("kfItem").value,qty=kInt("kfQty"),staff=document.getElementById("kfStaff").value.trim();
