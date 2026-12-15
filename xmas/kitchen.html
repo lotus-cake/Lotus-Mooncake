@@ -355,7 +355,7 @@ const SEASON={
   preorder:{
     days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
-      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-08:00"},unitKey:"mousseUnit",cap:240},
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
       {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
@@ -374,15 +374,19 @@ const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCoo
 const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
 const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
 const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
-function preUnitNow(k){ // 这一样现在下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价
+function preUnitAt(k,ms){ // 这一样在某个时刻(毫秒)下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价。xc26-030:Square 进来的单按 Square 上下单的时间
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
-  return (p.early&&Date.now()<Date.parse(p.early.until))?p.early.price:p.price;}
+  return (p.early&&ms<Date.parse(p.early.until))?p.early.price:p.price;}
+function preUnitNow(k){return preUnitAt(k,Date.now());}   // 这一样现在下单的单价
 function preUnitOf(k,o){ // 这张单上这一样的单价:单上记了(mousseUnit)就用记的;没记 = 按现在的钟
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
   const v=p.unitKey&&o?+o[p.unitKey]:0;
   return v>0?v:preUnitNow(k);}
-function preAmount(q,o){ // 这两样的钱 = 单价 × 数量加起来。不打员工折、不参加买送、不收税。o = 记着单价的那张单(母单;没有 = 按现在的钟)
-  const t=preQ(q);return Math.round(PRE.reduce((s,p)=>s+(t[p.k]||0)*preUnitOf(p.k,o),0)*100)/100;}
+function preChanUnit(k,o,channel){ // 这张单上这一样实际收的单价(xc26-030 · Stacy 12/14「早鸟价不参与员工折扣,正价还是 9 折」):员工渠道的单,单上记的是正价(慕斯礼盒 66、圣诞树 108)→ 照员工折扣打(读 PRICES.emp,和曲奇同一个数);记的是早鸟价(慕斯礼盒 60)→ 不打。别的渠道 = 单上记的单价
+  const p=PRE.find(x=>x.k===k),u=preUnitOf(k,o);
+  return (channel==="员工"&&p&&!(p.early&&u===p.early.price))?u*(PRICES.emp||0.9):u;}
+function preAmount(q,o,channel){ // 这两样的钱 = 实际收的单价 × 数量加起来。不参加买送、不收税;员工折扣见上面 preChanUnit(channel 不给 = 不打折的原价)。o = 记着单价的那张单(母单;没有 = 按现在的钟)
+  const t=preQ(q);return Math.round((PRE.reduce((s,p)=>s+(t[p.k]||0)*preChanUnit(p.k,o,channel),0)+Number.EPSILON)*100)/100;}
 function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
   const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
 const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
@@ -937,7 +941,7 @@ let BAKES={};   // 批的表(prod/batches),Owner 在中控排;这里只读
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-029";   // 三个页面用同一个号
+const APP_BUILD="xc26-030";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;

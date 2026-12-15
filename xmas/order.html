@@ -700,7 +700,7 @@ const SEASON={
   preorder:{
     days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
-      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-08:00"},unitKey:"mousseUnit",cap:240},
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
       {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
@@ -719,15 +719,19 @@ const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCoo
 const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
 const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
 const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
-function preUnitNow(k){ // 这一样现在下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价
+function preUnitAt(k,ms){ // 这一样在某个时刻(毫秒)下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价。xc26-030:Square 进来的单按 Square 上下单的时间
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
-  return (p.early&&Date.now()<Date.parse(p.early.until))?p.early.price:p.price;}
+  return (p.early&&ms<Date.parse(p.early.until))?p.early.price:p.price;}
+function preUnitNow(k){return preUnitAt(k,Date.now());}   // 这一样现在下单的单价
 function preUnitOf(k,o){ // 这张单上这一样的单价:单上记了(mousseUnit)就用记的;没记 = 按现在的钟
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
   const v=p.unitKey&&o?+o[p.unitKey]:0;
   return v>0?v:preUnitNow(k);}
-function preAmount(q,o){ // 这两样的钱 = 单价 × 数量加起来。不打员工折、不参加买送、不收税。o = 记着单价的那张单(母单;没有 = 按现在的钟)
-  const t=preQ(q);return Math.round(PRE.reduce((s,p)=>s+(t[p.k]||0)*preUnitOf(p.k,o),0)*100)/100;}
+function preChanUnit(k,o,channel){ // 这张单上这一样实际收的单价(xc26-030 · Stacy 12/14「早鸟价不参与员工折扣,正价还是 9 折」):员工渠道的单,单上记的是正价(慕斯礼盒 66、圣诞树 108)→ 照员工折扣打(读 PRICES.emp,和曲奇同一个数);记的是早鸟价(慕斯礼盒 60)→ 不打。别的渠道 = 单上记的单价
+  const p=PRE.find(x=>x.k===k),u=preUnitOf(k,o);
+  return (channel==="员工"&&p&&!(p.early&&u===p.early.price))?u*(PRICES.emp||0.9):u;}
+function preAmount(q,o,channel){ // 这两样的钱 = 实际收的单价 × 数量加起来。不参加买送、不收税;员工折扣见上面 preChanUnit(channel 不给 = 不打折的原价)。o = 记着单价的那张单(母单;没有 = 按现在的钟)
+  const t=preQ(q);return Math.round((PRE.reduce((s,p)=>s+(t[p.k]||0)*preChanUnit(p.k,o,channel),0)+Number.EPSILON)*100)/100;}
 function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
   const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
 const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
@@ -1272,9 +1276,9 @@ const WALK_PAY = ["Credit Card","Gift Card","现金","AlphaPay(微信&支付宝)
 const pmDisp=m=>m==="微信"?"SL":m;                      // 付款方式显示成什么字(旧写法「微信」显示成 SL)
 const LEGACY_PM = m=>m&&!PAY_METHODS.includes(m); // 这个付款方式是不是名单以外的旧值
 /* ====== 共用段 结束 ====== */
-function calcAll(qty,pre,o,channel,noTax){ // 整张单的钱(xc26-029):曲奇那一部分照 calcDetail(买送、员工折、税都只算曲奇),再加上这两样预订产品(单价 × 数量)。o = 记着慕斯单价的那张单(新单 = null,按现在的钟)。返回的还是 calcDetail 那一套,amt / sub / gross 里含这两样,pre = 这两样的钱
-  const d=calcDetail(qty,channel,noTax),x=preAmount(pre,o),r2=v=>Math.round(v*100)/100;
-  return Object.assign(d,{pre:x,amt:r2(d.amt+x),sub:r2(d.sub+x),gross:r2(d.gross+x)});}
+function calcAll(qty,pre,o,channel,noTax){ // 整张单的钱(xc26-029):曲奇那一部分照 calcDetail(买送、税只算曲奇),再加上这两样预订产品(实际收的单价 × 数量;xc26-030:员工渠道的单,正价的那一样照员工折扣打、早鸟价不打)。o = 记着慕斯单价的那张单(新单 = null,按现在的钟)。返回的还是 calcDetail 那一套,amt / sub / gross 里含这两样,pre = 这两样的钱
+  const d=calcDetail(qty,channel,noTax),x=preAmount(pre,o,channel),x0=preAmount(pre,o),r2=v=>Math.round(v*100)/100;   // x0 = 没打员工折扣的原价,只进 gross(「原价 $X」那个数)
+  return Object.assign(d,{pre:x,amt:r2(d.amt+x),sub:r2(d.sub+x),gross:r2(d.gross+x0)});}
 const famPreOf=o=>{const t=preQ(o.preQty);Object.values(ORDERS).forEach(c=>{if(c.parentNo===o.no&&c.status==="有效")Object.entries(preQ(c.preQty)).forEach(([k,v])=>t[k]=(t[k]||0)+v);});return t;};   // 母单 + 有效子单合起来的这两样(和 famQtyOf 一个口径)
 const oItems=o=>withPre(itemsText(o.qty)+"("+(o.boxes||0)+"盒)",(o.boxes||0)>0,o.preQty);   // 「小盒×2(2盒) · 慕斯礼盒×1」;只有预订产品的单 =「慕斯礼盒×1」;只有曲奇的单和原来一个字不差
 const oCount=o=>withPre((o.boxes||0)+"盒",(o.boxes||0)>0,o.preQty);                          // 「2盒 · 慕斯礼盒×1」
@@ -1391,7 +1395,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-029";
+const APP_BUILD="xc26-030";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1913,7 +1917,8 @@ const ZHEN={
 "识别中…":"Scanning…","当场已退现金":"Cash Refunded In Store","转 Owner 备现金":"Send to Owner (cash needed)","已确认退款(终端/平台已原路退)":"Refunded to Original Payment Method","推送客服协助退款":"Send to Customer Service for Refund","尾款安排":"Balance Payment","取货时付":"Pay at Pickup","客服跟进":"CS Follow-up","撤销已取":"Undo Pickup","该订单已完成取货,信息已锁定;需更正请联系客服":"This order has been picked up and is locked. Contact Customer Service to make changes","收起家族,只看命中的子单 ↑":"Collapse order group ↑","保存中…":"Saving…","保存超时,请检查网络(左上角圆点需为绿色)后重试":"Save timed out. Check your connection (the status dot must be green) and try again","识别完成,请核对":"Scan complete — please review","已自动填入(金色高亮),请逐项核对后再保存。":"Auto-filled (highlighted in gold). Review every field before saving.",
 "这张单是手动价，减盒 / 换盒型请找 Owner 改":"Custom-price order: ask the Owner to remove boxes or change box sizes",
 /* 预订产品(xc26-029 · 慕斯礼盒、圣诞树) */
-"慕斯礼盒":"Christmas Mousse Set","圣诞树":"Christmas Tree","预订产品":"Pre-order Items","预订产品额度不够":"Pre-order limit reached",
+"慕斯礼盒":"Christmas Mousse Set","圣诞树":"Christmas Tree","预订产品":"Pre-order Items","预订产品额度不够":"Pre-order limit reached","没有预订产品":"no pre-order items",
+"这两行是 Square 上付了钱的数,不能改;要多买请另开一张单":"These quantities are what was paid for on Square and can't be changed. To add more, create a separate order.",
 "个 ×":"×","已归还母单":"returned to the parent order",";家族总额不变":"; the order group total is unchanged",",付款随母单),原单剩":", paid on the parent order); the original order has"
 };
 const ZHEN_RX=[
@@ -2812,9 +2817,14 @@ const _enEarly=x=>{ // " · 12/24、12/25 到 18:00" → " · Dec 24–25 until 
 };
 const ZHEN_S=[
 /* 预订产品(xc26-029 · 慕斯礼盒、圣诞树)。产品名放在句子里的,先留着中文,后面那一遍按字典换成 Christmas Mousse Set / Christmas Tree */
-[/ · 不参加买送和员工折扣/g," · Bulk promotion and staff discount don't apply"],
+[/ · 不参加买送;早鸟价不打员工折扣/g," · Bulk promotion doesn't apply · No staff discount on the Early Bird price"],
 [/分批大单不能加(.+?),请另开一张定了取货日的单/g,(m,a)=>a+" can't be added to a Bulk Order. Please create a separate order with a set pickup date."],
 [/Square 进来的单不能加(.+?),请另开一张单/g,(m,a)=>a+" can't be added to an order from Square. Please create a separate order."],
+/* xc26-030:Square 网上单里的慕斯礼盒 / 圣诞树 */
+[/^共 (?=[^\d\s][^×]*×\d)/,"Total: "],   // 录单页底部那一条,只有预订产品的单:「共 慕斯礼盒×1」(029 漏的;有曲奇时是「共 2 盒 · …」,走原来那几句)
+[/这张 Square 单里有(.+?),不能录成分批大单/g,"This Square order includes $1 and can't be entered as a Bulk Order"],
+[/新日期不在 (\d+\/\d+ – \d+\/\d+)\(单里有(.+?)\)/g,"new date is outside $1 (this order includes $2)"],
+[/^订单 (\S+) 上是 (.+?),Square 上是 (.+?);连上后请用「修改订单」改$/,"Order $1 has $2; the Square order has $3. After linking, correct it with Edit Order."],
 [/^(.+?)只能 (\d+\/\d+ – \d+\/\d+) 取货$/,(m,a,r)=>a+" can only be picked up "+r],
 [/(?:(\d+) 件 · )?(\d+\/\d+ – \d+\/\d+) 取货 · /g,(m,n,r)=>(n?n+" pcs · ":"")+"Pickup "+r+" only · "],
 [/早鸟价,(\d+\/\d+ \d+:\d+) 起 (\$[\d.,]+)/g,"Early Bird until $1 · then $2"],
@@ -3250,26 +3260,34 @@ function renderQtyTable(){
   {const bc=boxCounts(fQty);document.getElementById("fTotal").textContent=withPre(cntText(bc),bc.total>0,fPre);}
   renderFAmount();
 }
-/* 录单页「选择礼盒」下面那两行预订产品(xc26-029 · 慕斯礼盒、圣诞树)。分批大单、正在录 Square 进来的单:不能加(定案 12/14) */
-function preLockWhy(){ // 这两行现在为什么不能加;能加 = ""
+/* 录单页「选择礼盒」下面那两行预订产品(xc26-029 · 慕斯礼盒、圣诞树)。分批大单:不能加(定案 12/14)。
+   正在录 Square 进来的单(xc26-030,约定第六节):这两行照 Square 上付了钱的数填好、锁住,不能改;Square 上没有这两样的,还是 029 的样子(灰掉、不能加) */
+function preSqLock(){ // 正在录 Square 单时这两行锁成的数 → {代号: 数};不是在录 Square 单 = null
+  if(!fSq)return null;
+  return sqPre((SQIN[fSq.id]||{}).sq);}
+function fPreBase(){ // 录单页算这两样的钱用哪个单价:正在录 Square 单 → 按 Square 上下单的时间定的那个价;别的 = null(按现在的钟)
+  const sq=fSq&&(SQIN[fSq.id]||{}).sq;return sq?sqPreUnits(sq):null;}
+function preLockWhy(){ // 这两行现在为什么不能加 / 不能改;能 = ""
   const nm=PRE.map(p=>p.n).join(" / ");
   if(fBatch)return "分批大单不能加"+nm+",请另开一张定了取货日的单";
-  if(fSq)return "Square 进来的单不能加"+nm+",请另开一张单";
+  if(fSq)return preCount(preSqLock())?"这两行是 Square 上付了钱的数,不能改;要多买请另开一张单":"Square 进来的单不能加"+nm+",请另开一张单";
   return "";}
 function renderPreTable(){
   const t=document.getElementById("preQtyTable"),h=document.getElementById("preHead");if(!t)return;
   const why=preLockWhy(),c=preCapState(),priv=ROLE&&(ROLE.type==="owner"||ROLE.type==="cs");
+  const lock=fBatch?null:preSqLock(),base=fPreBase();   // lock = 正在录 Square 单:锁成 Square 上的数
   if(why)Object.keys(fPre).forEach(k=>delete fPre[k]);
-  if(h)h.innerHTML=`<b>预订产品</b> · 不参加买送和员工折扣`+(why?`<br><span id="preLock" style="color:var(--danger)">${why}</span>`:"");
+  if(lock)Object.assign(fPre,lock);
+  if(h)h.innerHTML=`<b>预订产品</b> · 不参加买送;早鸟价不打员工折扣`+(why?`<br><span id="preLock" style="color:var(--danger)">${why}</span>`:"");
   t.innerHTML=PRE.map(p=>{
-    const x=c[p.k],v=fPre[p.k]||0,u=preUnitNow(p.k),out=!!why||(!!x&&x.out&&!priv);
+    const x=c[p.k],v=fPre[p.k]||0,u=preUnitOf(p.k,base),out=!!why||(!!x&&x.out&&!priv);
     // 额度的标:和曲奇那两行同一种写法(有额度才写;用满了门店看到「售罄」,客服 / Owner 看到「剩 0」/「超 N」)
     const capTag=!x||!(x.cap>0)?"":(x.out?`<span class="cap-tag soldout-tag" data-f="preCap" data-v="0">${priv?preCapText(x):"售罄"}</span>`:`<span class="cap-tag${x.left<=3?" low":""}" data-f="preCap" data-v="${x.left}">${preCapText(x)}</span>`);
     const early=!!p.early&&u!==p.price;
-    return `<tr data-pre="${p.k}" class="${out&&!v?"soldout":""}">
+    return `<tr data-pre="${p.k}"${lock?` data-sqlock="${v}"`:""} class="${out&&!v?"soldout":""}">
       <td class="qname">${p.n} <span class="box-full">· ${p.full}</span><br><span class="box-tag">${p.sub?p.sub+" · ":""}${preDaysText()} 取货 · <b data-f="preUnit" data-v="${u}">${money(u)}</b></span>${capTag}${early?`<br><span class="box-tag" data-f="preEarly">早鸟价,${preEarlyText(p)} 起 ${money(p.price)}</span>`:""}</td>
       <td><div class="stepper">
-        <button class="minus" onclick="stepPre('${p.k}',-1)" ${v?"":"disabled"}>−</button>
+        <button class="minus" onclick="stepPre('${p.k}',-1)" ${v&&!why?"":"disabled"}>−</button>
         <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v}" onchange="typePre('${p.k}',this.value)" ${why?"disabled":""}>
         <button class="plus" onclick="stepPre('${p.k}',1)" ${out?"disabled":""}>+</button>
       </div></td></tr>`;}).join("");
@@ -3282,10 +3300,10 @@ const isClosedProd=p=>isCutProd(p)&&!(ROLE&&(ROLE.type==="owner"||ROLE.type==="c
 let fAmtManual=null;
 let fTaxOff=true;
 function fAutoAmt(){
-  return calcAll(fQty,fPre,null,document.getElementById("fChan").value,fTaxOff).amt;
+  return calcAll(fQty,fPre,fPreBase(),document.getElementById("fChan").value,fTaxOff).amt;
 }
 function renderFAmount(){
-  const d=calcAll(fQty,fPre,null,document.getElementById("fChan").value,fTaxOff);
+  const d=calcAll(fQty,fPre,fPreBase(),document.getElementById("fChan").value,fTaxOff);
   const el=document.getElementById("fAmount"),hint=document.getElementById("fAmtHint");
   const gstN=d.gst>0?`<span style="color:var(--muted)">其中 GST ${money(d.gst)}(已含在总额内)</span><br>`:"";
   if(fAmtManual!=null){
@@ -3468,7 +3486,9 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   }
   const payOther=document.getElementById("fPayOther").value.trim();
   const {bM,bS,total}=boxCounts(fQty);
-  const pre=preLockWhy()?{}:preQ(fPre), preN=preCount(pre);   // 这张单上的预订产品(xc26-029);分批大单、Square 进来的单没有
+  const sqPreQ=sqx?sqPre(sqx.sq):null;                       // Square 单:这两样只能是 Square 上付了钱的数(xc26-030),不看表上填的
+  if(fBatch&&sqPreQ&&preCount(sqPreQ))return toast("这张 Square 单里有"+PRE.filter(p=>sqPreQ[p.k]).map(p=>p.n).join(" / ")+",不能录成分批大单");
+  const pre=fBatch?{}:(sqPreQ||preQ(fPre)), preN=preCount(pre);   // 这张单上的预订产品(xc26-029);分批大单没有
   if(!name)return toast("请填客人姓名");
   if(!fStoreVal)return toast("请选取货门店");
   if(!fBatch){
@@ -3509,11 +3529,11 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   }
   const doSave=()=>prepayGate(cand,()=>{
     const payLbl=payM?(payM==="其它"?"其它:"+payOther:payM):"—";
-    const preU=preUnitPatch(pre,null);   // 慕斯单价:按点「提交」这一下的钟定,记在单上;下面的应收用的就是这个价
+    const preU=preUnitPatch(pre,sqx?sqPreUnits(sqx.sq):null);   // 慕斯单价:按点「提交」这一下的钟定,记在单上;下面的应收用的就是这个价。Square 单:按 Square 上下单的时间定(约定第六节第 5 条)
     const autoD=calcAll(fQty,pre,preU,document.getElementById("fChan").value,fTaxOff);
     const autoAmt=autoD.amt;
     // Square 单:页面算的应收和 Square 实收不一样时,总额、已收、钱账都记 Square 实收,按手动定价的单对待(约定三之二第 1 条);一样的就是普通单
-    const sqGot=sqx?Math.round((+sqx.sq.cookiePaid||0)*100)/100:0, sqFix=(sqx&&sqGot>0&&Math.abs(autoAmt-sqGot)>0.005)?sqGot:null;
+    const sqGot=sqx?sqPaid(sqx.sq):0, sqFix=(sqx&&sqGot>0&&Math.abs(autoAmt-sqGot)>0.005)?sqGot:null;
     const amt=sqFix!=null?sqFix:(fAmtManual!=null?fAmtManual:autoAmt);
     const payStat=document.getElementById("fPay").value;
     let paidV = payStat==="已付"?amt:0;
@@ -3730,7 +3750,7 @@ function openDetail(no){
   const pkList=o.batch?pkKeys.map(([k,r])=>`<div class="wlog" style="${r.voided?"opacity:.45;text-decoration:line-through":""}"><span>${fmtMD(r.date)} 取 ${itemsText(r.qty)}${r.staff?" · "+esc(r.staff):""}${r.voided?" · 已作废:"+esc(r.voidReason||""):""}</span><b>${r.boxes}盒</b>${(!r.voided&&ROLE&&(ROLE.type==="cs"||ROLE.type==="owner"))?`<button class="btn small ghost" style="margin-left:6px" onclick="event.stopPropagation();voidBatchPick('${o.no}','${k}')">作废</button>`:""}</div>`).join(""):"";
   const prodLines=PRODUCTS.filter(p=>o.qty&&o.qty[p.k]>0)
     .map(p=>`<div class="kv"><span>${p.n}</span><b>${o.qty[p.k]} 盒</b></div>`).join("")
-    +PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>`<div class="kv" data-pre-line="${p.k}"><span>${p.n}</span><b><span data-f="preN" data-v="${preQ(o.preQty)[p.k]}">${preQ(o.preQty)[p.k]}</span> 个 × <span data-f="preU" data-v="${preUnitOf(p.k,o)}">${money(preUnitOf(p.k,o))}</span></b></div>`).join("");   // 预订产品(xc26-029):一样一行,写数量和这张单上的单价
+    +PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>`<div class="kv" data-pre-line="${p.k}"><span>${p.n}</span><b><span data-f="preN" data-v="${preQ(o.preQty)[p.k]}">${preQ(o.preQty)[p.k]}</span> 个 × <span data-f="preU" data-v="${preChanUnit(p.k,o,o.channel)}">${money(preChanUnit(p.k,o,o.channel))}</span></b></div>`).join("");   // 预订产品(xc26-029):一样一行,写数量和这张单上实际收的单价(xc26-030:员工渠道、正价的那一样是打过员工折扣的数)
   const {text:payLine,rows:_lr,gap:_gap}=payLineOf(o); // 「付款」那一行、台账上这张单的每一笔、台账前收的钱:共用段里算
   const rem=o.batch?batchRemainQty(o):null;
   const kidsAll=Object.values(ORDERS).filter(c=>c.parentNo===o.no&&c.status==="有效");
@@ -4071,7 +4091,7 @@ function handTotalOf(o,qty,taxOff,pre){ // pre = 改完以后的预订产品数�
   const base=+o.amount||0,pos={},posP={};let less=false;
   PRODUCTS.forEach(p=>{const d=(+(qty&&qty[p.k])||0)-((o.qty&&+o.qty[p.k])||0);if(d>0)pos[p.k]=d;else if(d<0)less=true;});
   {const a=preQ(o.preQty),b=pre===undefined?a:preQ(pre);PRE.forEach(p=>{const d=(b[p.k]||0)-(a[p.k]||0);if(d>0)posP[p.k]=d;else if(d<0)less=true;});}
-  return less?base:Math.round((base+calcAmount(pos,o.channel,taxOff)+preAmount(posP,o))*100)/100;
+  return less?base:Math.round((base+calcAmount(pos,o.channel,taxOff)+preAmount(posP,o,o.channel))*100)/100;
 }
 function eStep(k,d,min){ eQty[k]=Math.max(min||0,(eQty[k]||0)+d); if(!eQty[k])delete eQty[k]; renderEQty(); eAmtRefresh(); }
 function ePreStep(k,d){ ePre[k]=Math.max(0,(ePre[k]||0)+d); if(!ePre[k])delete ePre[k]; renderEQty(); eAmtRefresh(); }   // 改单窗口里预订产品的加减
@@ -4316,7 +4336,7 @@ function saveEdit(o){
     PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);
       if(d>0)posDelta[p.k]=d; else if(d<0)negDelta[p.k]=-d;});
     const posP={},negP={};PRE.forEach(p=>{const d=(nP[p.k]||0)-(oP[p.k]||0);if(d>0)posP[p.k]=d;else if(d<0)negP[p.k]=-d;});   // 预订产品加的 / 减的:按这张单上的单价单独算
-    const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff)+preAmount(posP,o)-preAmount(negP,o))*100)/100;
+    const alone=Math.round((calcAmount(posDelta,o.channel,eTaxOff)-calcAmount(negDelta,o.channel,eTaxOff)+preAmount(posP,o,o.channel)-preAmount(negP,o,o.channel))*100)/100;
     patch.amount=Math.max(0,Math.round((base+alone)*100)/100);patch.manualPrice=true;patch.gstAmt=null;
     for(let k=diffs.length-1;k>=0;k--)if(/^(总额|家族总额)/.test(diffs[k]))diffs.splice(k,1);
     if(patch.amount!==o.amount)diffs.push(`总额 ${money(o.amount)||"—"}→${money(patch.amount)}(手动定价,不按价目重算:加的盒按单独的价)`);
@@ -6365,18 +6385,27 @@ function sqWhyText(why){ // 占位 / 改记号没成时说给人听的话
   if(p[0]==="err")return "没存上:"+p.slice(1).join(":");
   return "没存上,请再试一次";
 }
+/* xc26-030(约定第六节):Square 网上单里的慕斯礼盒 / 圣诞树。sq 多两格 prePaidQty{mousse,tree}(付了钱的各几个)、prePaid(这两样客人实付);没有这两格的条目下面三样都是「没有 / 0」,一切照旧 */
+const sqPre=sq=>preQ(sq&&sq.prePaidQty);                                                            // 这张 Square 单上这两样各几个(只留认得的代号、大于 0 的整数)
+const sqPaid=sq=>Math.round(((+(sq||{}).cookiePaid||0)+(+(sq||{}).prePaid||0))*100)/100;           // Square 实收 = 曲奇那几行 + 这两样那几行
+function sqPreUnits(sq){ // 这张 Square 单上这两样的单价 → {mousseUnit: 数}:按 Square 上下单的时间(sq.createdAt)对早鸟界线,不按点「录入」那一刻的钟;没有下单时间的按现在的钟
+  const ms=+((sq||{}).createdAt)||0,out={};
+  PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=preUnitAt(p.k,ms>0?ms:Date.now());});return out;}
+const sqItems=sq=>{const c=PRODUCTS.some(p=>((sq||{}).paidQty||{})[p.k]>0),q=sqPre(sq),a=PRE.filter(p=>q[p.k]).map(p=>`<span data-sq-pre="${p.k}" data-v="${q[p.k]}">${p.n}×${q[p.k]}</span>`);
+  return (c||!a.length?[itemsText((sq||{}).paidQty)]:[]).concat(a).join(" · ");};                   // 列表一行上的「大盒×8 · 慕斯礼盒×2」;只有这两样时不写曲奇那一截;没有这两样的和原来一个字不差
 function sqPlan(sq){ // 这一条该怎么录:加送、该录的数量、页面算的应收、Square 实收、要标红的地方
-  const g=giftForPaid(sq.paidQty||{}), taxed=(+sq.tax||0)>0;
-  const due=calcAmount(g.qty,"Square Online",!taxed), got=Math.round((+sq.cookiePaid||0)*100)/100;
+  const g=giftForPaid(sq.paidQty||{}), taxed=(+sq.tax||0)>0, pre=sqPre(sq), preN=preCount(pre);   // 买满照送只按曲奇;这两样不送也不凑数
+  const due=calcAll(g.qty,pre,sqPreUnits(sq),"Square Online",!taxed).amt, got=sqPaid(sq);
   const diff=Math.abs(due-got)>0.005, hasStore=!!STORE_NAME[sq.store]&&sq.store!=="MULTI", warn=[];
   if(!/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")||!dateOk(sq.pickupDate))warn.push("日期不在取货期");
+  if(preN&&!preDayOk(sq.pickupDate))warn.push(preDayMsg());   // 有慕斯礼盒 / 圣诞树:只能那三天取(录单页那道闸照旧挡,客服改了日子才能存)
   if(sq.type==="DELIVERY")warn.push("送货单");
   else if(!hasStore)warn.push("没有门店");
   if(hasStore&&sq.pickupTime&&!timeOk(sq.store,sq.pickupTime,sq.pickupDate))warn.push("钟点不在取货时间");
   if(sqOthers(sq).length)warn.push("同单还有别的商品:"+sqOthers(sq).join("、")+"(提醒门店一起交)");
   if(diff)warn.push(`按价目应收 ${money(due)||"$0"},Square 实收 ${money(got)||"$0"}(以 Square 实收为准)`);
   if((+sq.refunded||0)>0)warn.push(`Square 已退款 ${money(+sq.refunded)}`);
-  return {g,taxed,due,got,diff,hasStore,warn};
+  return {g,taxed,due,got,diff,hasStore,warn,pre,preN};
 }
 function sqGiftText(g){ // 「买满 N 盒,送 X 盒大盒 / 小盒」
   if(!g.way)return "";
@@ -6414,6 +6443,7 @@ function sqMoveWhy(o,m){ // 这张单不能「照 Square 改」的原因(只留�
   if(sqKids(o))return "拆过子单,不知道该改哪一张,要改请用「修改订单」";
   if(m.to.date!==o.pickupDate&&o.pickupDate<=todayStr())return "原定今天取货,货怎么处理要人定,请用「修改订单」改"; // 「修改订单」这时会问货保留在店还是放出当现货
   if(!sqYMD(m.to.date)||!dateOk(m.to.date))return "新日期不在取货期";
+  if(preCount(o.preQty)&&!preDayOk(m.to.date))return "新日期不在 "+preDaysText()+"(单里有"+PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>p.n).join(" / ")+")";   // xc26-030
   if(m.to.time&&!timeOk(o.store,m.to.time,m.to.date))return "新钟点不在这家店的取货时间";
   return "";
 }
@@ -6466,7 +6496,7 @@ function sqRowHead(x,extra){ // 一条的头两行:名字、门店、Square 短�
   const sq=x.sq,ok=/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"");
   const st=(STORE_NAME[sq.store]&&sq.store!=="MULTI")?sq.store:"";
   return `<div class="l1">${x.no?`<span class="ono">${esc(x.no)}</span>`:""}<span class="oname">${esc(sq.name||"—")}</span>${st?`<span class="badge ${st}">${STORE_NAME[st]}</span>`:""}<span class="badge" style="background:#EEF4F0">Square ${esc(sq.sqRef||"")}</span>${extra||""}</div>
-    <div class="oitems">${itemsText(sq.paidQty)} <b>(Square 实收 ${money(Math.round((+sq.cookiePaid||0)*100)/100)||"$0"})</b></div>
+    <div class="oitems">${sqItems(sq)} <b>(Square 实收 ${money(sqPaid(sq))||"$0"})</b></div>
     <div class="ometa">取货 ${ok?fmtMD(sq.pickupDate):esc(sq.pickupDate||"—")}${sq.pickupTime?" "+esc(sq.pickupTime):""} · ${esc(fmtPhone(String(sq.phone||""))||"无电话")}</div>`;
 }
 function renderSqBox(){ // 这一块画不出来也不能连累整页(外面进来的数据,格子不齐也要撑得住)
@@ -6506,9 +6536,10 @@ function sqBoxHtml(){
         <div class="oacts">${acts.join("")}</div></div>`;}).join("");
     h+=fresh.map(x=>{const pl=sqPlan(x.sq),same=sqSameRef(x.sq),busy=sqBusy(x.id);
       return `<div class="ocard sqcard ${esc(pl.hasStore?x.sq.store:"")}">${sqRowHead(x)}
-        ${pl.g.way?`<div class="note" style="margin:3px 0 0;color:var(--ok);font-weight:700">${sqGiftText(pl.g)} → 录 ${itemsText(pl.g.qty)}</div>`:""}
+        ${pl.g.way?`<div class="note" style="margin:3px 0 0;color:var(--ok);font-weight:700">${sqGiftText(pl.g)} → 录 ${withPre(itemsText(pl.g.qty),true,pl.pre)}</div>`:""}
         ${pl.warn.map(t=>`<div class="sqwarn">⚠ ${esc(t)}</div>`).join("")}
         ${same?`<div class="sqwarn">这个 Square 单号已在订单 ${esc(same.no)}</div>`:""}
+        ${same&&preText(same.preQty)!==preText(pl.pre)?`<div class="sqwarn" data-f="sqPreDiff">订单 ${esc(same.no)} 上是 ${preText(same.preQty)||"没有预订产品"},Square 上是 ${preText(pl.pre)||"没有预订产品"};连上后请用「修改订单」改</div>`:""}
         ${busy?`<div class="note" style="margin:3px 0 0">别人正在录(${esc(busy.by||"?")})</div>`:""}
         <div class="oacts"><button class="primary" data-sqa="enter" data-id="${esc(x.id)}">录入</button>${same?`<button data-sqa="link" data-id="${esc(x.id)}" data-no="${esc(same.no)}">就是这张</button>`:""}<button data-sqa="skip" data-id="${esc(x.id)}">不录</button></div></div>`;}).join("");
     if(dead.length+skipped.length){
@@ -6740,7 +6771,7 @@ function sqFormBar(){ // 录单页顶上那一条:正在录哪张 Square 单、�
   const sq=(SQIN[fSq.id]||{}).sq,why=sqCantEnter(fSq.id);
   let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>正在录 Square 单 ${esc((sq&&sq.sqRef)||"")}</b><button class="btn small ghost" style="flex:none;width:auto" onclick="sqLeave(true)">放下这张(不保存)</button></div>`;
   if(sq){const pl=sqPlan(sq);
-    h+=`<div>${esc(sq.name||"")} · ${itemsText(sq.paidQty)} · Square 实收 ${money(pl.got)||"$0"}</div>`;
+    h+=`<div>${esc(sq.name||"")} · ${sqItems(sq)} · Square 实收 ${money(pl.got)||"$0"}</div>`;
     if(pl.g.way)h+=`<div style="color:var(--ok);font-weight:700">${sqGiftText(pl.g)}(数量已加好)</div>`;
     h+=pl.warn.map(t=>`<div class="sqwarn">⚠ ${esc(t)}</div>`).join("");
     h+=`<div class="note" style="margin:4px 0 0">付款、渠道、Square 单号是 Square 上的,不用改;核对后填操作人保存。</div>`;}
@@ -6752,7 +6783,7 @@ function sqFormBar(){ // 录单页顶上那一条:正在录哪张 Square 单、�
 function sqAmtNote(d){ // 正在录 Square 单、页面算的应收和 Square 实收不一样:金额那一格写 Square 实收(存的也是这个数)
   if(!fSq)return;
   const sq=(SQIN[fSq.id]||{}).sq;if(!sq)return;
-  const got=Math.round((+sq.cookiePaid||0)*100)/100;
+  const got=sqPaid(sq);
   if(!(got>0)||Math.abs(d.amt-got)<=0.005)return;
   const el=document.getElementById("fAmount"),hint=document.getElementById("fAmtHint");
   el.textContent=money(got);el.style.color="var(--bronze)";
