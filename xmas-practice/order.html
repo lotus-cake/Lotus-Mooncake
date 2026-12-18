@@ -42,12 +42,12 @@ header{position:sticky;top:0;z-index:20;background:var(--olive);color:#fff;paddi
 #appBuildTag{letter-spacing:.5px} /* xc26-017:版本号那一段不跟着「L'OTUS」拉开字距,省出 20 来 px——门店身份 + 英文(「Alderbridge Log Out」最长)时版本号也看得全 */
 #langBtn{flex:none;width:auto;height:32px;padding:0 12px;border-radius:16px;border:none;background:#fff;color:var(--olive);font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
 #btnLogout{flex:none;white-space:nowrap;height:32px;padding:0 10px;border-radius:16px;border:1px solid #6E8A79;background:transparent;color:#E9E2CF;font-size:12px;cursor:pointer}
-/* 剩余数(xc26-031,Stacy 12/14「改成进度圈」):小盒、大盒、慕斯礼盒三个,每个 = 一个圈 + 右边两行字(上:名字;下:数)。圈 = 已用 ÷ 额度。
+/* 剩余数(xc26-031,Stacy 12/14「改成进度圈」;xc26-033 起多一个圣诞树):小盒、大盒、慕斯礼盒、圣诞树四个,每个 = 一个圈 + 右边两行字(上:名字;下:数)。圈 = 已用 ÷ 额度。
    #gS / #gM / #gPre_代号、.gauge .lbl b b.low 这些名字和 <b> 里的字(「剩 N」「售罄」「超 N」「N 售」)都没变。示意图在 docs/设计稿/置顶进度圈_2026-12-14/ */
-.hd-caps{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:14px;overflow:hidden} /* 三个均匀摆开;挤的时候间距最少留 6px。最后一道保险:怎么都放不下也不把页面撑宽 */
+.hd-caps{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:14px;overflow:hidden} /* 四个均匀摆开;挤的时候间距最少留 6px。最后一道保险:怎么都放不下也不把页面撑宽 */
 .gauge{display:flex;align-items:center;gap:7px;flex:none}
-.gauge svg{flex:none;display:block;width:var(--ring,42px);height:var(--ring,42px)} /* 圈平常 42px;一行放不下时 fitGauges() 把三个圈一起缩小(--ring),不换行 */
-.hd-caps.tight .gauge{gap:5px}.hd-caps.tight .gauge .lbl{font-size:11px}.hd-caps.tight .gauge .lbl b{font-size:13px} /* 圈缩到最小还放不下(窄手机 + 英文 + 很长的数):字再小一号 */
+.gauge svg{flex:none;display:block;width:var(--ring,42px);height:var(--ring,42px)} /* 圈平常 42px;一行放不下时 fitGauges() 把几个圈一起缩小(--ring),不换行 */
+.hd-caps.tight .gauge{gap:5px}.hd-caps.tight .gauge .lbl{font-size:11px}.hd-caps.tight .gauge .lbl b{font-size:13px} /* 圈缩到 30 还放不下(窄手机 + 英文 + 很长的数):字再小一号,圈最小到 22 */
 .hd-caps.bare .gauge svg{display:none} /* 字小一号还放不下(320 宽的手机 + 英文):圈先不画,名字和数要看得全 */
 .ring-bg{fill:none;stroke:rgba(255,255,255,.18);stroke-width:5}
 .ring-fg{fill:none;stroke:var(--head-num);stroke-width:5;stroke-linecap:round}
@@ -196,6 +196,10 @@ table.sum .z{color:#C9C6B4}
 .wtbl td:first-child,.wtbl th:first-child{text-align:left}
 .wtbl .sellbtn{padding:7px 12px;border-radius:9px;border:1.5px solid var(--olive);background:#fff;color:var(--olive);font-weight:700;font-size:12px;cursor:pointer}
 .wtbl .sellbtn:disabled{border-color:var(--line);color:#C9C6B4}
+/* 现货页(xc26-033):门店身份、日期框不是今天时,表上方那一行「正在看 M/D 的记录」+「回到今天」;客服 / Owner 补记时窗口顶上那句红字 */
+.daybar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 10px 9px 14px;border-radius:12px;background:#FBEFC9;color:#7A5A00;font-size:13.5px;font-weight:700;line-height:1.4}
+.daybar .btn{flex:none;margin:0;white-space:nowrap}
+.sl-daywarn{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FCEBEB;color:var(--danger);font-size:14px;font-weight:700;line-height:1.5}
 .wlog{font-size:12px;color:var(--muted);padding:6px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between}
 
 
@@ -318,6 +322,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     <div class="gauge" id="gS"></div>
     <div class="gauge" id="gM"></div>
     <div class="gauge" id="gPre_mousse"></div>
+    <div class="gauge" id="gPre_tree"></div>
   </div>
   <div class="conn" id="connBar">网络已断开,数据暂不能保存</div>
 </header>
@@ -515,6 +520,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     </div>
     <button class="btn ghost small" id="btnRecv">＋ 录入今日到货</button>
     <button class="btn ghost small" id="btnXfer" style="margin-left:6px">⇄ 跨店调拨</button>
+    <div class="daybar" id="wDayBar" data-date="" style="display:none"><span id="wDayTxt"></span><button class="btn small" id="wDayBack">回到今天</button></div>
     <div class="card" style="margin-top:12px">
       <table class="wtbl" id="wTable"></table>
     </div>
@@ -709,7 +715,7 @@ const SEASON={
     days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
       {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
-      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -747,7 +753,7 @@ function preAmount(q,o,channel){ // 这两样的钱 = 实际收的单价 × 数�
   const t=preQ(q);return Math.round((PRE.reduce((s,p)=>s+(t[p.k]||0)*preChanUnit(p.k,o,channel),0)+Number.EPSILON)*100)/100;}
 function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
   const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
-const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
+const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240、圣诞树 90;圣诞树的额度 xc26-033 · Stacy 12/17 起有);0 = 不限;表里没写 cap 的那一样 = 0
 function preCapState(){ // 预订产品的额度 → {代号: {cap 上限(0=不限), used 有效订单上的合计(取消的不算;母单、子单各算各的), left 剩(不限 = null), over 超, out 用满没有}};没有额度的那一样不列
   const c={};PRE.forEach(p=>{if(p.cap==null)return;
     const cap=preCapOf(p.k),used=liveOrders().reduce((s,o)=>s+(preQ(o.preQty)[p.k]||0),0);
@@ -1408,7 +1414,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-032";
+const APP_BUILD="xc26-033";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1687,7 +1693,7 @@ function capGate(add){ // 唯一一道闸。add={M:n,S:n}=这次净增的盒数�
   return confirm(`盒子额度不够(${now})。存了以后:${after}。\nOwner/客服确认仍要下单?`);
 }
 
-function preCapGate(now,was){ // 预订产品的额度闸(xc26-029;现在只有慕斯礼盒有额度),和上面曲奇那道闸同一种做法。now = 存了以后这张单上的数,was = 原来的数(新单 = 没有)。净增超过剩的:门店拦;客服 / Owner 确认后可超。返回 true=放行
+function preCapGate(now,was){ // 预订产品的额度闸(xc26-029 慕斯礼盒;xc26-033 起圣诞树也有额度),和上面曲奇那道闸同一种做法。now = 存了以后这张单上的数,was = 原来的数(新单 = 没有)。净增超过剩的:门店拦;客服 / Owner 确认后可超。返回 true=放行
   const c=preCapState(),a=preQ(now),b=preQ(was),add=p=>(a[p.k]||0)-(b[p.k]||0);
   const hit=PRE.filter(p=>{const x=c[p.k];return x&&x.cap>0&&add(p)>0&&x.used+add(p)>x.cap;});
   if(!hit.length)return true;
@@ -1725,22 +1731,22 @@ function updBakeRoom(){ // 录单页取货日下面那行「这批还能接:小�
   if(typeof applyLang==="function")applyLang(el);
 }
 
-/* ---------------- 页头的剩余数(上一季是两个环;xc26-006 起是一行数字;xc26-031 起是三个进度圈 + 两行字。#gS / #gM、.lbl、里面的字一直没变) ---------------- */
+/* ---------------- 页头的剩余数(上一季是两个环;xc26-006 起是一行数字;xc26-031 起是进度圈 + 两行字,xc26-033 起四个。#gS / #gM、.lbl、里面的字一直没变) ---------------- */
 function capLow(c,z){return c["cap"+z]>0&&(!!c["out"+z]||c["left"+z]<=3);} // 快卖完 / 售罄 / 超了:页头的数、录单页的「剩 N」变红。「快卖完」的线 = 剩 3 盒及以下(稿子里 3 是红的、5 不是)
 /* 进度圈(xc26-031):f = 已用 ÷ 额度(0 – 1);不限 = 空圈;售罄、超了 = 满圈;红的时候圈和数一起红 */
 const capFill=(used,cap)=>!(cap>0)?"0":Math.min(1,Math.max(0,(+used||0)/cap)).toFixed(2);   // 写在 .gauge 的 data-fill 上:两位小数的字;不限 = "0"
 function capRing(fill,low){
   const C=2*Math.PI*17,f=+fill||0;   // 圈 42px、线宽 5(半径 17)、圆头;从 12 点钟方向顺时针画
   return `<svg class="ring${low?" low":""}" viewBox="0 0 42 42" aria-hidden="true" focusable="false"><circle class="ring-bg" cx="21" cy="21" r="17"/><circle class="ring-fg" cx="21" cy="21" r="17" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-f)).toFixed(2)}"${f>0?"":' stroke-opacity="0"'} transform="rotate(-90 21 21)"/></svg>`;}
-function fitGauges(){ // 手机上一行放不下(英文、数字长、屏幕窄)时:间距先收到 6px,再把三个圈一起缩小(42 → 36 → 最小 30),还不够字小一号,再不够圈先不画。不换行、不撑宽页面。放得下的时候圈就是 42px
+function fitGauges(){ // 手机上一行放不下(英文、数字长、屏幕窄)时:间距先收到 6px,再把几个圈一起缩小(42 → 36 → 最小 30),还不够字小一号(这时圈可以再小到 22:xc26-033 四个圈 + 英文在 390 宽的手机上圈还画得出来),再不够圈先不画。不换行、不撑宽页面。放得下的时候圈就是 42px
   const box=document.querySelector(".hd-caps");if(!box||!box.clientWidth)return;
   const room=()=>{const ls=[...box.querySelectorAll(".gauge .lbl")];if(!ls.length)return 42;
     const gi=parseFloat(getComputedStyle(ls[0].parentElement).columnGap)||0;
     return Math.floor((box.clientWidth-ls.reduce((s,l)=>s+l.getBoundingClientRect().width,0)-(ls.length-1)*6-.5)/ls.length-gi);};   // 每个圈最多能有多大
-  box.classList.remove("tight","bare");let r=room();
-  if(r<30){box.classList.add("tight");r=room();}
-  if(r<30)box.classList.add("bare");
-  box.style.setProperty("--ring",Math.max(30,Math.min(42,r))+"px");
+  box.classList.remove("tight","bare");let r=room(),min=30;
+  if(r<30){box.classList.add("tight");r=room();min=22;}
+  if(r<min)box.classList.add("bare");
+  box.style.setProperty("--ring",Math.max(min,Math.min(42,r))+"px");
 }
 (function(){ // 那一行的字一变(重画、换成英文)、屏幕宽度一变、字体加载完,都重新量一次
   const box=document.querySelector(".hd-caps");if(!box)return;let t=0;
@@ -1755,7 +1761,7 @@ function renderGauges(){
   const c=capState();
   CAP_SIZES.forEach(z=>{const el=document.getElementById("g"+z),low=capLow(c,z),f=capFill(c["used"+z],c["cap"+z]);
     el.dataset.fill=f;el.innerHTML=`${capRing(f,low)}<div class="lbl">${capName(z)} <b${low?' class="low"':""}>${capText(c,z,1)}</b></div>`;});
-  /* xc26-031:小盒、大盒后面接着写有额度的预订产品(现在只有慕斯礼盒;圣诞树没有额度,不写)。格子 #gPre_代号,里面和上面两个同一种写法;以后哪一样有了额度自动多一个 */
+  /* xc26-031:小盒、大盒后面接着写有额度的预订产品(慕斯礼盒;xc26-033 起圣诞树也有额度,第四个)。格子 #gPre_代号,里面和上面两个同一种写法;以后哪一样有了额度自动多一个 */
   const pc=preCapState(),box=document.querySelector(".hd-caps");
   PRE.forEach(p=>{if(p.cap==null)return;
     let el=document.getElementById("gPre_"+p.k);
@@ -1968,6 +1974,11 @@ const ZHEN={
 "个 ×":"×","已归还母单":"returned to the parent order",";家族总额不变":"; the order group total is unchanged",",付款随母单),原单剩":", paid on the parent order); the original order has"
 };
 const ZHEN_RX=[
+/* xc26-033:现货销售的货日期只记今天 */
+[/^正在看 (\d+\/\d+) 的记录$/, "Viewing records for $1"],
+[/^这笔记在 (\d+\/\d+),不是今天$/, "This sale will be recorded on $1, not today"],
+[/^这笔现货销售会记在 (\d+\/\d+),不是今天\((\d+\/\d+)\)。\n确认仍要记在 (\d+\/\d+)\?$/, "This walk-in sale will be recorded on $1, not today ($2).\nRecord it on $3 anyway?"],
+[/^日期框不是今天,这一笔没有记。已回到今天\((\d+\/\d+)\),请再点一次「完成销售」$/, "The date shown was not today, so this sale was not saved. Switched back to today ($1). Tap Complete Sale again."],
 [/^已自动应用优惠:小盒\+大盒合起来算,买(\d+)送(\d+)\(免(\d+)盒小盒\),共免 (\S+)$/, "Discount applied: small + large boxes counted together, buy $1 get $2 ($3 small box(es) free), saved $4"],
 [/^共 (\d+) 盒$/, "$1 box(es) total"],
 [/^还可以再送 (\d+) 盒小盒\(加上去不加钱\)$/, "$1 more small box(es) can be added at no extra charge"],
@@ -3054,6 +3065,7 @@ const ZHEN_U=[
 ];
 const ZHEN_CTX=[ // 同一个中文,在这个位置上英文另写:[位置, 中文, 英文]
 ["#gPre_mousse .lbl","慕斯礼盒","Mousse Set"],     // 页头那一条地方小,用短名(xc26-031);别处还是 Christmas Mousse Set
+["#gPre_tree .lbl","圣诞树","Xmas Tree"],          // 同上(xc26-033);别处还是 Christmas Tree
 ["#pendSeg button","待退款","Pending Refunds"],   // 切换钮是名单,用复数;单张订单上的标签还是单数
 [".pkbtn","未取","Not Yet"],                       // 当日取货卡片右边的状态钮(放不下三行)
 ["#sqBody .oacts button","已处理","Mark as Handled"],// Square 部分退款那一条的按钮(分段标题「已处理」是 Handled,在 ZHEN_SQ 里)
@@ -3558,7 +3570,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
   if(payM==="其它"&&!payOther)return toast("选「其它」付款方式需填写说明");
   if(fStoreVal==="MULTI"&&!fBatch)return toast("「多店取货」只用于分批大单");
   if(!capGate({M:bM,S:bS}))return; // 额度一道闸(定日单、分批大单都走这里)
-  if(!preCapGate(pre,null))return;  // 慕斯礼盒的额度(圣诞树没有额度)
+  if(!preCapGate(pre,null))return;  // 慕斯礼盒、圣诞树的额度
   if(!fBatch&&!fSq&&!bakeAsk({...ORDERS,"~new":{no:"~new",status:"有效",pickupDate:date,store:fStoreVal,qty:{...fQty}}},date,fQty,"new"))return; // 这批接不接得下。分批大单没有取货日、Square 进来的单客人已经付了钱:不挡
   const cand={name,phone,pickupDate:date,batch:fBatch,
     pay:document.getElementById("fPay").value, unpaidPlan, qty:{...fQty}};
@@ -4259,7 +4271,7 @@ function saveEdit(o){
   if(patch.notes!==(o.notes||""))diffs.push("备注已修改");
   // 额度一道闸:改单只看这张单净增的盒数。子单加盒是从母单搬过来的,合计不变,不过闸
   if(!o.parentNo&&!capGate({M:nb.bM-(o.boxM||0),S:nb.bS-(o.boxS||0)}))return;
-  if(!o.parentNo&&!preCapGate(nP,oP))return;   // 慕斯礼盒的额度:同样只看这张单净增的
+  if(!o.parentNo&&!preCapGate(nP,oP))return;   // 慕斯礼盒、圣诞树的额度:同样只看这张单净增的
   {const nx={...ORDERS,[o.no]:{...o,...patch}},mom=o.parentNo&&ORDERS[o.parentNo];   // 这批接不接得下:只看改完比现在多超的。子单加减的盒是和母单之间搬的,母单那边一起算
    if(mom){const mq={...(mom.qty||{})};PRODUCTS.forEach(p=>{const d=(patch.qty[p.k]||0)-((o.qty&&o.qty[p.k])||0);if(d)mq[p.k]=Math.max(0,(mq[p.k]||0)-d);});nx[mom.no]={...mom,qty:mq};}
    if(!bakeAsk(nx,o.batch?"":patch.pickupDate,patch.qty,"edit"))return;}
@@ -5513,6 +5525,28 @@ document.getElementById("wStore").addEventListener("click",e=>{
   renderWalkin();
 });
 document.getElementById("wDate").addEventListener("input",renderWalkin);
+/* ---------------- 现货销售的货日期只记今天(xc26-033 · Stacy 12/17。起因:门店的页面隔夜不关,日期框停在前一天,第二天卖的货记到了前一天) ----------------
+   一、日期框自己跟着走:#pkDate、#wDate 哪个的值还等于「上一次自动填的那天」(没人动过),过了半夜就改成新的今天并重画;人手动翻到别的日子的不改(两个框各判各的)。
+       30 秒看一次钟,页面从后台回到前面时也看一次。只改显示,不写库。
+   二、门店身份:日期框不是今天 →「卖1盒」灰掉,表上方 #wDayBar 写「正在看 M/D 的记录」+「回到今天」;点「完成销售」那一下再核一次,不是今天不存。
+   三、客服 / Owner:日期框不是今天照样能卖(补记漏记的),窗口顶上红字 #slDayWarn,保存前再确认一次;日期框是今天时和以前一模一样。
+   录入到货、撤销 / 作废、调拨、自损、日结、钱账、addSale 写进库的格子都没动。 */
+const autoDay=()=>{const T=todayStr();return T>=DATES.min&&T<=viewMax()?T:DATES.min;};   // 日期框自动填哪天:今天在可看范围里 = 今天,不在 = 取货期头一天(页面打开时也是这一套)
+var DAY_AUTO="",DAY_SEEN="";   // 上一次自动填的是哪天、上一次看钟时的今天(页面打开时在最下面填上)
+function dayFollow(){ // 今天变了没有。变了:没人动过的日期框跟过去;现货页总要重画一次(门店的「卖1盒」灰不灰看的是今天)。返回 true = 今天变了
+  const T=todayStr();if(!DAY_SEEN||T===DAY_SEEN)return false;
+  const was=DAY_AUTO,nx=autoDay();DAY_SEEN=T;DAY_AUTO=nx;
+  const pk=document.getElementById("pkDate"),wd=document.getElementById("wDate");
+  if(pk&&pk.value===was&&nx!==was){pk.value=nx;renderPickup();}
+  if(wd&&wd.value===was&&nx!==was)wd.value=nx;
+  renderWalkin();return true;}
+setInterval(dayFollow,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayFollow();});
+window.addEventListener("pageshow",dayFollow);
+const wSaleDay=()=>document.getElementById("wDate").value||todayStr();                  // 现货页现在看的是哪天(日期框空着 = 今天,和 renderWalkin 一样)
+const wNotToday=()=>!!ROLE&&ROLE.type==="store"&&wSaleDay()!==todayStr();               // 门店身份、看的不是今天:不能卖
+function wBackToday(){const e=document.getElementById("wDate");if(e)e.value=todayStr();renderWalkin();}
+document.getElementById("wDayBack").addEventListener("click",wBackToday);
 /* ---------------- 门店现货页:店里现在的盒,哪批几盒、第几天(xc26-022;数 = 共用段 boxStatus,按先装先出推算)。只标,不挡着卖 ---------------- */
 function renderStoreAge(){
   const el=document.getElementById("wAgeCard");if(!el)return;
@@ -5530,6 +5564,9 @@ function renderWalkin(){
   if(!document.getElementById("wTable"))return;
   renderStoreAge();
   const date=document.getElementById("wDate").value||todayStr();
+  const notToday=wNotToday();   // xc26-033:门店身份、日期框不是今天
+  {const bar=document.getElementById("wDayBar");if(bar){bar.style.display=notToday?"":"none";bar.dataset.date=notToday?date:"";
+    document.getElementById("wDayTxt").textContent=notToday?"正在看 "+mdOf(date)+" 的记录":"";if(typeof applyLang==="function")applyLang(bar);}}
   const c=walkinCalc(wStoreVal,date);
   document.getElementById("wTable").innerHTML=
     `<tr><th>产品</th><th>今收</th><th>今售</th><th>剩余</th><th></th></tr>`+
@@ -5539,7 +5576,7 @@ function renderWalkin(){
       return `<tr><td>${p.n}</td><td>${x.trecv||'<span class="z">·</span>'}</td>
         <td>${x.tsold||'<span class="z">·</span>'}</td>
         <td><b style="color:${x.remain<=0?"var(--danger)":"var(--olive)"}">${x.remain}</b></td>
-        <td><button class="sellbtn" ${x.remain<=0?"disabled":""} onclick="openSale('${p.k}')">卖1盒</button></td></tr>`;
+        <td><button class="sellbtn" ${x.remain<=0||notToday?"disabled":""}${notToday?' data-nottoday="1"':""} onclick="openSale('${p.k}')">卖1盒</button></td></tr>`;
     }).join("")||`<tr><td colspan="5" class="empty" style="padding:16px">还没有到货记录,点上方「录入今日到货」</td></tr>`;
   const w=WALKIN[wStoreVal]||{};
   const logs=Object.entries(w.sales||{}).filter(([,s])=>s.date===date)
@@ -5594,7 +5631,8 @@ document.getElementById("btnRecv").addEventListener("click",()=>{
 function openSale(pk){
   const pn=(PRODUCTS.find(p=>p.k===pk)||{}).n;
   let slQty=1;
-  openModal(mhead(`现货销售:${pn}`)+`
+  const sd0=wSaleDay(),off0=sd0!==todayStr()&&!wNotToday();   // 客服 / Owner 补记别的日子:窗口顶上写明记在哪天(门店到不了这一步:按钮是灰的;半夜那半分钟的缝里点开了,存的那一下会拦)
+  openModal(mhead(`现货销售:${pn}`)+(off0?`<p class="sl-daywarn" id="slDayWarn" data-date="${sd0}">这笔记在 ${mdOf(sd0)},不是今天</p>`:"")+`
     <label class="f">数量</label>
     <div class="stepper" style="margin:2px 0 8px">
       <button id="slQm">−</button><span class="qv" id="slQv">1</span><button id="slQp">+</button>
@@ -5622,15 +5660,18 @@ function openSale(pk){
     slPrev();
   });
   document.getElementById("slGo").onclick=()=>{
+    const sd=wSaleDay(),T=todayStr(),priv=!!ROLE&&(ROLE.type==="cs"||ROLE.type==="owner");   // xc26-033:保存这一下再看一次日期框是不是今天
+    if(sd!==T&&!priv){wBackToday();return toast(`日期框不是今天,这一笔没有记。已回到今天(${mdOf(T)}),请再点一次「完成销售」`);}   // 门店:不存,日期框回到今天(防半夜那半分钟的缝)
     if(!pm)return toast("请选择付款方式");
     let other="";
     if(pm==="其它"){other=document.getElementById("slOther").value.trim();
       if(!other)return toast("请填写其它说明");}
     const staff=getStaff();if(!staff)return;
+    if(sd!==T&&!confirm(`这笔现货销售会记在 ${mdOf(sd)},不是今天(${mdOf(T)})。\n确认仍要记在 ${mdOf(sd)}?`))return;   // 客服 / Owner 补记:再确认一次,确认了货日期 = 日期框那天
     const u=walkinUnit(pk);const wOn=(document.getElementById("wTax")||{checked:true}).checked;let amt=u*slQty,gstW=0;
     if(taxOn(pk)&&wOn){gstW=Math.round(amt*0.05*100)/100;amt=Math.round((amt+gstW)*100)/100;}
     if(pm==="现金")amt=nickel(amt);
-    addSale(wStoreVal,{date:document.getElementById("wDate").value||todayStr(),
+    addSale(wStoreVal,{date:sd,
       time:nowHM(),product:pk,qty:slQty,pm,other,amt,gst:gstW||0,gstOn:(wOn&&taxOn(pk))?1:null,staff,ts:Date.now()});
     closeModal();toast(`${pn} ×${slQty} 已售出 ${money(amt)}`);
   };
@@ -6909,6 +6950,7 @@ const initDate=todayStr()>=DATES.min&&todayStr()<=viewMax()?todayStr():DATES.min
 applyDates();
 document.getElementById("pkDate").value=initDate;
 document.getElementById("wDate").value=initDate;
+DAY_AUTO=initDate;DAY_SEEN=todayStr();   // 记下这一次自动填的是哪天:过了半夜,没人动过的日期框跟到新的今天(xc26-033,见 dayFollow)
 initData();renderAll();
 if(!isConfigured)document.getElementById("loginHint").innerHTML=
   "请输入访问码(门店/客服/Owner,向经理索取)";
