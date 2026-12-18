@@ -364,7 +364,7 @@ const SEASON={
     days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
       {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
-      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -402,7 +402,7 @@ function preAmount(q,o,channel){ // 这两样的钱 = 实际收的单价 × 数�
   const t=preQ(q);return Math.round((PRE.reduce((s,p)=>s+(t[p.k]||0)*preChanUnit(p.k,o,channel),0)+Number.EPSILON)*100)/100;}
 function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
   const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
-const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
+const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240、圣诞树 90;圣诞树的额度 xc26-033 · Stacy 12/17 起有);0 = 不限;表里没写 cap 的那一样 = 0
 function preCapState(){ // 预订产品的额度 → {代号: {cap 上限(0=不限), used 有效订单上的合计(取消的不算;母单、子单各算各的), left 剩(不限 = null), over 超, out 用满没有}};没有额度的那一样不列
   const c={};PRE.forEach(p=>{if(p.cap==null)return;
     const cap=preCapOf(p.k),used=liveOrders().reduce((s,o)=>s+(preQ(o.preQty)[p.k]||0),0);
@@ -954,7 +954,7 @@ let BAKES={};   // 批的表(prod/batches),Owner 在中控排;这里只读
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-032";   // 三个页面用同一个号
+const APP_BUILD="xc26-033";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;

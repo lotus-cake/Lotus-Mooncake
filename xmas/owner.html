@@ -548,7 +548,7 @@ const SEASON={
     days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
       {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
-      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108}]}
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -586,7 +586,7 @@ function preAmount(q,o,channel){ // 这两样的钱 = 实际收的单价 × 数�
   const t=preQ(q);return Math.round((PRE.reduce((s,p)=>s+(t[p.k]||0)*preChanUnit(p.k,o,channel),0)+Number.EPSILON)*100)/100;}
 function preUnitPatch(q,o){ // 存单时单价那一格记什么 → {mousseUnit: 数 或 null}:单上有这一样 → 记(原来记着的沿用,没记过的按现在的钟定);数量是 0 → 清掉(以后再加 = 重新定)
   const t=preQ(q),out={};PRE.forEach(p=>{if(p.unitKey)out[p.unitKey]=t[p.k]?preUnitOf(p.k,o):null;});return out;}
-const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240);0 = 不限;没有额度的(圣诞树)= 0
+const preCapOf=k=>{const p=PRE.find(x=>x.k===k);if(!p||p.cap==null)return 0;const v=(CAPS||{})[k];return (v==null||v===""||isNaN(+v))?p.cap:Math.max(0,+v);};   // 这一样的额度上限:库里 meta/caps/{代号};没有这一格 = 默认数(慕斯礼盒 240、圣诞树 90;圣诞树的额度 xc26-033 · Stacy 12/17 起有);0 = 不限;表里没写 cap 的那一样 = 0
 function preCapState(){ // 预订产品的额度 → {代号: {cap 上限(0=不限), used 有效订单上的合计(取消的不算;母单、子单各算各的), left 剩(不限 = null), over 超, out 用满没有}};没有额度的那一样不列
   const c={};PRE.forEach(p=>{if(p.cap==null)return;
     const cap=preCapOf(p.k),used=liveOrders().reduce((s,o)=>s+(preQ(o.preQty)[p.k]||0),0);
@@ -1141,7 +1141,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-032";   // 三个页面用同一个号
+const APP_BUILD="xc26-033";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1210,8 +1210,8 @@ function addSale(store,sale){
   else { WALKIN[store]=WALKIN[store]||{receipts:{},sales:{}};
          (WALKIN[store].sales=WALKIN[store].sales||{})["s"+Date.now()]=sale; renderAll(); }
 }
-function saveCaps(){ // 曲奇两条线 + 有额度的预订产品(xc26-029:慕斯礼盒)一起存;库里 meta/caps 多一格 {代号: 数}。
-  // 预订产品那一格:库里存过、或者 Owner 填的不是默认数,才写;一直没动过(= 默认 240)就不写这一格——读的时候「没有这一格 = 240」,意思一样
+function saveCaps(){ // 曲奇两条线 + 有额度的预订产品(xc26-029 慕斯礼盒;xc26-033 圣诞树)一起存;库里 meta/caps 多一格 {代号: 数}。
+  // 预订产品那一格:库里存过、或者 Owner 填的不是默认数,才写;一直没动过(= 默认数:慕斯礼盒 240、圣诞树 90)就不写这一格——读的时候「没有这一格 = 默认数」,意思一样
   const out={S:CAPS.S||0,M:CAPS.M||0};PRE.forEach(p=>{if(p.cap!=null&&(CAPS||{})[p.k]!=null)out[p.k]=preCapOf(p.k);});
   if(DB) DB.ref(DB_ROOT+"/meta/caps").set(out); }
 
@@ -1489,7 +1489,7 @@ function setNum(id){const s=String(setEl(id).value||"").trim();return {s,n:s==="
 const isPosInt=n=>Number.isInteger(n)&&n>0;
 const promoTiers=()=>(PRICES.promos||[]).filter(x=>x&&x.buy>0&&x.free>0);   // 真正在用的档(占位的不算)
 document.querySelectorAll("[data-cn]").forEach(e=>{e.textContent=capName(e.dataset.cn);});   // 卡片上产品的叫法只从共用段来
-{ // 额度卡上预订产品那几格(xc26-029):有额度的才有(现在只有慕斯礼盒);叫法、默认数都从共用段来
+{ // 额度卡上预订产品那几格(xc26-029):有额度的才有(慕斯礼盒;xc26-033 起圣诞树也有);叫法、默认数都从共用段来
   const ps=PRE.filter(p=>p.cap!=null),free=PRE.filter(p=>p.cap==null);
   setEl("capPreIn").innerHTML=ps.map(p=>`<div class="kv"><span>${p.n} 上限(0 = 不限)</span><input type="number" id="capPre_${p.k}" min="0" step="1" inputmode="numeric"></div>`).join("");
   setEl("capPreSold").innerHTML=ps.map(p=>`<div class="kv"><span>${p.n} 已用 / 剩余</span><b id="soldPre_${p.k}">—</b></div>`).join("");
@@ -1542,7 +1542,7 @@ document.getElementById("btnSaveCap").addEventListener("click",()=>{
       if(s===""||!Number.isInteger(n)||n<0)return toast(capName(z)+"上限没填对:要填不小于 0 的整数(0 = 不限)。没有保存");
       out[z]=n;
     }
-    for(const p of PRE){ if(p.cap==null)continue;   // 预订产品的那一格(慕斯礼盒):同样要填不小于 0 的整数
+    for(const p of PRE){ if(p.cap==null)continue;   // 预订产品的那几格(慕斯礼盒、圣诞树):同样要填不小于 0 的整数
       const {s,n}=setNum("capPre_"+p.k);
       if(s===""||!Number.isInteger(n)||n<0)return toast(p.n+"上限没填对:要填不小于 0 的整数(0 = 不限)。没有保存");
       if(n!==p.cap||(CAPS||{})[p.k]!=null)out[p.k]=n;   // 没存过、填的又是默认数:不多写这一格
