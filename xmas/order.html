@@ -1414,7 +1414,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-033";
+const APP_BUILD="xc26-034";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -2611,6 +2611,7 @@ const ZHEN_P={
 "厨房在库":"Kitchen Stock",
 "司机(选填":"Driver (optional",
 "确认交接":"Confirm Handover",
+"补记交接":"Log Past Handover","补记出货交接":"Log Past Delivery Handover","交接不能提前记":"A handover can't be logged ahead of time","仅 Owner 可补记交接":"Only the Owner can log a past handover",
 "请填交接数量":"Enter the handover quantity",
 "司机":"Driver",
 "拆单":"Split Order",
@@ -2918,6 +2919,13 @@ const ZHEN_S=[
 [/现货比今天排的多。确认以后,交接和现货安排一起存:/g,"More walk-in stock than planned for today. If you confirm, the handover and the Walk-in Stock Plan are saved together:"],
 [/(\S+) 今天的现货安排:(小盒|大盒) (\d+) → (\d+)/g,(m,st,b,a,c)=>`${st} Walk-in Stock Plan today: ${ZHEN_SQB[b][0]} ${a} → ${c}`],
 [/确认仍要交接\?/g,"Confirm handover?"],
+/* 补记前几天的出货交接(xc26-034) */
+[/这是补记 (\d+\/\d+) 的交接,不是今天/g,"This logs the handover for $1, not today"],
+[/(\d+\/\d+) 已记交接/g,"Handovers logged on $1"],
+[/补记的现货不能比那天排的多,存不了。/g,"Walk-in stock in a past handover can't exceed that day's plan. Not saved."],
+[/(小盒|大盒):(\d+\/\d+) 排给 (\S+) 的现货 (\d+) 盒(?:,已经交了 (\d+) 盒)?,这次要交 (\d+) 盒。/g,(m,b,d,st,p,done,x)=>`${ZHEN_SQB[b][0]}: ${p} planned for ${st} on ${d}${done?`, ${done} already handed over`:""}; this handover has ${x}.`],
+[/已补记 (\d+\/\d+) (\S+) (\d+)盒/g,(m,d,st,n)=>`Past handover logged: ${d} ${st}, ${n} ${+n===1?"box":"boxes"}`],
+[/补记\((\d+\/\d+)\)/g,"Logged late ($1)"],
 /* 门店现货页「店里现在的盒」(xc26-022) */
 [/(\d+\/\d+ 周[日一二三四五六])那批(?!只能再接|最多只接得下)/g,(m,d)=>_enBakeDay(d)+" batch"],   // 后面跟着「只能再接…」的是被挡住的那句提示,留给下面那一条整句翻(不然这里先把它拆了,英文里漏汉字)
 [/最早的是第 (\d+) 天/g,(m,n)=>"oldest: day "+n],
@@ -5910,7 +5918,7 @@ function voidShip(key,st){
   if(!(ROLE&&(ROLE.type==="cs"||ROLE.type==="owner")))return toast("仅客服/Owner 可作废交接");
   askStaff(`作废交接:${(PRODUCTS.find(p=>p.k===r.product)||{n:r.product}).n} ${r.good}(${r.use||"订单"})`,staff=>{
     const patch={voided:true,voidBy:staff,voidAt:todayStr()+" "+nowHM()};
-    const done=()=>{Object.assign(r,patch);logOp("SYS-"+st,staff,"作废出货交接",`${(PRODUCTS.find(p=>p.k===r.product)||{n:r.product}).n} ${r.good} · ${r.use||"订单"} · 原记 ${r.time||""}`);toast("已作废,请补记正确数量");renderSum();renderPickup();closeModal();setTimeout(()=>openHandover(st),120);};
+    const done=()=>{Object.assign(r,patch);logOp("SYS-"+st,staff,"作废出货交接",`${(PRODUCTS.find(p=>p.k===r.product)||{n:r.product}).n} ${r.good} · ${r.use||"订单"} · 原记 ${r.time||""}`);toast("已作废,请补记正确数量");renderSum();renderPickup();closeModal();setTimeout(()=>openHandover(st,r.date),120);};
     if(DB)DB.ref(DB_ROOT+"/prod/records/"+key).update(patch,done);else done();
   });
 }
@@ -5939,24 +5947,32 @@ function openPlanDetail(st){ // 装车口径透视:逐单列出贡献与被排�
     <div class="note"><b>已交接</b> 订单用 ${it(sh["订单"])} · 现货用 ${it(sh["现货"])}</div>
     <div class="note"><b>门店点收</b> ${rc.tot?`${rc.tot} 盒(${rc.who||""})`:"尚未点收"}</div>`,true);
 }
-function openHandover(st){
-  /* xc26-026(Stacy 12/11「两样一起改」):
+function openHandover(st,day){
+  /* xc26-034(Stacy 12/18「做 034」)补记前几天的出货交接:day = 今天以前的某一天 → 补记那一天的(只有 Owner;汇总页那天的门店卡上的「补记交接」开的)。
+     不带 day、或者 day 就是今天 → 今天的交接,和以前一个字不差。
+     补记:应送、已交接、列出来的记录都是那一天的;存的 date = 那一天、note 最前面「补记(今天的月/日)」;
+          ts 排在那天这家店到店点收之前一分钟(点收记录的 ts 落在那一天才算有),没有就那天 23:59,不晚于现在;
+          现货格比那天排的多 → 存不了(Owner 也不行,不改过去的现货安排);厨房在库不够照旧存不了。
+     xc26-026(Stacy 12/11「两样一起改」):
      1 小盒、大盒两行永远都列(这家店今天没有订单、没排现货也列,那一格空着);
      2 存的时候先查厨房在库:某种盒 这次订单格 + 现货格 > 厨房在库 → 谁都存不了(先去厨房页记装盒);
      3 再查现货格:某种盒 今天已交接的现货 + 这次现货格 > 今天排给这家店的现货 → Owner 确认后交接和现货安排一起存(只改超出的那种盒),别的身份存不了;
      订单格比应送多照旧不挡。应送(planForStore)、厨房在库(kitchenGiftStock)的算法没动。 */
+  const T0=todayStr(),back=isYMD(day)&&day!==T0,isOwner=()=>!!ROLE&&ROLE.type==="owner";
+  if(back&&day>T0)return toast("交接不能提前记");
+  if(back&&!isOwner())return toast("仅 Owner 可补记交接");
   needPin(()=>{
-    const d=todayStr();
+    const d=back?day:todayStr();
     const {ord,walk}=planForStore(d,st);
     const sh=shippedFor(d,st);
     const ks=kitchenGiftStock();
-    openModal(mhead(`出货交接:${STORE_NAME[st]}`)+`
+    openModal(mhead(back?`补记交接:${STORE_NAME[st]} ${fmtMD(d)}`:`出货交接:${STORE_NAME[st]}`)+(back?`<p class="sl-daywarn" id="hoDayWarn" data-date="${d}">这是补记 ${mdOf(d)} 的交接,不是今天</p>`:"")+`
       ${(()=>{const list=Object.entries(PRODRECS||{}).filter(([k,r])=>r&&r.stage==="ship"&&r.date===d&&r.store===st).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
         if(!list.length)return "";
-        return `<div class="note" style="margin:0 0 4px"><b>今日已记交接</b>(输错的点「作废」再补记)</div>
+        return `<div class="note" style="margin:0 0 4px"><b>${back?mdOf(d)+" 已记交接":"今日已记交接"}</b>(输错的点「作废」再补记)</div>
         ${list.map(([k,r])=>`<div class="kv" style="${r.voided?"opacity:.45;text-decoration:line-through":""}"><span>${r.time||""} ${(PRODUCTS.find(p=>p.k===r.product)||{n:r.product}).n} <b>${r.good}</b> · ${r.use||"订单"}${r.note?" · "+esc(r.note):""}${r.voided?" · 已作废":""}</span>${r.voided?"":`<button class="btn small ghost" onclick="voidShip('${k}','${st}')">作废</button>`}</div>`).join("")}<div style="height:8px"></div>`;})()}
       <p class="note" style="margin:0 0 8px">数字已按「应送 − 已交接」预填,和实物核对后确认。交接后厨房礼盒库存自动扣减。</p>
-      <table class="qtbl" data-ho-table="${st}">
+      <table class="qtbl" data-ho-table="${st}"${back?` data-ho-date="${d}"`:""}>
         <tr><td class="qname" style="font-size:12px;color:var(--muted)">产品</td>
             <td style="font-size:12px;color:var(--muted);text-align:center">订单</td>
             <td style="font-size:12px;color:var(--muted);text-align:center">现货</td></tr>
@@ -5981,7 +5997,8 @@ function openHandover(st){
       document.querySelectorAll("[data-hw]").forEach(i=>{const v=+i.value||0;
         if(v>0)recs.push({stage:"ship",product:i.dataset.hw,store:st,use:"现货",good:v});});
       if(!recs.length)return toast("请填交接数量");
-      const now=Date.now(),date=todayStr(),time=nowHM();
+      const now=Date.now(),T=todayStr(),date=back?d:T,time=nowHM();
+      if(back&&!(date<T&&isOwner()))return toast("仅 Owner 可补记交接");
       const O={},W={};recs.forEach(r=>{(r.use==="现货"?W:O)[r.product]=r.good;});
       // 先查:厨房在库够不够(谁都不能过)
       const ksNow=kitchenGiftStock(),lack=PRODUCTS.filter(p=>(O[p.k]||0)+(W[p.k]||0)>(ksNow[p.k]||0));
@@ -5991,17 +6008,28 @@ function openHandover(st){
       const shW=shippedFor(date,st)["现货"],wp=((WPLAN||{})[date]||{})[st]||{};
       const more=PRODUCTS.filter(p=>W[p.k]&&(shW[p.k]||0)+W[p.k]>(+wp[p.k]||0)).map(p=>({k:p.k,n:p.n,from:+wp[p.k]||0,done:shW[p.k]||0,w:W[p.k],to:(shW[p.k]||0)+W[p.k]}));
       if(more.length){
+        if(back){alert("补记的现货不能比那天排的多,存不了。\n"+more.map(x=>`${x.n}:${mdOf(date)} 排给 ${STORE_NAME[st]} 的现货 ${x.from} 盒${x.done?`,已经交了 ${x.done} 盒`:""},这次要交 ${x.w} 盒。`).join("\n"));return;}
         if(!(ROLE&&ROLE.type==="owner")){alert("现货比今天排的多,存不了。\n"+more.map(x=>`${x.n}:今天排给 ${STORE_NAME[st]} 的现货 ${x.from} 盒${x.done?`,已经交了 ${x.done} 盒`:""},这次要交 ${x.w} 盒。`).join("\n")+"\n请 Owner 先安排现货,再来记交接。");return;}
         if(!confirm("现货比今天排的多。确认以后,交接和现货安排一起存:\n"+more.map(x=>`${STORE_NAME[st]} 今天的现货安排:${x.n} ${x.from} → ${x.to}`).join("\n")+"\n确认仍要交接?"))return;
         more.forEach(x=>{   // 只改超出的那种盒的那一格,别的盒不动
           if(DB)DB.ref(DB_ROOT+"/prod/walkplan/"+date+"/"+st+"/"+x.k).set(x.to);
           else{const day=WPLAN[date]||(WPLAN[date]={}),cell=day[st]||(day[st]={});cell[x.k]=x.to;}});
       }
+      let ts0=now,note=driver?("司机:"+driver):"";
+      if(back){   // 补记:排在那天这家店到店点收之前一分钟;没有点收(或它的时刻不在那一天)= 那天 23:59;同一天补记过的往后挨着排;不晚于现在
+        const lo=new Date(date+"T00:00:01").getTime(),hi=new Date(date+"T23:59:00").getTime(),rv=todayRecvRec(st,date),rt=rv?+rv.ts||0:0;
+        const had=Object.values(PRODRECS||{}).filter(r=>r&&r.stage==="ship"&&r.date===date&&r.store===st&&/^补记\(/.test(r.note||"")).length;
+        ts0=Math.min(now,(rt>=lo&&rt<hi+60000?Math.max(lo,rt-60000):hi)+had);
+        note=`补记(${mdOf(T)})`+(driver?` · 司机:${driver}`:"");}
       recs.forEach((r,ix)=>{
-        Object.assign(r,{ts:now+ix,date,time,staff,note:driver?("司机:"+driver):""});
+        Object.assign(r,{ts:ts0+ix,date,time,staff,note});
         if(DB)DB.ref(DB_ROOT+"/prod/records").push(r);
         else{PRODRECS["h"+now+ix]=r;}
       });
+      if(back){
+        logOp("SYS-"+st,staff,"补记出货交接",`${fmtMD(date)} ${STORE_NAME[st]} · `+PRODUCTS.filter(p=>O[p.k]||W[p.k]).map(p=>`${p.n} 订单 ${O[p.k]||0} + 现货 ${W[p.k]||0}`).join("、")+(driver?` · 司机:${driver}`:""));
+        closeModal();renderSum();renderPickup();
+        toast(`已补记 ${mdOf(date)} ${STORE_NAME[st]} ${recs.reduce((s,r)=>s+r.good,0)}盒`);return;}
       if(more.length)logOp("SYS-"+st,staff,"交接时改现货安排",`${fmtMD(date)} `+more.map(x=>`${x.n} ${x.from} → ${x.to}`).join("、"));
       const boxes=recs.reduce((s,r)=>s+r.good,0);
       closeModal();renderSum();renderPickup();
@@ -6108,6 +6136,9 @@ function renderSum(){
     if(!need&&!shipTot)return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><b class="badge ${st}">${STORE_NAME[st]}</b>${d===today?`<div class="kv" style="align-items:center;margin-top:6px"><span class="note" style="margin:0">这天不需要送货</span><button class="btn small ghost" data-ho-open="${st}" onclick="openHandover('${st}')">记交接</button></div>`:`<div class="note" style="margin-top:6px">这天不需要送货</div>`}${xf}</div>`;
     const rc=recvFor(d,st),ar=rc.rec;
     const recvTot=rc.tot;
+    /* 记交接的按钮跟着卡的日子走(xc26-034 · Stacy 12/18):今天 = 原样;今天以前 = 只有 Owner 有「补记交接」(记在那一天);今天以后 = 谁都没有。今天以前的卡上两个按钮的字不从中间折行(word-break:keep-all;英文照旧在空格处折) */
+    const hoBtn=d===today?` <button class="btn small" onclick="openHandover('${st}')">${shipTot?"补交接":"记交接"}</button>`
+      :(d<today&&ROLE&&ROLE.type==="owner")?` <button class="btn small" style="word-break:keep-all" data-ho-back="${st}" data-date="${d}" onclick="openHandover('${st}','${d}')">补记交接</button>`:"";
     const shipTag=shipTot?`已交接 ${shipTot}盒${shipBatchTag(d,st)}${shipTot===need?" ✓":` <b style="color:var(--danger)">(应送${need})</b>`}`:`<span style="color:var(--bronze)">待交接(应送 ${need}盒)</span>`;
     const recvTag=(ar||recvTot)?`点收 ${recvTot}盒${ar?` · ${esc(ar.status||"")}`:""}${shipTot&&recvTot<shipTot?` <b style="color:var(--danger)">差${shipTot-recvTot}盒</b>`:(shipTot&&recvTot>=shipTot?" ✓":"")}${ar&&ar.note?`<br><span class="z">${esc(ar.note)}</span>`:""}`
       :(shipTot?`<span style="color:var(--bronze)">等门店点收</span>`:"");
@@ -6117,7 +6148,7 @@ function renderSum(){
       <div style="margin:6px 0 4px">${lines.map(x=>x.txt).join("")||'<div class="note">仅补交接历史</div>'}</div>
       <div class="kv" style="align-items:center;border-top:1px dashed var(--line);padding-top:6px">
         <span class="note" style="margin:0">${shipTag}${recvTag?"<br>"+recvTag:""}</span>
-        <button class="btn small ghost" onclick="openPlanDetail('${st}')">明细</button> <button class="btn small" onclick="openHandover('${st}')">${shipTot?"补交接":"记交接"}</button></div>${xf}
+        <button class="btn small ghost"${d<today?' style="word-break:keep-all"':""} onclick="openPlanDetail('${st}')">明细</button>${hoBtn}</div>${xf}
     </div>`;
   }).join("");
   renderSumKit(d,today);   // xc26-028:原来「按门店」最上面那行小字「厨房成品在库:…」并进了最上面那张卡
