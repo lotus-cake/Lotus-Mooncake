@@ -524,6 +524,14 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     <div class="card" style="margin-top:12px">
       <table class="wtbl" id="wTable"></table>
     </div>
+    <div id="wPreWrap" data-date="" style="display:none">
+      <div class="card" style="margin-top:12px">
+        <div class="note" style="margin:0 0 6px"><b>慕斯礼盒 / 圣诞树 · 现卖</b></div>
+        <table class="wtbl" id="wPreTable"></table>
+        <p class="note" style="margin:8px 0 0">每一笔存成一张已付、已取的订单。卖错了:点下面的单号,在订单里取消(门店请找客服)。</p>
+      </div>
+      <div class="card" id="wPreLog"></div>
+    </div>
     <div class="card" id="wAgeCard" data-store-age style="display:none"></div>
     <div class="sect">今日销售流水</div>
     <div class="card" id="wLog"></div>
@@ -1414,7 +1422,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-035";
+const APP_BUILD="xc26-036";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1958,7 +1966,9 @@ const ZHEN={
 "收货状态 *":"Receiving Status *","已收到,数量正确":"Received — quantity correct","已收到,但数量不符":"Received — quantity discrepancy","部分收到":"Partially received","未收到":"Not received","异常(说明写Notes)":"Issue (explain in Notes)",
 "异常情况请填写 Notes":"Please describe the issue in Notes","确认收货 → 自动计算今日可售现货":"Confirm Receipt (updates today's walk-in stock)",
 "录入今日到货":"Receive Stock","确认入库":"Confirm Receipt","请输入到货数量":"Enter the quantity received",
-"卖1盒":"Sell","完成销售":"Complete Sale","数量":"Quantity","合计":"Total","撤销最近一笔":"Undo Last Sale","今日现货销售额":"Today's Walk-in Sales Total","今日暂无现货销售":"No walk-in sales today","还没有到货记录,点上方「录入今日到货」":"Nothing received yet — tap Receive Stock above",
+"卖1盒":"Sell","卖1个":"Sell","单价":"Unit Price","现卖":"Walk-in","现货客人":"Walk-in Customer","慕斯礼盒 / 圣诞树 · 现卖":"Christmas Mousse Set / Christmas Tree · Walk-in Sales","这一天现卖合计":"Day Total","这一天还没有现卖的慕斯礼盒 / 圣诞树":"No Christmas Mousse Set / Christmas Tree sales on this day",
+"每一笔存成一张已付、已取的订单。卖错了:点下面的单号,在订单里取消(门店请找客服)。":"Each sale is saved as a paid, picked-up order. Sold by mistake? Tap the order # below and cancel the order (store staff: ask Customer Service).",
+"完成销售":"Complete Sale","数量":"Quantity","合计":"Total","撤销最近一笔":"Undo Last Sale","今日现货销售额":"Today's Walk-in Sales Total","今日暂无现货销售":"No walk-in sales today","还没有到货记录,点上方「录入今日到货」":"Nothing received yet — tap Receive Stock above",
 "待收款":"Balance Due","待退款":"Pending Refund","标记已退款":"Mark as Refunded","退款方式":"Refund Method","退款凭证号":"Refund Reference #","已退现金":"Cash Refunded",
 "安排取货":"Schedule Pickup","现货取走":"Fulfill from Stock","取货人姓名":"Pickup Person","取货人电话":"Pickup Person's Phone","核销安排":"Complete Scheduled Pickup",
 "记交接":"Log Handover","补交接":"Log Additional Handover","等门店点收":"Awaiting Store Receiving","待交接":"To Hand Over","已交接":"Handed Over",
@@ -1974,6 +1984,9 @@ const ZHEN={
 "个 ×":"×","已归还母单":"returned to the parent order",";家族总额不变":"; the order group total is unchanged",",付款随母单),原单剩":", paid on the parent order); the original order has"
 };
 const ZHEN_RX=[
+/* xc26-036:现货销售页慕斯礼盒、圣诞树「卖1个」 */
+[/^单价 (\$[\d.,]+) · 合计 (\$[\d.,]+)$/, "Unit price $1 · Total $2"],
+[/^(慕斯礼盒|圣诞树) ×(\d+) 已售出 (\$[\d.,]+) · 单号 (\S+)$/, "$1 ×$2 sold, $3 · Order # $4"],
 /* xc26-035:订单从门店现货取走一部分以后,卡上、详情里多写的那一行 */
 [/^📦 已从现货取 (.+) · 还剩 (.+)$/, "📦 Fulfilled from stock: $1 · Remaining: $2"],
 [/^· 还剩 (.+)$/, "· Remaining: $1"],
@@ -3715,7 +3728,7 @@ function orderCard(o,forPickup){
   if(forPickup){
     return `<div class="ocard ${o.store} pkcard ${o.pickedUp?"fin":""}" onclick="openDetail('${o.no}')">
       <div class="pkinfo">
-        <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>
+        <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>${spotBadge(o)}
           ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}${sqBadges(o)}</div>
         <div class="oitems">${preCount(o.preQty)?oItems(o)+(o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")):`${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})`}</div>${fwLine(o)}
         <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
@@ -3736,7 +3749,7 @@ function orderCard(o,forPickup){
       ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}
       ${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}
       ${bat}${o.exception?'<span class="badge exc">例外</span>':""}
-      ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}${sqBadges(o)}
+      ${o.pickedUp?'<span class="badge st-有效">已取</span>':""}${sqBadges(o)}${spotBadge(o)}
     </div>
     <div class="oitems">${preCount(o.preQty)?`${oItems(o)}${o.parentNo?"":(o.amount!=null?` <b>· ${money(o.amount)}</b>`:"")}`:`${items} <b>(${o.boxes}盒${o.parentNo?"":(o.amount!=null?" · "+money(o.amount):"")})</b>`}${o.parentNo?'<span class="z"> · 付款随母单</span>':""}${o.manualPrice&&!o.parentNo?'<span class="badge batch" style="margin-left:6px">手动价</span>':""}</div>${fwLine(o)}
     <div class="ometa">${o.batch?"分批取货,日期灵活":"取货 "+(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))} · ${esc(fmtPhone(o.phone)||"无电话")} · ${payLabel}${link}${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
@@ -3853,7 +3866,7 @@ function openDetail(no){
       ${o.batch?'<span class="badge batch">分批大单</span>':""}
       ${o.manualPrice?'<span class="badge batch">手动价</span>':""}
       ${o.exception?'<span class="badge exc">例外:'+esc(o.exception.reason)+'</span>':""}
-      ${o.pickedUp?'<span class="badge st-有效">已取货</span>':""}${sqBadges(o)}
+      ${o.pickedUp?'<span class="badge st-有效">已取货</span>':""}${sqBadges(o)}${spotBadge(o)}
     </div>
     <div class="kv"><span>客人</span><b>${esc(o.name)}${o.phone?" · "+esc(fmtPhone(o.phone)):""}</b></div>
     <div class="kv"><span>取货</span><b>${o.batch?"分批取货,日期灵活":(fmtMD(o.pickupDate)+(o.pickupTime?" "+o.pickupTime:""))+" · "+STORE_NAME[o.store]}</b></div>
@@ -5590,6 +5603,7 @@ function renderStoreAge(){
 function renderWalkin(){
   if(!document.getElementById("wTable"))return;
   renderStoreAge();
+  renderWalkPre();
   const date=document.getElementById("wDate").value||todayStr();
   const notToday=wNotToday();   // xc26-033:门店身份、日期框不是今天
   {const bar=document.getElementById("wDayBar");if(bar){bar.style.display=notToday?"":"none";bar.dataset.date=notToday?date:"";
@@ -5701,6 +5715,97 @@ function openSale(pk){
     addSale(wStoreVal,{date:sd,
       time:nowHM(),product:pk,qty:slQty,pm,other,amt,gst:gstW||0,gstOn:(wOn&&taxOn(pk))?1:null,staff,ts:Date.now()});
     closeModal();toast(`${pn} ×${slQty} 已售出 ${money(amt)}`);
+  };
+}
+/* ---------------- 现货销售页:慕斯礼盒、圣诞树「卖 1 个」(xc26-036 · Stacy 12/23「做小的」) ----------------
+   一、页面:曲奇那张表下面多一块 #wPreWrap(货日期在 12/23–12/25 里才显示):两样各一行(名字、单价、「卖1个」),下面 #wPreLog 列这家店这一天现卖的和一行合计。
+       门店身份、日期框不是今天:按钮灰掉(和曲奇「卖1盒」同一条规矩,xc26-033)。
+   二、窗口 openPreSale:数量 1–20、付款方式(WALK_PAY)、操作人、合计;没有 GST 那一格。
+   三、存的是一张订单,不写 walkin/{店}/sales:新单号、客人「现货客人」、电话空着(不弹确认、不查重复)、门店 = 这一页的店、取货日 = 货日期、只有这一样几个、
+       已付 + 选的付款方式、已取(取走的日子 = 取货日)、单上多一格 spotSale:true(各处认「这是现卖的单」只看这一格)。渠道 = 门店(渠道门店 = 这一页的店)。
+       金额 = calcAll(和录单页同一个算法:单价 × 数量,慕斯按现在的钟、单价记在单上 mousseUnit);台账那一笔 = 录单页存已付单的那一笔(type 订单收款 · ref 录单收款),
+       只有「门店」格不一样:写这一页的店(和曲奇现货一样,进这家店的日结;客服 / Owner 替门店补记的也写)。门店今天日结锁了 → 不能卖(moneyGate,和曲奇同一句)。
+   四、存之前过 preCapGate(门店满了存不了;客服 / Owner 确认后可超)。
+   五、「今日现货销售额」、曲奇现货的数、walkin 流水都不动。卖错了走订单现有的取消 / 退款,这里不另做撤销。 */
+const SPOT_NAME="现货客人";
+function isSpot(o){return !!o&&o.spotSale===true;}
+function spotBadge(o){return isSpot(o)?'<span class="badge batch" data-spot="1">现卖</span>':"";}   // 订单卡、详情上的小标
+function spotSalesOf(st,d){ // 这家店这一天现卖的单(有效的;取消了的不列、不进合计),新的在上
+  return Object.values(ORDERS||{}).filter(o=>isSpot(o)&&o.status==="有效"&&o.store===st&&o.pickupDate===d).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
+function renderWalkPre(){
+  const wrap=document.getElementById("wPreWrap");if(!wrap)return;
+  const date=wSaleDay(),show=preDayOk(date),tb=document.getElementById("wPreTable"),lg=document.getElementById("wPreLog");
+  wrap.style.display=show?"":"none";wrap.dataset.date=show?date:"";
+  if(!show){tb.innerHTML="";lg.innerHTML="";return;}
+  const off=wNotToday();
+  tb.innerHTML=`<tr><th>产品</th><th>单价</th><th></th></tr>`+PRE.map(p=>`<tr data-pre-row="${p.k}"><td>${p.n}</td><td data-f="unit" data-v="${preUnitNow(p.k)}">${money(preUnitNow(p.k))}</td>
+    <td><button class="sellbtn" data-pre-sell="${p.k}" ${off?'disabled data-nottoday="1"':""} onclick="openPreSale('${p.k}')">卖1个</button></td></tr>`).join("");
+  const list=spotSalesOf(wStoreVal,date),tot={},hm=ms=>{const d=new Date(ms||0);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
+  let amt=0;list.forEach(o=>{Object.entries(preQ(o.preQty)).forEach(([k,v])=>tot[k]=(tot[k]||0)+v);amt+=+o.amount||0;});amt=Math.round(amt*100)/100;
+  lg.innerHTML=list.length?list.map(o=>{const q=preQ(o.preQty);
+      return `<div class="wlog" data-spot-no="${esc(o.no)}"><span>${hm(o.createdAt)} ${PRE.filter(p=>q[p.k]).map(p=>`${p.n} ×${q[p.k]}`).join(" · ")} ${money(o.amount)||"$0"}${o.createdBy?" · "+esc(o.createdBy):""}<br><span class="z">单 <b class="ono" style="cursor:pointer" onclick="openDetail('${esc(o.no)}')">${esc(o.no)}</b></span></span><b>${esc(pmDisp(o.payMethod||"—"))}</b></div>`;}).join("")
+      +`<div class="wlog" id="wPreSum" data-n="${preCount(tot)}" data-amt="${amt}" style="border-bottom:none"><span><b>这一天现卖合计</b> ${preText(tot)}</span><b style="color:var(--olive)">${money(amt)||"$0"}</b></div>`
+    :`<div class="note" id="wPreNone">这一天还没有现卖的慕斯礼盒 / 圣诞树</div>`;
+}
+let _psTry=0;
+function openPreSale(k){
+  const p=PRE.find(x=>x.k===k);if(!p)return;
+  const sd0=wSaleDay();
+  if(!preDayOk(sd0))return toast(preDayMsg());
+  let n=1,pm="";
+  const off0=sd0!==todayStr()&&!wNotToday();   // 客服 / Owner 补记别的日子:窗口顶上写明记在哪天(和曲奇「卖1盒」同一句)
+  openModal(mhead(`现货销售:${p.n}`)+(off0?`<p class="sl-daywarn" id="psDayWarn" data-date="${sd0}">这笔记在 ${mdOf(sd0)},不是今天</p>`:"")+`
+    <label class="f">数量</label>
+    <div class="stepper" style="margin:2px 0 8px">
+      <button id="psQm">−</button><span class="qv" id="psQv">1</span><button id="psQp">+</button>
+      <span class="z" style="margin-left:8px" id="psAmt" data-pre="${k}"></span>
+    </div>
+    <label class="f">付款方式</label>
+    <div class="seg" id="psSeg" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      ${WALK_PAY.map(m=>`<button data-v="${m}" style="width:100%">${m}</button>`).join("")}
+    </div>
+    ${staffField()}
+    <button class="btn" style="margin-top:12px" id="psGo">完成销售</button>`);
+  const prev=()=>{const u=preUnitNow(k),a=Math.round(u*n*100)/100,e=document.getElementById("psAmt");
+    document.getElementById("psQv").textContent=n;e.dataset.unit=u;e.dataset.amt=a;e.textContent=`单价 ${money(u)} · 合计 ${money(a)}`;};
+  document.getElementById("psQm").onclick=()=>{n=Math.max(1,n-1);prev();};
+  document.getElementById("psQp").onclick=()=>{n=Math.min(20,n+1);prev();};
+  document.getElementById("psSeg").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;pm=b.dataset.v;
+    document.querySelectorAll("#psSeg button").forEach(x=>x.classList.toggle("on",x===b));});
+  prev();
+  document.getElementById("psGo").onclick=()=>{
+    const sd=wSaleDay(),T=todayStr(),priv=!!ROLE&&(ROLE.type==="cs"||ROLE.type==="owner"),st=wStoreVal;
+    if(sd!==T&&!priv){wBackToday();return toast(`日期框不是今天,这一笔没有记。已回到今天(${mdOf(T)}),请再点一次「完成销售」`);}   // 门店:只能记今天(和曲奇同一句)
+    if(!preDayOk(sd))return toast(preDayMsg());
+    if(!pm)return toast("请选择付款方式");
+    const staff=getStaff();if(!staff)return;
+    if(!moneyGate())return;   // 门店今天已经日结锁定:和曲奇「卖1盒」一样不能再收钱
+    if(sd!==T&&!confirm(`这笔现货销售会记在 ${mdOf(sd)},不是今天(${mdOf(T)})。\n确认仍要记在 ${mdOf(sd)}?`))return;   // 客服 / Owner 补记:确认一次
+    const pre={[k]:n};
+    if(!preCapGate(pre,null))return;   // 额度闸,和录单页一样
+    const chan="门店",preU=preUnitPatch(pre,null),amt=calcAll({},pre,preU,chan,true).amt;
+    const btn=document.getElementById("psGo"),my=++_psTry;
+    btn.disabled=true;btn.textContent=TT("保存中…");
+    const back=()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=TT("完成销售");}};
+    const dog=setTimeout(()=>{if(my!==_psTry)return;_psTry++;back();toast("保存超时,请检查网络(左上角圆点需为绿色)后重试");},(window.SAVE_TIMEOUT||8000));
+    const fail=()=>{if(my!==_psTry)return;_psTry++;clearTimeout(dog);back();};
+    nextOrderNo(no=>{
+      if(my!==_psTry||!btn.isConnected)return;   // 已经提示超时、或者窗口关了:这一次不存
+      const o={no,name:SPOT_NAME,phone:"",store:st,unpaidPlan:null,duePlan:null,wxAcct:null,chStore:st,chStaff:null,
+        qty:{},boxM:0,boxS:0,boxes:0,gstOn:null,pickupTime:null,gstAmt:calcDetail({},chan,true).gst,
+        amount:amt,autoAmount:amt,manualPrice:false,paid:amt,pay:"已付",payMethod:pm,payOther:"",channel:chan,backendNo:"",notes:"",
+        status:"有效",pickedUp:true,pickedAt:sd,pickupDate:sd,orderDate:T,createdAt:Date.now(),createdBy:staff,
+        createdStore:ROLE&&ROLE.type==="store"?ROLE.store:null,preQty:{...pre},spotSale:true};
+      Object.entries(preU).forEach(([uk,v])=>{if(v!=null)o[uk]=v;});
+      saveOrder(o,()=>{
+        if(my===_psTry)_psTry++;clearTimeout(dog);closeModal();
+        addLedger({orderNo:no,store:st,type:"订单收款",pm,amt:Math.round(amt*100)/100,staff,ref:"录单收款"});   // 「门店」格写这一页的店(定案表 036 第 10 条 ③):客服 / Owner 替门店补记的也写,进这家店的日结
+        logOp(no,staff,"创建订单",`${preText(pre)} ${money(amt)} · ${fmtMD(sd)} ${st} · 已付 · 现货销售页现卖(已取)`);
+        toast(`${p.n} ×${n} 已售出 ${money(amt)} · 单号 ${no}`);
+        renderWalkin();
+      },fail);
+    },fail);
   };
 }
 function voidReceipt(store,id){ // 作废一条收货记录(数对不上时用;调拨类建议用撤回)
