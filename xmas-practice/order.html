@@ -495,6 +495,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
       <div id="arriveBody"></div>
     </div>
     <div class="filters"><input type="date" id="pkDate"></div>
+    <div class="filters" style="display:block"><input type="text" id="pkText" placeholder="搜姓名 / 电话 / 订单号" style="width:100%;box-sizing:border-box"></div>
     <div class="chiprow" id="pkStore">
       <button class="chip on" data-v="CAM">Cambie</button>
       <button class="chip" data-v="BBY">Burnaby</button>
@@ -1422,7 +1423,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-036";
+const APP_BUILD="xc26-037";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1984,6 +1985,9 @@ const ZHEN={
 "个 ×":"×","已归还母单":"returned to the parent order",";家族总额不变":"; the order group total is unchanged",",付款随母单),原单剩":", paid on the parent order); the original order has"
 };
 const ZHEN_RX=[
+/* xc26-037:当日取货页搜索,一张都对不上 */
+[/^(\d{1,2}\/\d{1,2}) (\S+) 的取货名单里没有对得上的$/, "No matching pickups for $1 at $2"],
+[/^该日 (\S+) 的取货名单里没有对得上的$/, "No matching pickups for that day at $1"],
 /* xc26-036:现货销售页慕斯礼盒、圣诞树「卖1个」 */
 [/^单价 (\$[\d.,]+) · 合计 (\$[\d.,]+)$/, "Unit price $1 · Total $2"],
 [/^(慕斯礼盒|圣诞树) ×(\d+) 已售出 (\$[\d.,]+) · 单号 (\S+)$/, "$1 ×$2 sold, $3 · Order # $4"],
@@ -2258,7 +2262,7 @@ const ZHEN_P={
 "盒 · 合计":"boxes · total",
 "张子单":"sub-order(s)",
 "详情":"Details",
-"没找到?搜其他门店":"Not found? Search other stores",
+"没找到?搜其他门店":"Not found? Search other stores","没找到?到订单页搜全部日子":"Not found? Search all dates in Orders",
 "正在搜":"Searching",
 "他店订单会标注归属":"orders from other stores are labelled with their store",
 "查看所属母单及其他子单":"View parent order and other sub-orders",
@@ -5499,6 +5503,17 @@ document.getElementById("pkStore").addEventListener("click",e=>{
   renderPickup();
 });
 document.getElementById("pkDate").addEventListener("input",renderPickup);
+/* ---- xc26-037 当日取货页的搜索格 #pkText(Stacy 12/24「取货页加搜索框」) ----
+   只是筛下面那张名单:这一天、这家店的取货单 + 这一天这家店的「分批安排」卡(按它那张大单去对)。
+   找法用订单页那一套 orderSearchKey() / orderHit(),不另写。格子空着 = 和原来一模一样。
+   上面的汇总和四个数不跟着变;排的先后不变;换日期、换门店字留着;不记在设备上;不写库。
+   格子里有字时名单下面总有 #pkToOrders:带着这几个字去订单页搜全部日子(取货日期两格清空,别的照订单页原来的规矩)。 */
+document.getElementById("pkText").addEventListener("input",renderPickup);
+function pkToOrders(){
+  document.getElementById("qText").value=document.getElementById("pkText").value.trim();
+  document.getElementById("qDate").value="";document.getElementById("qDate2").value="";
+  const b=navBtn("orders"); if(b)b.click();
+}
 
 function renderPickup(){
   
@@ -5525,7 +5540,9 @@ function renderPickup(){
   const sumHtml=PRODUCTS.filter(p=>agg[p.k]>0).map(p=>`<span class="pi">${p.n}<b>${agg[p.k]}</b></span>`).join("")
     +PRE.filter(p=>aggP[p.k]>0).map(p=>`<span class="pi" data-pre-sum="${p.k}" data-v="${aggP[p.k]}">${p.n}<b>${aggP[p.k]}</b></span>`).join("");
   document.getElementById("pkSummary").innerHTML=sumHtml||'<span class="note">该日暂无预订取货</span>';
-  const resvHtml=resv.map(({o,rid,r})=>{
+  const pkKey=orderSearchKey(document.getElementById("pkText").value); // xc26-037:格子里有字才筛;上面的数和汇总用的还是全部的 list / resv
+  const resvShow=pkKey?resv.filter(x=>orderHit(x.o,pkKey)):resv, listShow=pkKey?list.filter(o=>orderHit(o,pkKey)):list;
+  const resvHtml=resvShow.map(({o,rid,r})=>{
     const items=PRODUCTS.filter(p=>(r.qty||{})[p.k]>0).map(p=>`${p.n}×${r.qty[p.k]}`).join(" ");
     const n=Object.values(r.qty||{}).reduce((a,b)=>a+(+b||0),0);
     return `<div class="ocard" onclick="openDetail('${o.no}')">
@@ -5535,8 +5552,11 @@ function renderPickup(){
       <button class="pkbtn" onclick="event.stopPropagation();pkUseReserve('${o.no}','${rid}')">按安排取货</button>
     </div>`;
   }).join("");
-  document.getElementById("pickupList").innerHTML=
-    (resvHtml+(list.length?list.map(o=>orderCard(o,true)).join(""):""))||`<div class="empty"><span class="ico">🍪</span>${fmtMD(date)||"该日"} ${STORE_NAME[pkStoreVal]} 没有取货订单</div>`;
+  const pkBody=resvHtml+listShow.map(o=>orderCard(o,true)).join("");
+  document.getElementById("pickupList").innerHTML=pkKey
+    ?(pkBody||`<div class="empty" id="pkNoHit"><span class="ico">🍪</span>${date?mdOf(date):"该日"} ${STORE_NAME[pkStoreVal]} 的取货名单里没有对得上的</div>`)
+      +`<div style="text-align:center;margin-top:10px"><button class="btn small ghost" id="pkToOrders" onclick="pkToOrders()">没找到?到订单页搜全部日子 →</button></div>`
+    :(pkBody||`<div class="empty"><span class="ico">🍪</span>${fmtMD(date)||"该日"} ${STORE_NAME[pkStoreVal]} 没有取货订单</div>`);
 }
 function togglePick(no){
   const o=ORDERS[no];
