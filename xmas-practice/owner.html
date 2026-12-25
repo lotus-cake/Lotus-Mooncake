@@ -541,14 +541,16 @@ const SEASON={
     {n:"太妃焦糖蒂格雷",S:0,M:1},
     {n:"巧克力黑加仑棉花糖曲奇",S:0,M:1},
     {n:"巧克力杏仁脆",S:0,M:1}],
-  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能下面这几天取。不属于 S / M 两条线,不进上面的 products——
+  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能在各自的 days 那几天取(xc26-039 · Stacy 12/25「只延慕斯」:每一样各有一份,不再两样共用)。不属于 S / M 两条线,不进上面的 products——
      批次、现货、厨房在库、装盒、交接、调拨、买送优惠一律读不到它们。订单上另开一格 preQty:{代号: 数}(qty / boxS / boxM / boxes 只算曲奇,一个字不动)。
-     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度) */
+     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度);
+     days 这一样能取的日子(从早到晚、连着的几天;要加减日子只改这一处) */
   preorder:{
-    days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
-      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
-      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90}]}
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240,
+        days:["2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]},
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90,
+        days:["2026-12-23","2026-12-24","2026-12-25"]}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -562,15 +564,19 @@ const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.siz
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
 /* 预订产品(xc26-029):下面这几样是三个页面读这两样东西的唯一一份。旧单没有 preQty:一律当 0 */
-const PRE=SEASON.preorder.items.map(p=>({...p}));                    // 预订产品表
-const PRE_DAYS=SEASON.preorder.days.slice();                         // 只能这几天取
+const PRE=SEASON.preorder.items.map(p=>({...p,days:(p.days||[]).slice().sort()}));   // 预订产品表(days = 这一样能取的日子)
+const PRE_DAYS=[...new Set(PRE.flatMap(p=>p.days))].sort();          // 任何一样能取的日子并在一起(xc26-039);哪一样哪天能取看 preDaysOf / preDayOk
 const preQ=q=>{const t={};PRE.forEach(p=>{const v=Math.max(0,Math.floor(+((q||{})[p.k])||0));if(v)t[p.k]=v;});return t;};   // 订单上的 preQty → 干净的 {代号: 数}(只留认得的代号、大于 0 的整数)
 const preCount=q=>PRE.reduce((s,p)=>s+Math.max(0,Math.floor(+((q||{})[p.k])||0)),0);                                        // 这两样一共几个
 const preText=q=>{const t=preQ(q);return PRE.filter(p=>t[p.k]).map(p=>`${p.n}×${t[p.k]}`).join(" · ");};                    // 「慕斯礼盒×2 · 圣诞树×1」;一个都没有 = ""
 const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCookie?cookie+" · "+t:t);};                    // 各处的写法(定案 12/14):曲奇那一截照旧,这两样跟在后面;没有曲奇时只写这两样,不写「0 盒」
-const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
-const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
-const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
+/* 取货日(xc26-039):一张单能不能选这一天 = 单上有的每一样都得能在这一天取。q = 单上的 preQty({代号: 数});单上没有这两样(q 空着、没给)= 哪天都不挡 */
+const preDaysOf=k=>((PRE.find(p=>p.k===k)||{}).days)||[];                                                                    // 这一样能取的日子
+const preDayHas=(k,d)=>preDaysOf(k).includes(d);                                                                             // 这一样这一天能不能取
+const preBad=(d,q)=>{const t=preQ(q);return PRE.filter(p=>t[p.k]&&!p.days.includes(d));};                                    // 单上有、这一天又取不了的那几样
+const preDayOk=(d,q)=>!preBad(d,q).length;                                                                                   // 这张单能不能选这一天
+const preDaysText=k=>{const a=preDaysOf(k);return a.length?mdOf(a[0])+" – "+mdOf(a[a.length-1]):"";};                        // 这一样的「几号 – 几号」
+const preDayMsg=(d,q)=>preBad(d,q).map(p=>p.n+"只能 "+preDaysText(p.k)+" 取货").join(";");                                    // 取货日不合时的提示:只说对不上的那一样、写它自己的日子;两样都对不上用「;」隔开
 function preUnitAt(k,ms){ // 这一样在某个时刻(毫秒)下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价。xc26-030:Square 进来的单按 Square 上下单的时间
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
   return (p.early&&ms<Date.parse(p.early.until))?p.early.price:p.price;}
@@ -1141,7 +1147,7 @@ let BAKES={}, BAKELOG={};   // 批的表(prod/batches)、批的改动记录(prod
 let CAPS=readCaps(null), PRICES=readPrices(null), TAX=null, DATES=readDates(null);
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-038";   // 三个页面用同一个号
+const APP_BUILD="xc26-039";   // 三个页面用同一个号
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
