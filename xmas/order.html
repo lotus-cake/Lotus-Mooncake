@@ -164,6 +164,13 @@ textarea{resize:vertical;min-height:54px}
 .pk-stat span{font-size:11px;color:var(--muted)}
 .pkcard{display:flex;align-items:center;gap:10px}
 .pkinfo{flex:1;min-width:0}
+/* xc26-038 当日取货的卡上备注用大字标红(Stacy 12/23、12/24「有备注都标红」):产品那一行 13px,这一行大一号、粗、红;写全、自动换行;已取的卡跟着变灰 */
+.pknote{font-size:15px;font-weight:800;line-height:1.45;color:#A63B2E;margin:4px 0 2px;overflow-wrap:anywhere;word-break:break-word}
+.pknote span:first-child+[data-nt]{margin-left:3px}
+.pknote .pkn-add{display:block}
+.pknote span:first-child+.pkn-add{display:inline}
+.pkcard.fin .pknote{color:var(--muted)}
+#pkNoteWarn{margin:0 0 10px}
 .pkbtn{width:74px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
   font-size:14px;font-weight:700;cursor:pointer;color:var(--muted);flex:none}
 .pkbtn.done{background:var(--olive);border-color:var(--olive);color:#fff}
@@ -1423,7 +1430,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-037";
+const APP_BUILD="xc26-038";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1814,8 +1821,8 @@ function getStaff(){
   if(!v){toast("请输入操作人 Staff Name");return null;}
   STAFF=v; return v;
 }
-function askStaff(title,cb){
-  openModal(mhead(title||"请确认操作人")+staffField()+
+function askStaff(title,cb,top){ // top = 标题下面、操作人上面多写的一段(xc26-038:交货时的红字备注);不给 = 和原来一样
+  openModal(mhead(title||"请确认操作人")+(top||"")+staffField()+
     `<button class="btn" style="margin-top:14px" id="asGo">确认</button>`,true);
   document.getElementById("asGo").onclick=()=>{
     const s=getStaff(); if(!s)return;
@@ -1827,6 +1834,25 @@ function cleanNotes(n){
   const pre=SEASON.orderPrefix.replace(/[.*+?^${}()|[\]\\-]/g,"\\$&"),rx=new RegExp("^(自"+pre+"[\\w-]+拆分|拆分出"+pre+"[\\w-]+)$");
   return n.split(" · ").filter(x=>!rx.test(x.trim())).join(" · ");
 }
+/* ---- xc26-038 当日取货:备注用大字标红 ----
+   哪些算备注(pkNotes):① 录单那一格 cleanNotes(o.notes)(系统自己写的「自 XC-… 拆分」不算);
+   ② 订单详情「备注记录 ＋添加」写的,noteLog 里种类是「备注」的每一条(第 13 条;种类「催收」的不算,没写种类的旧记录照详情的读法算「备注」)。
+   排法:录单那一格的在最前,后面按写的先后一条一行,只写内容(不写谁、几点);后加的每一行带 data-f="pknote-add"。
+   录单那格空着、只有后加的:第一条紧跟在「备注:」后面,别的各占一行。只多显示,不写库。
+   pkNoteLine = 取货卡上那一块(.pknote);pkNoteWarn = 交货时窗口最上面那一块(#pkNoteWarn),字一样。
+   「备注:」跟着中英文走;备注原文是人填的,带 data-nt 不翻。没有备注 = 空字符串,卡和窗口一个字不多。 */
+function pkNotes(o){
+  const main=cleanNotes(o&&o.notes).trim();
+  const adds=Object.entries((o&&o.noteLog)||{}).filter(([,e])=>e&&(e.kind||"备注")==="备注"&&String(e.t||"").trim())
+    .sort((a,b)=>((a[1].ts||0)-(b[1].ts||0))||(a[0]<b[0]?-1:a[0]>b[0]?1:0)).map(([,e])=>String(e.t).trim());
+  return {main,adds};
+}
+function pkNoteHtml(o,id){
+  const {main,adds}=pkNotes(o); if(!main&&!adds.length)return "";
+  return `<div class="pknote"${id?` id="${id}"`:""} data-f="pknote"><span>备注:</span>${main?`<span data-nt>${esc(main)}</span>`:""}${adds.map(t=>`<span class="pkn-add" data-f="pknote-add" data-nt>${esc(t)}</span>`).join("")}</div>`;
+}
+function pkNoteLine(o){return pkNoteHtml(o,"");}
+function pkNoteWarn(o){return pkNoteHtml(o,"pkNoteWarn");}
 /* ---------- 培训数据(test 账本专用) ---------- */
 const TRAIN_ORDERS=()=>{
   const c=(no,name,phone,store,pd,qty,pay,pm,extra)=>{const amount=calcAmount(qty,(extra||{}).channel,1);return {no,name,phone,store,pickupDate:pd,qty,
@@ -3734,8 +3760,8 @@ function orderCard(o,forPickup){
       <div class="pkinfo">
         <div class="l1"><span class="ono">${o.no}</span><span class="oname">${esc(o.name)}</span>${spotBadge(o)}
           ${o.parentNo?"":`<span class="badge pay-${o.pay}">${o.pay==="未付"&&o.unpaidPlan?("未付·"+o.unpaidPlan):o.pay}</span>`}${o.parentNo?`<span class="badge" style="background:#EEF4F0">子单·属 ${o.parentNo}</span>`:""}${(o.parentNo&&ORDERS[o.parentNo]&&ORDERS[o.parentNo].pay!=="已付")?'<span class="badge" style="background:var(--danger);color:#fff">母单未付·取货锁定</span>':""}${!o.parentNo&&o.status!=="有效"&&(paidOf(o)>0||o.pay==="已付")?(o.refunded?'<span class="badge" style="background:#EEF4F0;color:#3F6B3F">已退款✓</span>':'<span class="badge duepay">待退款</span>'):""}${payDue(o)?'<span class="badge duepay">⚠ 逾期未付</span>':""}${(o.dueNote&&dueAmt(o)>EPS)?`<span class="badge due">待收:${esc(o.dueNote)}</span>`:""}${(o.atStore&&!o.pickedUp)?`<span class="badge" style="background:#EEF4F0;color:#1F3D2E">货已在店</span>`:""}${o.exception?'<span class="badge exc">例外</span>':""}${sqBadges(o)}</div>
-        <div class="oitems">${preCount(o.preQty)?oItems(o)+(o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")):`${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})`}</div>${fwLine(o)}
-        <div class="ometa">${esc(fmtPhone(o.phone)||"")} ${cleanNotes(o.notes)?" · "+esc(cleanNotes(o.notes)):""}</div>
+        <div class="oitems">${preCount(o.preQty)?oItems(o)+(o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")):`${items}(${o.boxes}盒${o.parentNo?' · <span class="z">付款随母单</span>':(o.amount!=null?" · "+money(o.amount):"")})`}</div>${fwLine(o)}${pkNoteLine(o)}
+        <div class="ometa">${esc(fmtPhone(o.phone)||"")} </div>
       </div>
       <button class="pkbtn ${o.pickedUp?"done":""}" onclick="event.stopPropagation();togglePick('${o.no}')">${o.pickedUp?"已取 ✓":"未取"}</button>
     </div>`;
@@ -4599,7 +4625,7 @@ function settleDue(no,alsoPick){
      const kAmt=ks.reduce((t,c)=>t+(+c.amount||0),0);
      const x=Math.max(0,Math.round((calcAll(fq,famPreOf(o),o,o.channel,(o.gstOn?0:1)).amt-kAmt-paidOf(o))*100)/100);return pm==="现金"?nickel(x):x;}
   };
-  openModal(mhead(alsoPick?`取货并收差额:${no}(${esc(o.name)})`:`收清差额:${no}`)+`
+  openModal(mhead(alsoPick?`取货并收差额:${no}(${esc(o.name)})`:`收清差额:${no}`)+(alsoPick?pkNoteWarn(o):"")+`
     <p class="note" style="margin:0 0 8px"><b style="color:var(--danger)">待收:${esc(o.dueNote||("差额 "+money(due0)))}</b><br>
     各种付款方式同价;选「现金」时金额就近取整到 5 分${o.manualPrice?"(此单为手动定价,不按价目重算)":""},也可手动改。</p>
     <label class="f">差额付款方式 *</label>
@@ -4670,7 +4696,7 @@ function settleDue(no,alsoPick){
         logOp(no,staff,"标记已取货","差额未收,保留待收");
         toast(`${no} 已取货(差额保留待收)`);
       });
-    });
+    },pkNoteWarn(o));
   };
 }
 
@@ -5575,7 +5601,7 @@ function togglePick(no){
       logOp(no,staff,toDone?"标记已取货":"改回未取",credit?"Owner 挂账 · 未收款自动放行":"");
       toast(`${no} ${toDone?"已取货 ✓":"改回未取"}`);
     });
-  });
+  },toDone?pkNoteWarn(o):"");
 }
 
 /* ---------------- 现货页 ---------------- */
