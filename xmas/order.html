@@ -534,7 +534,7 @@ body.kb-open .submit-bar{display:none} /* 手机键盘弹出来时先收起来,�
     </div>
     <div id="wPreWrap" data-date="" style="display:none">
       <div class="card" style="margin-top:12px">
-        <div class="note" style="margin:0 0 6px"><b>慕斯礼盒 / 圣诞树 · 现卖</b></div>
+        <div class="note" style="margin:0 0 6px"><b id="wPreTitle">慕斯礼盒 / 圣诞树 · 现卖</b></div>
         <table class="wtbl" id="wPreTable"></table>
         <p class="note" style="margin:8px 0 0">每一笔存成一张已付、已取的订单。卖错了:点下面的单号,在订单里取消(门店请找客服)。</p>
       </div>
@@ -724,14 +724,16 @@ const SEASON={
     {n:"太妃焦糖蒂格雷",S:0,M:1},
     {n:"巧克力黑加仑棉花糖曲奇",S:0,M:1},
     {n:"巧克力杏仁脆",S:0,M:1}],
-  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能下面这几天取。不属于 S / M 两条线,不进上面的 products——
+  /* 预订产品(xc26-029 · Stacy 12/14「只管预订」):只能预订、只能在各自的 days 那几天取(xc26-039 · Stacy 12/25「只延慕斯」:每一样各有一份,不再两样共用)。不属于 S / M 两条线,不进上面的 products——
      批次、现货、厨房在库、装盒、交接、调拨、买送优惠一律读不到它们。订单上另开一格 preQty:{代号: 数}(qty / boxS / boxM / boxes 只算曲奇,一个字不动)。
-     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度) */
+     price 原价;early 早鸟价和界线(界线那一刻起算原价;到没到按设备的钟);unitKey 单价记在订单的哪一格(有早鸟价的才记);cap 整季额度的默认数(库里 meta/caps/{代号} 没有这一格时用它;没有 cap = 这一样没有额度);
+     days 这一样能取的日子(从早到晚、连着的几天;要加减日子只改这一处) */
   preorder:{
-    days:["2026-12-23","2026-12-24","2026-12-25"],
     items:[
-      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240},
-      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90}]}
+      {k:"mousse",n:"慕斯礼盒",full:"Christmas Mousse Set",sub:"4 件",price:66,early:{price:60,until:"2026-12-19T17:00:00-07:00"},unitKey:"mousseUnit",cap:240,
+        days:["2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"]},
+      {k:"tree",n:"圣诞树",full:"Christmas Tree",sub:"",price:108,cap:90,
+        days:["2026-12-23","2026-12-24","2026-12-25"]}]}
 };
 const kindsOf=z=>SEASON.recipe.filter(r=>r[z]>0).length;              // 这种盒里有几款
 const recipeText=z=>SEASON.recipe.filter(r=>r[z]>0).map(r=>r.n+" "+r[z]).join("、"); // 这种盒里每款几件
@@ -745,15 +747,19 @@ const PRODUCTS = SEASON.products.map(p=>({k:p.k,n:p.n,full:p.full||"",size:p.siz
 const CAP_SIZES=SEASON.products.map(p=>p.size);   // 两条线:S 小盒、M 大盒。额度、顶部的环按这两条线分;促销两条线可以合起来算(见 calcDetail)
 const capName=z=>(PRODUCTS.find(p=>p.size===z)||{n:z}).n;
 /* 预订产品(xc26-029):下面这几样是三个页面读这两样东西的唯一一份。旧单没有 preQty:一律当 0 */
-const PRE=SEASON.preorder.items.map(p=>({...p}));                    // 预订产品表
-const PRE_DAYS=SEASON.preorder.days.slice();                         // 只能这几天取
+const PRE=SEASON.preorder.items.map(p=>({...p,days:(p.days||[]).slice().sort()}));   // 预订产品表(days = 这一样能取的日子)
+const PRE_DAYS=[...new Set(PRE.flatMap(p=>p.days))].sort();          // 任何一样能取的日子并在一起(xc26-039);哪一样哪天能取看 preDaysOf / preDayOk
 const preQ=q=>{const t={};PRE.forEach(p=>{const v=Math.max(0,Math.floor(+((q||{})[p.k])||0));if(v)t[p.k]=v;});return t;};   // 订单上的 preQty → 干净的 {代号: 数}(只留认得的代号、大于 0 的整数)
 const preCount=q=>PRE.reduce((s,p)=>s+Math.max(0,Math.floor(+((q||{})[p.k])||0)),0);                                        // 这两样一共几个
 const preText=q=>{const t=preQ(q);return PRE.filter(p=>t[p.k]).map(p=>`${p.n}×${t[p.k]}`).join(" · ");};                    // 「慕斯礼盒×2 · 圣诞树×1」;一个都没有 = ""
 const withPre=(cookie,hasCookie,q)=>{const t=preText(q);return !t?cookie:(hasCookie?cookie+" · "+t:t);};                    // 各处的写法(定案 12/14):曲奇那一截照旧,这两样跟在后面;没有曲奇时只写这两样,不写「0 盒」
-const preDayOk=d=>PRE_DAYS.includes(d);                                                                                      // 这一天能不能取这两样
-const preDaysText=()=>mdOf(PRE_DAYS[0])+" – "+mdOf(PRE_DAYS[PRE_DAYS.length-1]);                                             // 「12/23 – 12/25」
-const preDayMsg=()=>PRE.map(p=>p.n).join(" / ")+"只能 "+preDaysText()+" 取货";                                               // 取货日不合时的提示
+/* 取货日(xc26-039):一张单能不能选这一天 = 单上有的每一样都得能在这一天取。q = 单上的 preQty({代号: 数});单上没有这两样(q 空着、没给)= 哪天都不挡 */
+const preDaysOf=k=>((PRE.find(p=>p.k===k)||{}).days)||[];                                                                    // 这一样能取的日子
+const preDayHas=(k,d)=>preDaysOf(k).includes(d);                                                                             // 这一样这一天能不能取
+const preBad=(d,q)=>{const t=preQ(q);return PRE.filter(p=>t[p.k]&&!p.days.includes(d));};                                    // 单上有、这一天又取不了的那几样
+const preDayOk=(d,q)=>!preBad(d,q).length;                                                                                   // 这张单能不能选这一天
+const preDaysText=k=>{const a=preDaysOf(k);return a.length?mdOf(a[0])+" – "+mdOf(a[a.length-1]):"";};                        // 这一样的「几号 – 几号」
+const preDayMsg=(d,q)=>preBad(d,q).map(p=>p.n+"只能 "+preDaysText(p.k)+" 取货").join(";");                                    // 取货日不合时的提示:只说对不上的那一样、写它自己的日子;两样都对不上用「;」隔开
 function preUnitAt(k,ms){ // 这一样在某个时刻(毫秒)下单的单价:有早鸟价、还没到界线 → 早鸟价;别的 → 原价。xc26-030:Square 进来的单按 Square 上下单的时间
   const p=PRE.find(x=>x.k===k);if(!p)return 0;
   return (p.early&&ms<Date.parse(p.early.until))?p.early.price:p.price;}
@@ -1430,7 +1436,7 @@ function sigOf(qty){ return PRODUCTS.map(p=>(qty&&qty[p.k])||0).join(","); }
 let DB=null, AIKEY="";
 const isConfigured = !Object.values(firebaseConfig).some(v=>String(v).includes("粘贴"));
 
-const APP_BUILD="xc26-038";
+const APP_BUILD="xc26-039";
 /* 自动更新:核对线上 version.txt;旧版且无弹窗打开 → 3 秒后自动刷新;有弹窗则先弹条,关掉弹窗后再刷 */
 (function(){try{
   var fired=false;
@@ -1993,7 +1999,7 @@ const ZHEN={
 "收货状态 *":"Receiving Status *","已收到,数量正确":"Received — quantity correct","已收到,但数量不符":"Received — quantity discrepancy","部分收到":"Partially received","未收到":"Not received","异常(说明写Notes)":"Issue (explain in Notes)",
 "异常情况请填写 Notes":"Please describe the issue in Notes","确认收货 → 自动计算今日可售现货":"Confirm Receipt (updates today's walk-in stock)",
 "录入今日到货":"Receive Stock","确认入库":"Confirm Receipt","请输入到货数量":"Enter the quantity received",
-"卖1盒":"Sell","卖1个":"Sell","单价":"Unit Price","现卖":"Walk-in","现货客人":"Walk-in Customer","慕斯礼盒 / 圣诞树 · 现卖":"Christmas Mousse Set / Christmas Tree · Walk-in Sales","这一天现卖合计":"Day Total","这一天还没有现卖的慕斯礼盒 / 圣诞树":"No Christmas Mousse Set / Christmas Tree sales on this day",
+"卖1盒":"Sell","卖1个":"Sell","单价":"Unit Price","现卖":"Walk-in","现货客人":"Walk-in Customer","慕斯礼盒 / 圣诞树 · 现卖":"Christmas Mousse Set / Christmas Tree · Walk-in Sales","慕斯礼盒 · 现卖":"Christmas Mousse Set · Walk-in Sales","圣诞树 · 现卖":"Christmas Tree · Walk-in Sales","这一天现卖合计":"Day Total","这一天还没有现卖的慕斯礼盒 / 圣诞树":"No Christmas Mousse Set / Christmas Tree sales on this day",
 "每一笔存成一张已付、已取的订单。卖错了:点下面的单号,在订单里取消(门店请找客服)。":"Each sale is saved as a paid, picked-up order. Sold by mistake? Tap the order # below and cancel the order (store staff: ask Customer Service).",
 "完成销售":"Complete Sale","数量":"Quantity","合计":"Total","撤销最近一笔":"Undo Last Sale","今日现货销售额":"Today's Walk-in Sales Total","今日暂无现货销售":"No walk-in sales today","还没有到货记录,点上方「录入今日到货」":"Nothing received yet — tap Receive Stock above",
 "待收款":"Balance Due","待退款":"Pending Refund","标记已退款":"Mark as Refunded","退款方式":"Refund Method","退款凭证号":"Refund Reference #","已退现金":"Cash Refunded",
@@ -2927,9 +2933,10 @@ const ZHEN_S=[
 /* xc26-030:Square 网上单里的慕斯礼盒 / 圣诞树 */
 [/^共 (?=[^\d\s][^×]*×\d)/,"Total: "],   // 录单页底部那一条,只有预订产品的单:「共 慕斯礼盒×1」(029 漏的;有曲奇时是「共 2 盒 · …」,走原来那几句)
 [/这张 Square 单里有(.+?),不能录成分批大单/g,"This Square order includes $1 and can't be entered as a Bulk Order"],
-[/新日期不在 (\d+\/\d+ – \d+\/\d+)\(单里有(.+?)\)/g,"new date is outside $1 (this order includes $2)"],
+[/新日期不在 (\d+\/\d+ – \d+\/\d+)\(单里有(.+?)\)(;?)/g,(m,r,a,e)=>"new date is outside "+r+" (this order includes "+a+")"+(e?"; ":"")],
 [/^订单 (\S+) 上是 (.+?),Square 上是 (.+?);连上后请用「修改订单」改$/,"Order $1 has $2; the Square order has $3. After linking, correct it with Edit Order."],
-[/^(.+?)只能 (\d+\/\d+ – \d+\/\d+) 取货$/,(m,a,r)=>a+" can only be picked up "+r],
+[/([^;]+?)只能 (\d+\/\d+ – \d+\/\d+) 取货(;?)/g,(m,a,r,e)=>a+" can only be picked up "+r+(e?"; ":"")],   // xc26-039:一样一句,两句并排时各翻各的
+[/^这一天还没有现卖的(.+)$/,(m,a)=>"No "+a+" sales on this day"],
 [/(?:(\d+) 件 · )?(\d+\/\d+ – \d+\/\d+) 取货 · /g,(m,n,r)=>(n?n+" pcs · ":"")+"Pickup "+r+" only · "],
 [/早鸟价,(\d+\/\d+ \d+:\d+) 起 (\$[\d.,]+)/g,"Early Bird until $1 · then $2"],
 [/这天要取的预订产品:/g,"Pre-order items for pickup this day: "],
@@ -3398,7 +3405,7 @@ function renderPreTable(){
     const capTag=!x||!(x.cap>0)?"":(x.out?`<span class="cap-tag soldout-tag" data-f="preCap" data-v="0">${priv?preCapText(x):"售罄"}</span>`:`<span class="cap-tag${x.left<=3?" low":""}" data-f="preCap" data-v="${x.left}">${preCapText(x)}</span>`);
     const early=!!p.early&&u!==p.price;
     return `<tr data-pre="${p.k}"${lock?` data-sqlock="${v}"`:""} class="${out&&!v?"soldout":""}">
-      <td class="qname">${p.n} <span class="box-full">· ${p.full}</span><br><span class="box-tag">${p.sub?p.sub+" · ":""}${preDaysText()} 取货 · <b data-f="preUnit" data-v="${u}">${money(u)}</b></span>${capTag}${early?`<br><span class="box-tag" data-f="preEarly">早鸟价,${preEarlyText(p)} 起 ${money(p.price)}</span>`:""}</td>
+      <td class="qname">${p.n} <span class="box-full">· ${p.full}</span><br><span class="box-tag">${p.sub?p.sub+" · ":""}${preDaysText(p.k)} 取货 · <b data-f="preUnit" data-v="${u}">${money(u)}</b></span>${capTag}${early?`<br><span class="box-tag" data-f="preEarly">早鸟价,${preEarlyText(p)} 起 ${money(p.price)}</span>`:""}</td>
       <td><div class="stepper">
         <button class="minus" onclick="stepPre('${p.k}',-1)" ${v&&!why?"":"disabled"}>−</button>
         <input class="qv qin" type="number" min="0" inputmode="numeric" value="${v}" onchange="typePre('${p.k}',this.value)" ${why?"disabled":""}>
@@ -3609,7 +3616,7 @@ document.getElementById("btnSubmit").addEventListener("click",()=>{
     if(Object.entries(fQty).some(([k,v])=>v>0&&isCutProd(PRODUCTS.find(p=>p.k===k)))&&!confirm("本单含已截单产品,确认仍要下单?"))return;
     if(!date)return toast("请选取货日期(每张单都要手选,不再有默认)");
     if(!dateOk(date))return toast("取货日期须在 "+dateRangeText());
-    if(preN&&!preDayOk(date))return toast(preDayMsg());   // 单里有慕斯礼盒 / 圣诞树:只能那三天取(单里的曲奇跟着这一天)
+    if(preN&&!preDayOk(date,pre))return toast(preDayMsg(date,pre));   // 单里有慕斯礼盒 / 圣诞树:每一样都得能在这一天取(xc26-039;单里的曲奇跟着这一天)
     if(date<todayStr()){
       if(!(ROLE&&(ROLE.type==="cs"||ROLE.type==="owner")))return toast("取货日期不能早于今天("+fmtMD(todayStr())+");补录旧单请找客服");
       if(!confirm(`取货日期 ${fmtMD(date)} 早于今天,确定是补录旧单?`))return;
@@ -4303,7 +4310,7 @@ function saveEdit(o){
   if(!o.batch){
     const nd=document.getElementById("eDate").value;
     if(!dateOk(nd))return toast("取货日期须在 "+dateRangeText());
-    if(preCount(nP)&&!preDayOk(nd))return toast(preDayMsg());   // 单里有慕斯礼盒 / 圣诞树:只能那三天取(「照 Square 改」也走这里)
+    if(preCount(nP)&&!preDayOk(nd,nP))return toast(preDayMsg(nd,nP));   // 单里有慕斯礼盒 / 圣诞树:每一样都得能在这一天取(xc26-039;「照 Square 改」也走这里)
 
     patch.pickupDate=nd;
   }
@@ -5096,7 +5103,7 @@ function openSplit(no){
     const nd=document.getElementById("spDate").value;
     if(!nd)return toast("请选择拆出部分的取货日期(每次拆单都必须填)");
     if(!dateOk(nd))return toast("日期须在 "+dateRangeText());
-    if(pv&&!preDayOk(nd))return toast(preDayMsg());   // 拆出去的这一张里有慕斯礼盒 / 圣诞树:只能那三天取
+    if(pv&&!preDayOk(nd,cP))return toast(preDayMsg(nd,cP));   // 拆出去的这一张里有慕斯礼盒 / 圣诞树:只看拆出去的那几样(xc26-039)
     const staff=getStaff(); if(!staff)return;
     const remainP={...oPre};Object.keys(cP).forEach(k=>{remainP[k]-=cP[k];if(!(remainP[k]>0))delete remainP[k];});
     const remain={...o.qty};
@@ -5764,7 +5771,7 @@ function openSale(pk){
   };
 }
 /* ---------------- 现货销售页:慕斯礼盒、圣诞树「卖 1 个」(xc26-036 · Stacy 12/23「做小的」) ----------------
-   一、页面:曲奇那张表下面多一块 #wPreWrap(货日期在 12/23–12/25 里才显示):两样各一行(名字、单价、「卖1个」),下面 #wPreLog 列这家店这一天现卖的和一行合计。
+   一、页面:曲奇那张表下面多一块 #wPreWrap(货日期是任何一样能取的日子才显示;xc26-039:每一行只在那一样能取的日子才有):一样一行(名字、单价、「卖1个」),下面 #wPreLog 列这家店这一天现卖的和一行合计。
        门店身份、日期框不是今天:按钮灰掉(和曲奇「卖1盒」同一条规矩,xc26-033)。
    二、窗口 openPreSale:数量 1–20、付款方式(WALK_PAY)、操作人、合计;没有 GST 那一格。
    三、存的是一张订单,不写 walkin/{店}/sales:新单号、客人「现货客人」、电话空着(不弹确认、不查重复)、门店 = 这一页的店、取货日 = 货日期、只有这一样几个、
@@ -5780,24 +5787,25 @@ function spotSalesOf(st,d){ // 这家店这一天现卖的单(有效的;取消�
   return Object.values(ORDERS||{}).filter(o=>isSpot(o)&&o.status==="有效"&&o.store===st&&o.pickupDate===d).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
 function renderWalkPre(){
   const wrap=document.getElementById("wPreWrap");if(!wrap)return;
-  const date=wSaleDay(),show=preDayOk(date),tb=document.getElementById("wPreTable"),lg=document.getElementById("wPreLog");
+  const date=wSaleDay(),can=PRE.filter(p=>preDayHas(p.k,date)),show=can.length>0,tb=document.getElementById("wPreTable"),lg=document.getElementById("wPreLog");   // can = 这一天能卖的那几样
   wrap.style.display=show?"":"none";wrap.dataset.date=show?date:"";
   if(!show){tb.innerHTML="";lg.innerHTML="";return;}
+  {const tl=document.getElementById("wPreTitle"),tx=can.map(p=>p.n).join(" / ")+" · 现卖";if(tl&&tl.dataset.zh!==tx){tl.dataset.zh=tx;tl.textContent=tx;}}   // 标题只写这一天有的那几样(xc26-039);字没变就不重写
   const off=wNotToday();
-  tb.innerHTML=`<tr><th>产品</th><th>单价</th><th></th></tr>`+PRE.map(p=>`<tr data-pre-row="${p.k}"><td>${p.n}</td><td data-f="unit" data-v="${preUnitNow(p.k)}">${money(preUnitNow(p.k))}</td>
+  tb.innerHTML=`<tr><th>产品</th><th>单价</th><th></th></tr>`+can.map(p=>`<tr data-pre-row="${p.k}"><td>${p.n}</td><td data-f="unit" data-v="${preUnitNow(p.k)}">${money(preUnitNow(p.k))}</td>
     <td><button class="sellbtn" data-pre-sell="${p.k}" ${off?'disabled data-nottoday="1"':""} onclick="openPreSale('${p.k}')">卖1个</button></td></tr>`).join("");
   const list=spotSalesOf(wStoreVal,date),tot={},hm=ms=>{const d=new Date(ms||0);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
   let amt=0;list.forEach(o=>{Object.entries(preQ(o.preQty)).forEach(([k,v])=>tot[k]=(tot[k]||0)+v);amt+=+o.amount||0;});amt=Math.round(amt*100)/100;
   lg.innerHTML=list.length?list.map(o=>{const q=preQ(o.preQty);
       return `<div class="wlog" data-spot-no="${esc(o.no)}"><span>${hm(o.createdAt)} ${PRE.filter(p=>q[p.k]).map(p=>`${p.n} ×${q[p.k]}`).join(" · ")} ${money(o.amount)||"$0"}${o.createdBy?" · "+esc(o.createdBy):""}<br><span class="z">单 <b class="ono" style="cursor:pointer" onclick="openDetail('${esc(o.no)}')">${esc(o.no)}</b></span></span><b>${esc(pmDisp(o.payMethod||"—"))}</b></div>`;}).join("")
       +`<div class="wlog" id="wPreSum" data-n="${preCount(tot)}" data-amt="${amt}" style="border-bottom:none"><span><b>这一天现卖合计</b> ${preText(tot)}</span><b style="color:var(--olive)">${money(amt)||"$0"}</b></div>`
-    :`<div class="note" id="wPreNone">这一天还没有现卖的慕斯礼盒 / 圣诞树</div>`;
+    :`<div class="note" id="wPreNone">这一天还没有现卖的${can.map(p=>p.n).join(" / ")}</div>`;
 }
 let _psTry=0;
 function openPreSale(k){
   const p=PRE.find(x=>x.k===k);if(!p)return;
   const sd0=wSaleDay();
-  if(!preDayOk(sd0))return toast(preDayMsg());
+  if(!preDayOk(sd0,{[k]:1}))return toast(preDayMsg(sd0,{[k]:1}));
   let n=1,pm="";
   const off0=sd0!==todayStr()&&!wNotToday();   // 客服 / Owner 补记别的日子:窗口顶上写明记在哪天(和曲奇「卖1盒」同一句)
   openModal(mhead(`现货销售:${p.n}`)+(off0?`<p class="sl-daywarn" id="psDayWarn" data-date="${sd0}">这笔记在 ${mdOf(sd0)},不是今天</p>`:"")+`
@@ -5823,7 +5831,7 @@ function openPreSale(k){
   document.getElementById("psGo").onclick=()=>{
     const sd=wSaleDay(),T=todayStr(),priv=!!ROLE&&(ROLE.type==="cs"||ROLE.type==="owner"),st=wStoreVal;
     if(sd!==T&&!priv){wBackToday();return toast(`日期框不是今天,这一笔没有记。已回到今天(${mdOf(T)}),请再点一次「完成销售」`);}   // 门店:只能记今天(和曲奇同一句)
-    if(!preDayOk(sd))return toast(preDayMsg());
+    if(!preDayOk(sd,{[k]:1}))return toast(preDayMsg(sd,{[k]:1}));
     if(!pm)return toast("请选择付款方式");
     const staff=getStaff();if(!staff)return;
     if(!moneyGate())return;   // 门店今天已经日结锁定:和曲奇「卖1盒」一样不能再收钱
@@ -6687,7 +6695,7 @@ function sqPlan(sq){ // 这一条该怎么录:加送、该录的数量、页面�
   const due=calcAll(g.qty,pre,sqPreUnits(sq),"Square Online",!taxed).amt, got=sqPaid(sq);
   const diff=Math.abs(due-got)>0.005, hasStore=!!STORE_NAME[sq.store]&&sq.store!=="MULTI", warn=[];
   if(!/^\d{4}-\d{2}-\d{2}$/.test(sq.pickupDate||"")||!dateOk(sq.pickupDate))warn.push("日期不在取货期");
-  if(preN&&!preDayOk(sq.pickupDate))warn.push(preDayMsg());   // 有慕斯礼盒 / 圣诞树:只能那三天取(录单页那道闸照旧挡,客服改了日子才能存)
+  if(preN&&!preDayOk(sq.pickupDate,pre))warn.push(preDayMsg(sq.pickupDate,pre));   // 有慕斯礼盒 / 圣诞树:每一样都得能在这一天取(xc26-039;录单页那道闸照旧挡,客服改了日子才能存)
   if(sq.type==="DELIVERY")warn.push("送货单");
   else if(!hasStore)warn.push("没有门店");
   if(hasStore&&sq.pickupTime&&!timeOk(sq.store,sq.pickupTime,sq.pickupDate))warn.push("钟点不在取货时间");
@@ -6732,7 +6740,7 @@ function sqMoveWhy(o,m){ // 这张单不能「照 Square 改」的原因(只留�
   if(sqKids(o))return "拆过子单,不知道该改哪一张,要改请用「修改订单」";
   if(m.to.date!==o.pickupDate&&o.pickupDate<=todayStr())return "原定今天取货,货怎么处理要人定,请用「修改订单」改"; // 「修改订单」这时会问货保留在店还是放出当现货
   if(!sqYMD(m.to.date)||!dateOk(m.to.date))return "新日期不在取货期";
-  if(preCount(o.preQty)&&!preDayOk(m.to.date))return "新日期不在 "+preDaysText()+"(单里有"+PRE.filter(p=>preQ(o.preQty)[p.k]).map(p=>p.n).join(" / ")+")";   // xc26-030
+  if(preCount(o.preQty)&&!preDayOk(m.to.date,o.preQty))return preBad(m.to.date,o.preQty).map(p=>"新日期不在 "+preDaysText(p.k)+"(单里有"+p.n+")").join(";");   // xc26-030;xc26-039:只列对不上的那一样和它自己的日子
   if(m.to.time&&!timeOk(o.store,m.to.time,m.to.date))return "新钟点不在这家店的取货时间";
   return "";
 }
